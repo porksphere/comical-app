@@ -207,3 +207,8 @@ why it works where an offline debug build can't. Full walkthrough: [PROFILING.md
 Constraint: avoid entitlements a free Apple ID can't grant (push, certain App Groups) for
 now. A future TestFlight/App Store path can be added as an extra `eas.json` profile + signed
 CI job without reworking the pipeline.
+
+## Crash monitoring
+
+Crashes report to Sentry (org `comical`, project `comical-app`; SDK init in
+`apps/mobile/src/lib/sentry.ts` / `_layout.tsx`).
