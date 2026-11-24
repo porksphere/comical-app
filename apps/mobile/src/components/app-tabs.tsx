@@ -561,8 +561,11 @@ export default function AppTabs() {
           {sidebar && (
             <Animated.View style={[styles.sidebarWrap, railStyle]}>
               {materialRail ? (
-                <View style={[styles.materialRail, { marginTop: insets.top }]}>
-                  <MaterialNav rail tabs={TABS} onPress={pressMaterialTab} />
+                // The rail's own surface carried up under the status bar, which the rail stands below.
+                <View style={[styles.materialRail, { paddingTop: insets.top, backgroundColor: theme.background }]}>
+                  <View style={styles.materialRail}>
+                    <MaterialNav rail tabs={TABS} onPress={pressMaterialTab} />
+                  </View>
                 </View>
               ) : (
                 <AppSidebar top={insets.top} rail={rail} actions={rail ? undefined : sidebarActions}>
