@@ -1,6 +1,7 @@
 /**
  * A source card's ground, picked from its picture's colours the way Music tints a category tile from
- * its art: the hue of whichever tone is the more colourful, at one lightness and no more than a set
+ * its art (the caller hands the picture's accent first, then its band tones): the hue of whichever
+ * is the most colourful, at one lightness and no more than a set
  * saturation for every card, so a bright icon and a dark one give cards of the same weight. A picture
  * with no colour to speak of (white, black, greys) gets none: its card is the plain surface. Pure, so
  * it can be tested.

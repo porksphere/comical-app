@@ -100,7 +100,7 @@ function SourceCard({
   const scheme = useActiveColorScheme();
   const glow = useCoverGlow(thumbnail);
   const { hovered, onHoverIn, onHoverOut } = useHovered();
-  const ground = (glow && sourceTint([glow.top ?? glow.rim, glow.foot], scheme)) ?? theme.backgroundElement;
+  const ground = (glow && sourceTint([glow.accent, glow.top ?? glow.rim, glow.foot], scheme)) ?? theme.backgroundElement;
   return (
     <Pressable
       testID={testID}
