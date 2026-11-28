@@ -124,9 +124,12 @@ with the content, and with the bar kept through a search the small title stood i
 large one still in the list. That tab is the
 Search screen's `tab` mode: it starts on every bridge, a menu in the bar picks one source (and its
 filters), and before anything is typed it shows the sources as cards (`SearchSources` over
-`SourceCards`), the way Music opens its search on categories: Everything and then each source, each
-card tinted from its source's picture (its cover glow's foot, `lib/source-tint`), two across a
-phone. The desktop's shell field shows the same cards, compact and three across, in a panel under it
+`SourceCards`), the way Music opens its search on categories: Everything and then each source, two
+across a phone, each card tinted from its source's picture (`lib/source-tint`): the hue of the more
+colourful of its cover glow's two tones, at one lightness and a capped saturation for every card, and
+the plain surface for a picture with no colour to speak of. Mixing the tone into the page kept the
+picture's lightness, and a white icon's card came out a washed grey and a dark one's was lost on the
+page. The desktop's shell field shows the same cards, compact and three across, in a panel under it
 while it is focused with nothing typed (`SourcePanel` in `sidebar-search.tsx`): Everything hands
 focus back, since the field already searches everything, and any other opens that bridge's own
 search in the pane through an `open` search intent, leaving Browse on its bridge. The first letter
