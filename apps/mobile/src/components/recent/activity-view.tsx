@@ -1,79 +1,52 @@
-import { AnimatedLegendList } from '@legendapp/list/reanimated';
-import type { LegendListRef } from '@legendapp/list/react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
-import Animated, { useSharedValue } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform, type ViewInstance } from 'react-native';
 
+import { EmptyMessage } from '@/components/empty-message';
 import { HistoryRow } from '@/components/history-row';
-import {
-  useIsZoomingSeries,
-  useZoomOriginSource,
-  useZoomSourceKey,
-  useZoomSurfaceKey,
-  ZoomSurfaceContext,
-} from '@/lib/series-zoom';
-import { activityReadParams, seriesDetailParams } from '@/lib/series-links';
-import { useWarmChapterPages, useWarmSeriesDetail } from '@/data/prefetch';
 import { CheckIcon, TrashIcon } from '@/components/icons/ui-icons';
-import { PullIndicator } from '@/components/pull-indicator';
+import type { RecentContent, RecentContentArgs } from '@/components/recent/recent-content';
 import { RetryBlock } from '@/components/retry-block';
 import { RowHairline } from '@/components/row-hairline';
 import { SeriesCardMenu } from '@/components/series-card-menu';
 import { SwipeableRow } from '@/components/settings/swipeable-row';
-import { RecentBar } from '@/components/recent/recent-bar';
-import { RecentSwitch } from '@/components/recent/recent-switch';
-import { useTabFilter } from '@/components/tab-filter';
-import { ScreenScrollMarker } from '@/components/screen-scroll-marker';
-import { EmptyMessage } from '@/components/empty-message';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { showToast } from '@/components/toast';
 import { useZoomId, withZoomSource } from '@/components/zoom-source';
-import { BottomTabInset, listPaddingTop, MaxTopLevelWidth, Spacing } from '@/constants/theme';
+import { activityLabel, coalesceActivity, type SeriesActivity } from '@/data/activity/feed-rows';
 import { autoDownloadNewChapters } from '@/data/downloads/auto';
+import { useWarmChapterPages, useWarmSeriesDetail } from '@/data/prefetch';
 import { activityQuery, queryKeys } from '@/data/queries';
 import { useDataSource, useMockActive } from '@/data/source';
-import { activityLabel, coalesceActivity, type SeriesActivity } from '@/data/activity/feed-rows';
 import type { ActivityEntry } from '@/data/types';
 import { useBridgeMap } from '@/hooks/use-bridges';
-import { useVisibleByBridge } from '@/hooks/use-visible-by-bridge';
-import { useCenterInset, useSideInsets } from '@/hooks/use-content-width';
-import { useHideTabBarOnScroll } from '@/hooks/use-hide-tab-bar-on-scroll';
-import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
-import { useTopChromeHeight } from '@/hooks/use-native-header';
 import { useIsDesktop } from '@/hooks/use-responsive';
-import { useScrollToTopOnReselect } from '@/hooks/use-scroll-to-top-on-reselect';
+import { useVisibleByBridge } from '@/hooks/use-visible-by-bridge';
 import { useRouter } from '@/lib/nav';
 import { relTime } from '@/lib/rel-time';
+import { activityReadParams, seriesDetailParams } from '@/lib/series-links';
+import { useIsZoomingSeries, useZoomOriginSource, useZoomSourceKey, useZoomSurfaceKey } from '@/lib/series-zoom';
 import { useZoomSurfaceList } from '@/lib/zoom-surface-list';
-import { ROW_REORDER_TRANSITION, useRowTransition } from '@/lib/row-motion';
-import { notifyScrollBeginDrag, notifyScrollEndDrag, notifyScrollRest } from '@/lib/scroll-release';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 
 /** Stable, so the zoom surface registers once rather than every render — see useZoomSurfaceList. */
 const activitySeriesId = (item: SeriesActivity) => item.seriesId;
 
 /** The Recent tab's New chapters: the unread chapters of what you follow, a row a series. */
-export function ActivityView({ ready }: { ready: boolean }) {
+export function useActivityContent({
+  ready,
+  query,
+  listRef,
+  active,
+}: RecentContentArgs): RecentContent<SeriesActivity> & { refresh: () => Promise<void> } {
   const ds = useDataSource();
   const mock = useMockActive();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  // The content column, not the window — the sidebar's inset is already out of it.
-  const filter = useTabFilter('recent');
-  const query = filter.query;
   const queryClient = useQueryClient();
   const { nameOf, directOf } = useBridgeMap();
-  const listRef = useRef<LegendListRef>(null);
-  const rowTransition = useRowTransition(ROW_REORDER_TRANSITION);
-  useScrollToTopOnReselect('recent', listRef);
 
   // This list as a zoom surface — see AGENTS.md → Zoom transitions.
   const zoomSurface = useZoomSurfaceKey('activity');
-  // Let the tab swap paint before mounting the row list (see use-deferred-mount).
 
   const { data: items = undefined, error, isLoading, refetch } = useQuery(activityQuery(ds, mock));
 
@@ -93,14 +66,8 @@ export function ActivityView({ ready }: { ready: boolean }) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.activityCount(mock) });
   }, [queryClient, mock]);
 
-  // Pull-to-refresh = a forced re-scan of the whole library, then a feed refresh. The app's shared
-  // custom overlay spinner (no native RefreshControl — see usePullToRefresh) sources the gesture; the
-  // list's live scroll offset feeds it via `sharedValues` below.
-  const scrollY = useSharedValue(0);
-  // The tab bar's slide runs off that same offset, on the UI thread — this screen already feeds it
-  // to the list via `sharedValues` below, so the bar reads one value rather than a second that could
-  // disagree with it. `onScroll` only keeps the bottom-bounce measurement in sync.
-  const { onScroll } = useHideTabBarOnScroll({ scrollY });
+  // Pull-to-refresh = a forced re-scan of the whole library, then a feed refresh (the list's pull,
+  // in `RecentFeed`, while this view is shown).
   const refresh = useCallback(async () => {
     try {
       const res = await ds.checkForUpdates({ force: true });
@@ -115,7 +82,6 @@ export function ActivityView({ ready }: { ready: boolean }) {
       showToast('Update check failed');
     }
   }, [ds, invalidateFeed, mock]);
-  const pull = usePullToRefresh(scrollY, refresh);
 
   // Swipe-away clears a whole series' feed entries at once (they're coalesced into one row). Optimistic:
   // drop the row immediately, roll back on error, refresh the badge count when settled.
@@ -161,7 +127,6 @@ export function ActivityView({ ready }: { ready: boolean }) {
   const safe = useVisibleByBridge(items);
   const visible = items ? safe : undefined;
 
-
   const rows = useMemo<SeriesActivity[]>(() => {
     if (!visible) return [];
     const out = coalesceActivity(visible);
@@ -173,19 +138,9 @@ export function ActivityView({ ready }: { ready: boolean }) {
 
   // Reading reorders this list, so a series opened from partway down can end up above the viewport
   // by the time the page closes — see useZoomSurfaceList.
-  useZoomSurfaceList(zoomSurface, rows, activitySeriesId, listRef);
+  useZoomSurfaceList(zoomSurface, active ? rows : undefined, activitySeriesId, listRef);
 
-  const headerHeight = useTopChromeHeight();
-  // Center the rows in a full-width scroller (scrollbar at the window edge) via symmetric side
-  // padding — LegendList drops paddingHorizontal / ignores alignSelf on its content container, so
-  // explicit paddingLeft/Right is the reliable lever. Only the centring inset (web); the row owns its
-  // own horizontal gutter so the swipe-to-clear reaches the edge (see history-row / history), but
-  // inside the safe area's sides.
-  const sides = useSideInsets();
-  const sidePad = useCenterInset(sides);
-
-  // See history.tsx's `openDetail` — the same control, opening the same series on its details
-  // page.
+  // See History's `openDetail` — the same control, opening the same series on its details page.
   const bridgeFacts = (bridgeId: string) => ({ name: nameOf(bridgeId), direct: directOf(bridgeId) });
   const openDetail = (g: SeriesActivity, zoomId: string | null) => {
     router.push({
@@ -194,7 +149,7 @@ export function ActivityView({ ready }: { ready: boolean }) {
     });
   };
 
-  // See history.tsx's `resume` — same experiment, same reasoning.
+  // See History's `resume` — same experiment, same reasoning.
   const read = (g: SeriesActivity, zoomId: string | null) => {
     if (g.chapterId === undefined) return openDetail(g, zoomId);
     router.push({
@@ -209,94 +164,34 @@ export function ActivityView({ ready }: { ready: boolean }) {
     });
   };
 
-  const body = () => {
+  const empty = (() => {
     if (error) return <RetryBlock message={(error as Error).message || 'Failed to load activity'} onRetry={refetch} />;
     if (!ready || isLoading || items === undefined) return <ThemedText themeColor="textSecondary">Loading…</ThemedText>;
     if (!visible || visible.length === 0) {
-      return (
-        <EmptyMessage title="Nothing new yet" detail="New chapters in your library appear here automatically." />
-      );
+      return <EmptyMessage title="Nothing new yet" detail="New chapters in your library appear here automatically." />;
     }
     if (rows.length === 0) return <ThemedText themeColor="textSecondary">No matches</ThemedText>;
     return null;
+  })();
+
+  return {
+    surface: zoomSurface,
+    rows,
+    empty,
+    refresh,
+    keyOf: (g) => `${g.bridgeId}:${g.seriesId}`,
+    renderItem: (item) => (
+      <ActivityItem
+        item={item}
+        onRead={(zoomId) => read(item, zoomId)}
+        onOpenDetail={(zoomId) => openDetail(item, zoomId)}
+        onMarkRead={() => markReadMutation.mutate(item)}
+        onRemove={() => removeMutation.mutate(item)}
+        bridge={nameOf(item.bridgeId)}
+        direct={directOf(item.bridgeId)}
+      />
+    ),
   };
-
-  const emptyBody = body();
-
-  return (
-    // Rows and list must share one surface key, or each row falls back to a key of its own.
-    <ZoomSurfaceContext.Provider value={zoomSurface}>
-      <ThemedView style={styles.container} {...pull.touchHandlers}>
-      {emptyBody ? (
-        <View style={[styles.centeredColumn, { paddingTop: listPaddingTop(headerHeight) }]}>
-          <RecentSwitch />
-          <View style={styles.centerFill}>{emptyBody}</View>
-        </View>
-      ) : (
-        <Animated.View style={[styles.list, pull.listStyle]}>
-          <ScreenScrollMarker>
-            <AnimatedLegendList
-              ref={listRef}
-              // Full-width scroller so the scrollbar sits at the window edge; rows centered via sidePad.
-              style={[styles.list, scrollbarInset(listPaddingTop(headerHeight))]}
-              data={rows}
-              ListHeaderComponent={<RecentSwitch />}
-              keyExtractor={(g) => `${g.bridgeId}:${g.seriesId}`}
-              recycleItems={false}
-              itemLayoutAnimation={rowTransition}
-              // Don't retro-correct offsets from measurements — a visible jitter while flinging otherwise.
-              maintainVisibleContentPosition={{ data: false, size: false }}
-              // Live UI-thread scroll offset the pull-to-refresh reads (top-of-list check + iOS bounce).
-              sharedValues={{ scrollOffset: scrollY }}
-              // WEB ONLY: routes the reanimated scroll bridge through scrollEventThrottle:1 so onScroll
-              // fires mid-drag (see recycler-list.tsx for the full root-cause note).
-              renderScrollComponent={Platform.OS === 'web' ? (scrollProps) => <Animated.ScrollView {...scrollProps} /> : undefined}
-              contentContainerStyle={{
-                // Fill the viewport even with few rows, so the empty space below them is still part of
-                // the scroller and a drag (pull-to-refresh) can be started there.
-                flexGrow: 1,
-                // Start flush under the top bar (like History / a settings list): the first row begins at
-                // the bar's bottom edge and its own top padding is all the separation it needs.
-                paddingTop: listPaddingTop(headerHeight),
-                paddingBottom: BottomTabInset + insets.bottom + Spacing.five,
-                paddingLeft: sidePad + sides.left,
-                paddingRight: sidePad + sides.right,
-              }}
-              renderItem={({ item }) => (
-                <ActivityItem
-                  item={item}
-                  onRead={(zoomId) => read(item, zoomId)}
-                  onOpenDetail={(zoomId) => openDetail(item, zoomId)}
-                  onMarkRead={() => markReadMutation.mutate(item)}
-                  onRemove={() => removeMutation.mutate(item)}
-                  bridge={nameOf(item.bridgeId)}
-                  direct={directOf(item.bridgeId)}
-                />
-              )}
-              showsVerticalScrollIndicator={Platform.OS === 'web'}
-              // Suppress Android's edge glow so it doesn't fight the custom pull; iOS keeps its bounce
-              // (that's what sources the pull there) and fires the refresh via onScrollEndDrag.
-              overScrollMode={Platform.OS === 'android' ? 'never' : undefined}
-              onScroll={onScroll}
-              // Gesture phases for the tab bar (it commits to shown/hidden on release). Composed by
-              // hand rather than spreading `scrollPhaseHandlers`: pull-to-refresh already owns
-              // `onScrollEndDrag`, and that's the release signal.
-              onScrollBeginDrag={notifyScrollBeginDrag}
-              onMomentumScrollEnd={notifyScrollRest}
-              onScrollEndDrag={() => {
-                notifyScrollEndDrag();
-                pull.onScrollEndDrag?.();
-              }}
-            />
-          </ScreenScrollMarker>
-        </Animated.View>
-      )}
-
-      <PullIndicator {...pull.indicator} top={headerHeight} />
-      <RecentBar view="new" filter={filter} />
-    </ThemedView>
-    </ZoomSurfaceContext.Provider>
-  );
 }
 
 /**
@@ -445,24 +340,3 @@ function activitySub(g: SeriesActivity, bridge: string, withTime: boolean): stri
   const label = activityLabel(g, bridge);
   return withTime ? `${label}  ·  ${relTime(g.latestAt)}` : label;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  centeredColumn: {
-    flex: 1,
-    width: '100%',
-    maxWidth: MaxTopLevelWidth,
-    alignSelf: 'center',
-  },
-  centerFill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-  },
-  list: {
-    flex: 1,
-  },
-});

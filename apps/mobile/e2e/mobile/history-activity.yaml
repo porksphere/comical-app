@@ -10,7 +10,7 @@
 # NOT locally verifiable this session (no Android dev-client / no Mac for iOS — see e2e/README.md
 # and the plan's Ground rules) — the row Y-coordinates below are BEST-EFFORT ESTIMATES, not
 # confirmed against a live run. Both views' lists start "flush under the top bar" (see
-# history-view.tsx / activity-view.tsx's contentContainerStyle comments) with the Recent switch's
+# recent-feed.tsx's contentContainerStyle comment) with the Recent switch's
 # row (48pt) as their first row, so row 0 is assumed to sit around 25-29% down the screen; treat the first CI run of this flow as its real
 # verification, per the plan's existing precedent for iOS-only-CI-verified flows, extended here to
 # the coordinate estimate itself since neither platform could be locally checked this session.
