@@ -388,12 +388,16 @@ History and New chapters (the activity feed) share ONE tab, Recent (`app/(tabs)/
 phone's bar has room for Settings and, on iOS, the search tab. Recent, not Reading: a Library
 collection called Reading is common, and the sidebar showed the two one above the other. Which
 list it shows is a persisted scope of the tab (`hooks/use-recent-view.ts`), the way a bridge is Browse's: the views are
-`components/recent/history-view.tsx` and `activity-view.tsx`, and `RecentSwitch` switches them
-as the list's first row (and above an empty state) — the system's segmented control on iOS
+`components/recent/history-view.tsx` and `activity-view.tsx`, each a hook handing its rows and its
+empty state to the tab's ONE list (`components/recent/recent-feed.tsx`), and `RecentSwitch` switches
+them as that list's first row (above an empty state too) — the system's segmented control on iOS
 (`recent-switch.ios.tsx`), tabs on Android and web. In the list rather than pinned under the bar,
-because on iOS nothing may stand between the bar and its list. Each view's list draws its own
-control, so the view changes once the tapped control's thumb has slid (`THUMB_SLIDE_MS`): changed on
-the tap, the control under the finger was replaced by one already on the other side. The labelled sidebar lists the views
+because on iOS nothing may stand between the bar and its list. One list, not one a view: with a
+list each, each drew its own switch, and a pick replaced the control under the finger with one
+already on the other side, so the thumb never slid (holding the view back until the slide had run
+was the stopgap). Both views' data is asked for while the tab is open, so a switch shows rows at
+once; their row keys carry the view, or a series in both lists would carry its reorder transition
+from one list's place to the other's. The labelled sidebar lists the views
 as rows of their own (`sidebar-recent.tsx`), so there the screen leaves the switch out and titles
 its bar with the view (`RecentBar`, `useSidebarListsScopes`); everywhere else the bar says
 "Recent". `/recent?view=new` opens New chapters (the desktop's notification). The digit keys kept
