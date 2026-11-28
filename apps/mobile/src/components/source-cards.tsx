@@ -6,6 +6,7 @@ import { ContinuousCorner, Spacing } from '@/constants/theme';
 import { COMICAL_BRIDGE_ID, COMICAL_ICON } from '@/data/selected-bridge';
 import type { Bridge } from '@/data/types';
 import { useCoverGlow } from '@/hooks/use-cover-glow';
+import { useHovered } from '@/hooks/use-hovered';
 import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
 import { sourceTint } from '@/lib/source-tint';
 import { useTitleFont } from '@/lib/title-font';
@@ -100,15 +101,18 @@ function SourceCard({
   const theme = useTheme();
   const scheme = useActiveColorScheme();
   const glow = useCoverGlow(thumbnail);
+  const { hovered, onHoverIn, onHoverOut } = useHovered();
   const ground = glow ? sourceTint(glow.foot, theme.background, TINT_SHARE[scheme]) : theme.backgroundElement;
   return (
     <Pressable
       testID={testID}
       onPress={onPress}
+      onHoverIn={onHoverIn}
+      onHoverOut={onHoverOut}
       accessibilityRole="button"
       accessibilityLabel={selected ? `${name}, searching` : `Search ${name}`}
       accessibilityState={{ selected }}
-      style={({ pressed, hovered }) => [
+      style={({ pressed }) => [
         styles.card,
         ContinuousCorner,
         {
