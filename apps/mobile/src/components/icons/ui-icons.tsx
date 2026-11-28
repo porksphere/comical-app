@@ -13,6 +13,7 @@ import {
   CheckCheck,
   CircleArrowDown,
   CircleCheck,
+  CircleMinus,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -92,6 +93,8 @@ export const LogInIcon = ({ color, size = 16 }: IconProps) => <LogIn color={colo
 export const SavedIcon = ({ color, size = 16 }: IconProps) => <Bookmark color={color} size={size} fill={color} />;
 export const CheckIcon = ({ color, size = 16 }: IconProps) => <Check color={color} size={size} />;
 /** A double check — "everything up to here", as distinct from `CheckIcon`'s single item. */
+/** An option chosen against: an excluded genre. */
+export const ExcludedIcon = ({ color, size = 16 }: IconProps) => <CircleMinus color={color} size={size} />;
 export const CheckAllIcon = ({ color, size = 16 }: IconProps) => <CheckCheck color={color} size={size} />;
 export const ListPlusIcon = ({ color, size = 16 }: IconProps) => <ListPlus color={color} size={size} />;
 /** "Currently reading" — the tracker import's reading-only filter. */

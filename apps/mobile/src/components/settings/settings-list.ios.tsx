@@ -70,6 +70,7 @@ import {
   type SettingsFormSection,
   type SettingsIcon,
   type SettingsListProps,
+  type SettingsRowAction,
   type SettingsTone,
 } from '@/components/settings/settings-form';
 import { FOCUS_WASH, FocusRowContext, useFocusRow, washHex } from '@/components/settings/use-focus-row';
@@ -212,6 +213,25 @@ function Field({ field, section }: { field: SettingsField; section: SettingsForm
           onValueChange={(v) => field.onChange(Math.round(v))}
           modifiers={[accessibilityIdentifier(id)]}
         />
+      );
+    case 'check':
+      return (
+        <Swiped actions={field.actions}>
+          <Button onPress={field.onPress} modifiers={[accessibilityIdentifier(id)]}>
+            <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
+              <Labelled label={field.label} description={field.description} color={theme.text} />
+              <Spacer />
+              {field.mark ? (
+                <Image
+                  systemName={field.mark === 'checked' ? 'checkmark' : 'minus.circle.fill'}
+                  size={field.mark === 'checked' ? 15 : 18}
+                  color={field.mark === 'checked' ? theme.accent : theme.danger}
+                  modifiers={field.mark === 'checked' ? [CHEVRON] : undefined}
+                />
+              ) : null}
+            </HStack>
+          </Button>
+        </Swiped>
       );
     case 'link':
       return <LinkRow field={field} section={section} id={id} />;
@@ -389,12 +409,18 @@ function LinkRowBody({ field, section, id }: { field: Extract<SettingsField, { k
   ) : (
     <HStack modifiers={[accessibilityIdentifier(id)]}>{content}</HStack>
   );
-  if (!field.actions?.length) return row;
+  return <Swiped actions={field.actions}>{row}</Swiped>;
+}
+
+/** A row with what its swipe reveals, trailing; the row as it is without any. */
+function Swiped({ actions, children }: { actions?: readonly SettingsRowAction[]; children: ReactNode }) {
+  const theme = useTheme();
+  if (!actions?.length) return <>{children}</>;
   return (
     <SwipeActions>
-      {row}
-      <SwipeActions.Actions edge="trailing" allowsFullSwipe={field.actions.length === 1}>
-        {field.actions.map((action) => (
+      {children}
+      <SwipeActions.Actions edge="trailing" allowsFullSwipe={actions.length === 1}>
+        {actions.map((action) => (
           <Button
             key={action.key ?? action.label}
             label={action.label}

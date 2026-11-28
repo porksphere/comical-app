@@ -237,7 +237,7 @@ back button and the slide and edge-pop are the system's; `useNativePush` in
 `components/series/viewport.ts` is what the zoom rig gives up there.
 The settings screens themselves are ONE model and two renderers, the reader's pattern below:
 `components/settings/settings-form.ts` is a screen's sections of fields (toggle, select, link,
-action, value, note, custom), the only place a row is added, with `fieldTestID` giving each row
+check, action, value, note, custom), the only place a row is added, with `fieldTestID` giving each row
 the id its component had; `settings-list.tsx` draws them as the app's cards and rows (Android, web,
 the desktop panes) and `settings-list.ios.tsx` as a SwiftUI `Form` filling the screen under the
 system bar, its rows the system's switches, menu pickers, buttons and label–value rows, a `custom`
@@ -372,10 +372,15 @@ applies the series backdrop scale/dim to the screen underneath. Search takes the
 stack's field (`Stack.SearchBar`, `integratedCentered`, uncontrolled: told the committed query,
 focused after the push settles) with sort as a trailing menu; the route has no title, so the field
 shares the chevron's row instead of sitting under an empty one; its filters are a trailing bar
-button opening a system form sheet (`app/search-filters`, `presentation: 'formSheet'`) that hosts
-the custom filter rows, not the shutter the custom bars keep. The sheet is its own view controller
-and the app-root overlays render behind it, so it runs a stack of its own and `FilterButton`'s
-`onOpenEditor` pushes each editor as a screen; the Search screen hands it its filters through
+button opening a system form sheet (`app/search-filters`, `presentation: 'formSheet'`), not the
+shutter the custom bars keep. The sheet is a settings screen: `components/filters/filter-form.ts`
+maps the filters onto settings fields (`filterFields`, the way `useDescriptorFields` maps a
+bridge's settings), drawn by the settings renderers, so a filter is the system's field, switch,
+stepper or menu picker, and a filter of several of a list is a row naming what is chosen that
+pushes its checklist (`filterOptionSections`: `check` rows, tap to include, swipe to exclude, the
+bar's search field over a tag search or a long list). A new filter kind is added there. The sheet
+is its own view controller and the app-root overlays render behind it, so it runs a stack of its
+own and pushes each checklist as a screen; the Search screen hands it its filters through
 `data/filter-sheet.ts` (a one-slot module store, like `search-intent.ts`), since a root-stack modal
 cannot reach the screen's state by context. Search and results share the tab's one UINavigationBar with the screen under
 them, so their push animates the bar natively, as does an in-tab series page's. The tab copies
