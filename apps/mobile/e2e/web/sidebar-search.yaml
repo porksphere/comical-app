@@ -4,14 +4,21 @@
 # web-only aria-label quirk (see ../README.md):
 #   - the field sets accessibilityLabel="Search all bridges" (sidebar-search.tsx).
 #   - search.pane-close sets accessibilityLabel="Close search" (app/search.tsx).
-# search.pane has no competing accessibilityLabel — selected by its testID.
+# search.pane has no competing accessibilityLabel — selected by its testID, as is
+# sidebar.search.sources, the source cards the empty focused field shows under it.
 url: http://localhost:4000/comical-app
 ---
 - launchApp
 
 - tapOn:
     id: "Search all bridges"
+- assertVisible:
+    id: "sidebar.search.sources"
+- assertVisible:
+    text: "Search a source"
 - inputText: "one piece"
+- assertNotVisible:
+    id: "sidebar.search.sources"
 - assertVisible:
     id: "search.pane"
 - assertVisible:

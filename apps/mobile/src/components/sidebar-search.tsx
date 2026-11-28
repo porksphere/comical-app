@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance, type ViewStyle } from 'react-native';
 
-import { GlassCapsule, SHELL_SEARCH_WIDTH } from '@/components/glass-surface';
+import { GLASS_CONTROL_HEIGHT, GlassCapsule, SHELL_SEARCH_WIDTH } from '@/components/glass-surface';
 import { ClearIcon, SearchIcon } from '@/components/icons/ui-icons';
 import { NO_OUTLINE, rowInput } from '@/components/input-style';
+import { SourceCards } from '@/components/source-cards';
 import { Fonts, Spacing } from '@/constants/theme';
 import SearchScreen from '@/app/search';
+import { setSearchIntent } from '@/data/search-intent';
+import { COMICAL_BRIDGE_ID, useInheritedBridge } from '@/data/selected-bridge';
 import { ContentWidthProvider } from '@/hooks/use-content-width';
 import { useOpenLink } from '@/hooks/use-open-link';
 import { useTheme } from '@/hooks/use-theme';
 import { closeBridgeSearchPane, useBridgeSearchPaneOpen } from '@/lib/bridge-search-pane';
 import { closeResultsPane, useResultsPaneOpen } from '@/lib/results-pane';
 import { usePaneTab } from '@/lib/pane-tab';
+import { useRouter } from '@/lib/nav';
 import { closeSeriesPane, useSeriesPaneParams } from '@/lib/series-pane';
 import {
   closeSidebarSearch,
@@ -35,12 +39,19 @@ import { windowControlsLayer } from '@/lib/window-controls';
  * A series, a "See all" or a bridge's own search open over the content region with a bar of their
  * own, so the field stands down while one is up, and comes back for as long as it is being typed
  * into: the shortcut reaches it from anywhere, and its first letter closes what was over it.
+ *
+ * Focused with nothing typed, it opens the sources under it as cards (`SourcePanel`), the search
+ * tab's landing on a phone: the first letter takes them away, so they never cover a tab the field
+ * is narrowing.
  */
 export function ShellSearchField({ hint, shown, style }: { hint: string; shown: boolean; style: ViewStyle }) {
   const theme = useTheme();
   const { typed, focusPending } = useSidebarSearch();
   const inputRef = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
+  // Blur lands before the click that caused it, so the panel holds a moment past it: gone at once,
+  // a click on one of its cards found nothing there.
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openLink = useOpenLink();
   const seriesOpen = useSeriesPaneParams() !== null;
   const resultsOpen = useResultsPaneOpen();
@@ -72,45 +83,110 @@ export function ShellSearchField({ hint, shown, style }: { hint: string; shown: 
     closeBridgeSearchPane();
   };
 
+  const panelTop = (typeof style.top === 'number' ? style.top : 0) + GLASS_CONTROL_HEIGHT + Spacing.two;
+  const panelRight = typeof style.right === 'number' ? style.right : 0;
   return (
-    <GlassCapsule
+    <>
+      <GlassCapsule
+        {...windowControlsLayer}
+        style={[styles.field, style, focused && { borderColor: theme.accent }, !visible && styles.hidden]}>
+        <SearchIcon color={theme.textSecondary} size={15} />
+        <TextInput
+          testID="sidebar.search.input"
+          ref={inputRef}
+          value={typed}
+          onChangeText={change}
+          onSubmitEditing={submit}
+          onKeyPress={(e) => {
+            if (e.nativeEvent.key !== 'Escape') return;
+            closeSidebarSearch();
+            inputRef.current?.blur();
+          }}
+          onFocus={() => {
+            if (blurTimer.current) clearTimeout(blurTimer.current);
+            setFocused(true);
+          }}
+          onBlur={() => {
+            blurTimer.current = setTimeout(() => setFocused(false), PANEL_HOLD_MS);
+          }}
+          placeholder="Search"
+          placeholderTextColor={theme.textSecondary}
+          accessibilityLabel="Search all bridges"
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={[styles.input, NO_OUTLINE, { color: theme.text }]}
+        />
+        {typed ? (
+          <Pressable
+            testID="sidebar.search.clear"
+            onPress={() => closeSidebarSearch()}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search">
+            <ClearIcon color={theme.textSecondary} size={13} />
+          </Pressable>
+        ) : focused ? null : (
+          <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text>
+        )}
+      </GlassCapsule>
+      {visible && focused && !typed.trim() ? (
+        <SourcePanel
+          top={panelTop}
+          right={panelRight}
+          onEverything={() => inputRef.current?.focus()}
+          onOpened={() => inputRef.current?.blur()}
+        />
+      ) : null}
+    </>
+  );
+}
+
+const PANEL_HOLD_MS = 200;
+
+/**
+ * The sources as cards under the focused field. Everything is what the field already searches, so
+ * its card hands focus back; any other opens that bridge's own search, with its filters, in the pane
+ * Browse's filter button opens it in, without moving Browse off the bridge it is on.
+ */
+function SourcePanel({
+  top,
+  right,
+  onEverything,
+  onOpened,
+}: {
+  top: number;
+  right: number;
+  onEverything: () => void;
+  onOpened: () => void;
+}) {
+  const theme = useTheme();
+  const router = useRouter();
+  const { visibleBridges } = useInheritedBridge(COMICAL_BRIDGE_ID);
+  const sources = visibleBridges.filter((b) => b.id !== COMICAL_BRIDGE_ID);
+  const pick = (id: string) => {
+    if (id === COMICAL_BRIDGE_ID) return onEverything();
+    setSearchIntent({ bridgeId: id, kind: 'open' });
+    router.push('/search');
+    onOpened();
+  };
+  return (
+    <View
       {...windowControlsLayer}
-      style={[styles.field, style, focused && { borderColor: theme.accent }, !visible && styles.hidden]}>
-      <SearchIcon color={theme.textSecondary} size={15} />
-      <TextInput
-        testID="sidebar.search.input"
-        ref={inputRef}
-        value={typed}
-        onChangeText={change}
-        onSubmitEditing={submit}
-        onKeyPress={(e) => {
-          if (e.nativeEvent.key !== 'Escape') return;
-          closeSidebarSearch();
-          inputRef.current?.blur();
-        }}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        placeholder="Search"
-        placeholderTextColor={theme.textSecondary}
-        accessibilityLabel="Search all bridges"
-        returnKeyType="search"
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={[styles.input, NO_OUTLINE, { color: theme.text }]}
+      testID="sidebar.search.sources"
+      style={[styles.panel, { top, right, backgroundColor: theme.background, borderColor: theme.barHairline }]}>
+      <SourceCards
+        sources={sources}
+        selectedId={COMICAL_BRIDGE_ID}
+        onSelect={pick}
+        columns={3}
+        size="compact"
+        testIDPrefix="sidebar.search.source"
       />
-      {typed ? (
-        <Pressable
-          testID="sidebar.search.clear"
-          onPress={() => closeSidebarSearch()}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Clear search">
-          <ClearIcon color={theme.textSecondary} size={13} />
-        </Pressable>
-      ) : focused ? null : (
-        <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text>
-      )}
-    </GlassCapsule>
+      <Text style={[styles.panelNote, { color: theme.textSecondary }]}>
+        Type to search everything, or pick a source to search it with its filters.
+      </Text>
+    </View>
   );
 }
 
@@ -134,6 +210,9 @@ export function SearchPane({ left, width, top }: { left: number; width: number; 
   );
 }
 
+/** Three compact cards across. */
+const SOURCE_PANEL_WIDTH = 420;
+
 const styles = StyleSheet.create({
   field: {
     position: 'absolute',
@@ -153,6 +232,19 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   hint: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+  },
+  panel: {
+    position: 'absolute',
+    width: SOURCE_PANEL_WIDTH,
+    padding: Spacing.three,
+    gap: Spacing.three - 4,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    boxShadow: '0 18px 50px rgba(0,0,0,0.45)',
+  },
+  panelNote: {
     fontFamily: Fonts.sans,
     fontSize: 12,
   },

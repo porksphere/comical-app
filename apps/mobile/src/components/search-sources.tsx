@@ -1,59 +1,38 @@
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { BridgeThumb } from '@/components/bridge-thumb';
-import { ChevronRightIcon } from '@/components/icons/ui-icons';
-import { useOptionThumbBox } from '@/components/selector';
-import { ThemedText } from '@/components/themed-text';
+import { SourceCards } from '@/components/source-cards';
 import { Spacing } from '@/constants/theme';
+import { COMICAL_BRIDGE_ID } from '@/data/selected-bridge';
 import type { Bridge } from '@/data/types';
-import { useTheme } from '@/hooks/use-theme';
+import { useContentWidth } from '@/hooks/use-content-width';
 
 /**
- * The search tab's landing, before anything is typed: the sources, each a tap away from being what
- * the search looks in. The scope menu in the bar does the same; this is where it can be seen. Each
- * row's tile is the one the source menus show (`useOptionThumbBox`).
+ * The search tab's landing, before anything is typed: what the search can look in, as cards
+ * (`SourceCards`), the way Music opens its search on categories. The scope menu in the bar does the
+ * same; this is where it can be seen. It shows while the search is on Everything, which its card
+ * says.
  */
 export function SearchSources({ bridges, onSelect }: { bridges: readonly Bridge[]; onSelect: (id: string) => void }) {
-  const theme = useTheme();
-  const thumb = useOptionThumbBox();
+  const width = useContentWidth();
   if (bridges.length === 0) return null;
   return (
     <View style={styles.section}>
-      {bridges.map((b) => (
-        <Pressable
-          key={b.id}
-          testID={`search.source.${b.id}`}
-          onPress={() => onSelect(b.id)}
-          accessibilityRole="button"
-          accessibilityLabel={`Search ${b.name}`}
-          style={({ pressed }) => [styles.row, { borderBottomColor: theme.barHairline }, pressed && styles.pressed]}>
-          <BridgeThumb uri={b.thumbnail} label={b.name} size={thumb.size} style={thumb.style} />
-          <ThemedText numberOfLines={1} style={styles.name}>
-            {b.name}
-          </ThemedText>
-          <ChevronRightIcon color={theme.textSecondary} size={17} />
-        </Pressable>
-      ))}
+      <SourceCards sources={bridges} selectedId={COMICAL_BRIDGE_ID} onSelect={onSelect} columns={columnsFor(width)} />
     </View>
   );
 }
 
+/** Two across a phone, more as the window widens, each card about as wide as a phone's. */
+function columnsFor(width: number): number {
+  if (width >= 900) return 4;
+  if (width >= 600) return 3;
+  return 2;
+}
+
 const styles = StyleSheet.create({
   section: {
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.two,
     paddingBottom: Spacing.four,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    minHeight: 52,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    ...(Platform.OS === 'web' ? { cursor: 'pointer' as const } : null),
-  },
-  name: {
-    flex: 1,
-    fontSize: 17,
-  },
-  pressed: { opacity: 0.6 },
 });

@@ -123,7 +123,14 @@ through `nav-bar-large-title`; `NativeTabHeader`'s `barTitle`): since iOS 26 a l
 with the content, and with the bar kept through a search the small title stood in the bar over the
 large one still in the list. That tab is the
 Search screen's `tab` mode: it starts on every bridge, a menu in the bar picks one source (and its
-filters), and before anything is typed it lists the sources (`SearchSources`). That menu is Browse's
+filters), and before anything is typed it shows the sources as cards (`SearchSources` over
+`SourceCards`), the way Music opens its search on categories: Everything and then each source, each
+card tinted from its source's picture (its cover glow's foot, `lib/source-tint`), two across a
+phone. The desktop's shell field shows the same cards, compact and three across, in a panel under it
+while it is focused with nothing typed (`SourcePanel` in `sidebar-search.tsx`): Everything hands
+focus back, since the field already searches everything, and any other opens that bridge's own
+search in the pane through an `open` search intent, leaving Browse on its bridge. The first letter
+takes the panel away, so it never covers a tab the field is narrowing. That menu is Browse's
 kind (`useSearchSourceMenu` through `NavBarLeadingMenu`): the picked source's circle as the button
 and each source's tile on its row, set in place; in the header config it went stale and doubled. Its list's bottom
 inset follows the keyboard (`keyboardInsets`). It is where iOS finds things: Browse has no search button, and
