@@ -710,10 +710,13 @@ export default function SearchScreen({
   // Empty-state body shown when the grid has no items: a retry on error, a first-load skeleton, or
   // "no results". The blank landing (no query/filter yet) shows nothing. Folded into the list header
   // to match the Browse/Library grids.
+  // The tab's landing before anything is typed, whichever source it is on: the cards, the one being
+  // searched outlined, so picking a source never leaves the page blank.
+  const landing = tab && !typedTerm ? <SearchSources bridges={sources} selectedId={bridgeId ?? COMICAL_BRIDGE_ID} onSelect={setBridge} /> : null;
   const showEmpty = gridItems.length === 0 && (bridgesLoaded || bridges.length > 0);
   const emptyBody = !showEmpty ? null : gridError ? (
     <RetryBlock message={gridError} error={resultsQuery.error} onRetry={() => resultsQuery.refetch()} />
-  ) : !scope ? null : resultsQuery.isLoading ? (
+  ) : !scope ? landing : resultsQuery.isLoading ? (
     <GridSkeleton numColumns={numColumns} />
   ) : (
     <View style={styles.hint}>
@@ -764,8 +767,8 @@ export default function SearchScreen({
   ) : null;
 
   const comicalHint =
-    tab && !typedTerm ? (
-      <SearchSources bridges={sources} onSelect={setBridge} />
+    landing ? (
+      landing
     ) : docked && typedTerm && typedTerm !== query ? (
       <View style={styles.submitHint}>
         <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>

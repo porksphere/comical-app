@@ -123,7 +123,7 @@ through `nav-bar-large-title`; `NativeTabHeader`'s `barTitle`): since iOS 26 a l
 with the content, and with the bar kept through a search the small title stood in the bar over the
 large one still in the list. That tab is the
 Search screen's `tab` mode: it starts on every bridge, a menu in the bar picks one source (and its
-filters), and before anything is typed it shows the sources as cards (`SearchSources` over
+filters), and before anything is typed, on whichever source, it shows the sources as cards, that one outlined (`SearchSources` over
 `SourceCards`), the way Music opens its search on categories: Everything and then each source, two
 across a phone, each card tinted from its source's picture (`lib/source-tint`): the hue of its commonest
 strong colour (the cover glow's `accent`, counted pixel by pixel over the reader's small copy,
