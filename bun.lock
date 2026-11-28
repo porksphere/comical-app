@@ -80,7 +80,7 @@
         "react-native-reanimated": "4.7.1",
         "react-native-release-profiler": "^0.4.4",
         "react-native-safe-area-context": "~5.10.1",
-        "react-native-screens": "5.0.0-beta.1",
+        "react-native-screens": "5.0.0-beta.2",
         "react-native-svg": "15.16.0",
         "react-native-web": "^0.21.4",
         "react-native-webgpu": "0.21.3",
@@ -92,7 +92,7 @@
       "devDependencies": {
         "@sentry/cli": "2.58.4",
         "@types/react": "~19.3.0",
-        "@types/three": "0.187",
+        "@types/three": "0.187.0",
         "canvaskit-wasm": "0.41.0",
         "eslint": "^9.0.0",
         "eslint-config-expo": "~58.0.4",
@@ -115,7 +115,7 @@
     },
   },
   "overrides": {
-    "react-native-screens": "5.0.0-beta.1",
+    "react-native-screens": "5.0.0-beta.2",
   },
   "packages": {
     "2g": ["2g@1.0.1", "", { "peerDependencies": { "typescript": ">=5.8.0" }, "optionalPeers": ["typescript"], "bin": { "2g": "bin/cli.js" } }, "sha512-+uViadKOS/wwR4pFu5g8TPn3QHpKqoX19JHCnp8k/3cLpImdcXozwvZA6Q/5PeW3AcU8neL8faaMidBcv7o8CA=="],
@@ -2274,7 +2274,7 @@
 
     "react-native-safe-area-context": ["react-native-safe-area-context@5.10.1", "", { "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-ax0T3cAHQIhuAjDQpJ9C1Le96aRiM9PF+Kmgg7Y8+mD7QJMEIx04cG0eG3EGUTdvymgOkCrkakgZFwuOIuNQGw=="],
 
-    "react-native-screens": ["react-native-screens@5.0.0-beta.1", "", { "dependencies": { "react-freeze": "^1.0.0", "warn-once": "^0.1.0" }, "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-o+6Lwu8336/BSAiLSyQzj52PBdD0K5r4lTCou+gepVE+ts6/yTWUrx48PPYbuo70OAMVKWp7yG71h4J7/5M6VA=="],
+    "react-native-screens": ["react-native-screens@5.0.0-beta.2", "", { "dependencies": { "react-freeze": "^1.0.0", "warn-once": "^0.1.0" }, "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-5gRh3+vOtQKNUo1K2VgsmWG7jx4SxQqWRgSfkvhyWMq3J1FjOv6vsA4UoAWTPMltutU4ud6zbaHzjWsBTax7Fg=="],
 
     "react-native-skia-android": ["react-native-skia-android@154.0.0", "", {}, "sha512-brjJaJcrYguSOwdbvMBlh+tHJdIvzOMUZSjTmIpiIe4/V9x0HsBZM9sy3q32+WGoSPWibylR7hbDmaO12EYAUA=="],
 
