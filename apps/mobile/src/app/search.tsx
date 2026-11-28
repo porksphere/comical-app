@@ -655,7 +655,7 @@ export default function SearchScreen({
       )}
       <Stack.SearchBar
         ref={searchBarRef}
-        placeholder={tab && !isComical && currentBridge ? `Search ${currentBridge.name}` : 'Search…'}
+        placeholder={!isComical && currentBridge ? `Search ${currentBridge.name}` : EVERYTHING_PLACEHOLDER}
         placement={tab ? 'stacked' : 'integratedCentered'}
         hideWhenScrolling={false}
         // The system's default on the tab. Held through a search elsewhere, since a pushed search's
@@ -914,6 +914,10 @@ export default function SearchScreen({
     </ThemedView>
   );
 }
+
+/** What a search of every source finds, as the App Store's field names its kinds ("Games, Apps and
+ *  More") rather than saying "Search" over a field that is plainly one. */
+const EVERYTHING_PLACEHOLDER = 'Manga, Manhwa, Comics and More';
 
 const styles = StyleSheet.create({
   container: {
