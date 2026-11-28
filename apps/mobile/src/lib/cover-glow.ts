@@ -13,7 +13,14 @@ export type Rgb = readonly [number, number, number];
 /** What a cover's glow is tinted with: the rim from its top, the foot from its bottom. On the web,
  *  also the glow already drawn in those tints (an object URL): tinting there is an SVG filter per
  *  picture, which a fast scroll of a grid can't afford, so each cover's glow is drawn once instead. */
-export type CoverGlow = { rim: string; foot: string; picture?: string };
+export type CoverGlow = {
+  rim: string;
+  foot: string;
+  /** The top colour as read, before the rim lifts it: a source card picks its hue from it or the
+   *  foot (`lib/source-tint`). Missing from a glow cached before it was kept. */
+  top?: string;
+  picture?: string;
+};
 
 /** How far the rim's tint is lifted toward white. Apple's rim reads half neutral: a pink cover's is a
  *  greyish pink, not the pink. */
@@ -23,7 +30,7 @@ const css = ([r, g, b]: Rgb) => `rgb(${Math.round(r)},${Math.round(g)},${Math.ro
 
 export function glowFromTones(top: Rgb, bottom: Rgb): CoverGlow {
   const pale = top.map((c) => c + (255 - c) * RIM_PALE) as unknown as Rgb;
-  return { rim: css(pale), foot: css(bottom) };
+  return { rim: css(pale), foot: css(bottom), top: css(top) };
 }
 
 /** The glow pictures' alpha, which a live shadow carries in its colour instead. */

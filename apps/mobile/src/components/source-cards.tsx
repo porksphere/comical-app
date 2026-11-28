@@ -11,12 +11,10 @@ import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
 import { sourceTint } from '@/lib/source-tint';
 import { useTitleFont } from '@/lib/title-font';
 
-/** How much of a source's colour its card takes, over the page: dark grounds carry more of it. */
-const TINT_SHARE = { dark: 0.24, light: 0.14 } as const;
-
 /**
  * What a search can be pointed at, as cards: Everything, then each source, each card tinted from its
- * source's picture and the one being searched outlined. The iOS search tab's landing, and the panel
+ * source's picture (`lib/source-tint`: a colourless picture keeps the plain surface) and the one
+ * being searched outlined. The iOS search tab's landing, and the panel
  * under the desktop's search field. `columns` is the caller's: a card's width is its column's, by
  * flex, so a fold resizes the cells and never the cards a render late.
  */
@@ -102,7 +100,7 @@ function SourceCard({
   const scheme = useActiveColorScheme();
   const glow = useCoverGlow(thumbnail);
   const { hovered, onHoverIn, onHoverOut } = useHovered();
-  const ground = glow ? sourceTint(glow.foot, theme.background, TINT_SHARE[scheme]) : theme.backgroundElement;
+  const ground = (glow && sourceTint([glow.top ?? glow.rim, glow.foot], scheme)) ?? theme.backgroundElement;
   return (
     <Pressable
       testID={testID}
