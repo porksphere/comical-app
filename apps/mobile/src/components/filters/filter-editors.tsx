@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 
@@ -13,16 +12,14 @@ import { singleLineInput } from '@/components/input-style';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { queryKeys } from '@/data/queries';
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
 import { testId } from '@/lib/test-id';
 
+import { useFilterOptions } from './use-filter-options';
 import {
   CONTROL_HEIGHT,
   cycleTri,
-  labelFor,
   type FilterDef,
   type FilterValue,
   type Option,
@@ -171,43 +168,7 @@ function TagSearchEditor({
   const inputRef = useRef<TextInputInstance>(null);
   const [tri, setTri] = useState<TriState>(value ?? {});
   const [query, setQuery] = useState('');
-
-  // Static list (comical-app's own demo filters) filters client-side; a bridge-backed
-  // tag-multiselect has no upfront list and searches live via `def.search`, debounced and cached
-  // per (source, query) through react-query so repeating a search is instant and in-flight
-  // duplicates dedupe. keepPreviousData keeps the last results on screen while the next search runs.
-  const debouncedQuery = useDebouncedValue(query.trim(), 300);
-  const search = def.search;
-  const tagSearch = useQuery({
-    queryKey: queryKeys.tagSearch(def.searchKey ?? def.id, debouncedQuery),
-    queryFn: () => search!(debouncedQuery),
-    enabled: !def.options && !!search,
-    placeholderData: keepPreviousData,
-  });
-  const remoteOptions = useMemo<Option[]>(() => tagSearch.data ?? [], [tagSearch.data]);
-  // Labels for already-selected values can scroll out of `remoteOptions` once the query changes (or
-  // a live search moves on), so remember every value/label pair a live search has ever returned —
-  // not just the current page — for the chips. Unused for a static `def.options` list, which is
-  // already exhaustive on its own.
-  // Merged during render off the previous result's identity — the same compare-the-previous-value
-  // pattern as the per-item resets (AGENTS.md), just accumulating instead of clearing. `mergedFrom`
-  // is what makes it idempotent: each distinct result page folds in exactly once, and the next render
-  // sees `tagSearch.data === mergedFrom` and does nothing, so it converges immediately.
-  const [knownOptions, setKnownOptions] = useState<Option[]>([]);
-  const [mergedFrom, setMergedFrom] = useState<Option[] | undefined>(undefined);
-  if (tagSearch.data && tagSearch.data !== mergedFrom) {
-    setMergedFrom(tagSearch.data);
-    setKnownOptions((prev) => {
-      const map = new Map(prev.map((o) => [o.value, o.label]));
-      for (const o of tagSearch.data!) map.set(o.value, o.label);
-      return Array.from(map, ([value, label]) => ({ value, label }));
-    });
-  }
-
-  const filtered = useMemo(() => {
-    if (def.options) return def.options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase()));
-    return remoteOptions;
-  }, [def.options, remoteOptions, query]);
+  const { options: filtered, labelOf } = useFilterOptions(def, query);
 
   // Selected tags (include first, then exclude) — shown as chips in place of the
   // title once anything is selected.
@@ -242,7 +203,7 @@ function TagSearchEditor({
               <TagChip
                 key={value}
                 testID={testId('filter', def.id, 'remove', value)}
-                label={labelFor(def.options ?? knownOptions, value, def.labelHints)}
+                label={labelOf(value)}
                 tone={tone}
                 onRemove={() => remove(value)}
               />
