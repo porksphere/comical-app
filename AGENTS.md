@@ -61,8 +61,10 @@ the pushed pages make their own (`components/bar-scrolled.tsx`): each stack's `s
 provides a screen's `scrolled`, the content-scroll-view anchor under the screen's list reports it
 natively (a few points past the top, crossings only; `ScreenScrollMarker` for a React Native
 list, the settings form for its SwiftUI one), and `TopBar` sets the material as an option on a
-pushed page — `none` over the top of the page, the material once content is under the bar —
-with `nav-bar-fade` crossfading the switch, as on the series page. The system's soft scroll edge
+pushed page and `NativeTabHeader` on a tab root — `none` over the top of the page, the material
+once content is under the bar, switched only as the list comes back UP on iOS 27 (scrolling down,
+the bar is sliding away: a material switched then popped in and faded out with the slide) — with
+`nav-bar-fade` crossfading the switch, as on the series page. The system's soft scroll edge
 is hidden on those screens (`HIDDEN_TOP_EDGE`): UIKit fades it in behind the bar's buttons as
 content slides under, a half-backed bar for the first points, and cuts it the instant the list is
 back at the top. A pushed page's title is a custom title view (`barTitleStyle`), centred by UIKit,
@@ -72,8 +74,9 @@ large title on the bar's own row at the leading edge, in its `inline` display mo
 module `modules/nav-bar-large-title`, since react-native-screens sets only `always`, a row of its
 own under the items that collapses into the inline title on scroll), never collapsing; the items
 at the trailing edge; bare over the top of the page (a transparent large-title background, the
-bar's scroll-edge appearance) and the material once content is under it (the standard
-appearance), switched by UIKit on the list the screen hands it; and the whole bar, title and
+bar's scroll-edge appearance) and the material once content is under it, switched as a pushed
+page's is (above), not by UIKit's scroll-edge appearance against the standard one, which came on
+the moment the list left the top, on the way down too; and the whole bar, title and
 material, sliding away on a scroll down and back on a scroll up (`NativeTabHeader`). The system
 soft edge is hidden there; the material is the backing. The content pads by the bar's resting
 extent as before (`bar-extent`), the title's row included. The series details' bar: bare over the

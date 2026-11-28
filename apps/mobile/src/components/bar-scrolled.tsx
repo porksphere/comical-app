@@ -14,8 +14,7 @@ import { createContext, use, useEffect, useMemo, useState, type ReactNode } from
  * (`useManagesBar`): only then is the list's own edge hidden, so a screen with a bar of its own —
  * a search — keeps the system's edge. The series page's bar backs itself
  * (`useManagesBar(true, 'bar')`): the list's edge is hidden for it, and the anchor reports nothing.
- * The tab roots take UIKit's own switch, the large title's scroll-edge appearance against the
- * standard one, and manage nothing here.
+ * The tab roots' `NativeTabHeader` switches on it as `TopBar` does.
  */
 export const BAR_SCROLLED_AT = 8;
 

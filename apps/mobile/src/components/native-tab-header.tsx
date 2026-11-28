@@ -2,21 +2,25 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { useBarScrolled, useManagesBar } from '@/components/bar-scrolled';
 import { useHoldAction } from '@/components/hold-action-target';
 import type { TabFilter } from '@/components/tab-filter';
-import { HIDDEN_TOP_EDGE } from '@/lib/native-bar';
+import { HIDDEN_TOP_EDGE, useBarMaterial } from '@/lib/native-bar';
 import { useTitleFont } from '@/lib/title-font';
 import { VerticalBarEdgeReporter } from '@/lib/vertical-bar-edge';
+import { NavBarFade } from '../../modules/nav-bar-fade';
 import { NavBarHold } from '../../modules/nav-bar-hold';
 import { NavBarLargeTitle } from '../../modules/nav-bar-large-title';
 
 /**
  * The iOS native navigation bar for a tab screen, Photos' tab bar: the system large title on
  * the bar's own row at the leading edge, its items at the trailing edge, bare over the top of
- * the page and over the frosted material once content is under it (the bar's scroll-edge
- * appearance against its standard one, switched by UIKit on the list the screen hands it). The
- * whole bar slides away as the list scrolls down and comes back, title and material together, as
- * soon as it scrolls up (iOS 27 bar minimization, `SLIDE_AWAY_BAR`). Rendered INSTEAD of
+ * the page and over the frosted material once content is under it. The whole bar slides away as
+ * the list scrolls down and comes back, title and material together, as soon as it scrolls up
+ * (iOS 27 bar minimization, `SLIDE_AWAY_BAR`). The material is switched as the pushed pages' is
+ * (`bar-scrolled.tsx`): at the list's crossing on the way back up, crossfaded by `nav-bar-fade`.
+ * UIKit's own switch, its scroll-edge appearance against the standard one, came on the moment the
+ * list left the top, so the material popped in and then faded out with the slide. Rendered INSTEAD of
  * TabTitleBar when NATIVE_HEADER — it draws nothing itself, it only sets the screen's header
  * options and places two zero-size views.
  *
@@ -56,11 +60,15 @@ export function NativeTabHeader({
 }) {
   // The tab's name in the title typeface (lib/title-font), once it has loaded.
   const titleFont = useTitleFont();
+  const scrolled = useBarScrolled();
+  useManagesBar();
+  const material = useBarMaterial();
   return (
     <>
       <Stack.Screen
         options={{
           title,
+          headerBlurEffect: scrolled ? material : 'none',
           headerLargeTitleEnabled: true,
           headerLargeStyle: BARE_AT_TOP,
           scrollEdgeEffects: HIDDEN_TOP_EDGE,
@@ -84,6 +92,7 @@ export function NativeTabHeader({
           pointerEvents="none"
         />
       ) : null}
+      {NavBarFade ? <NavBarFade style={styles.pin} pointerEvents="none" /> : null}
       {NavBarHold ? <TitleHold /> : null}
       <VerticalBarEdgeReporter />
     </>
@@ -110,7 +119,7 @@ function TitleHold() {
 }
 
 // A transparent large-title background is the bar's scroll-edge appearance with no backing at
-// all: bare at the top of the list, the standard appearance's material once scrolled.
+// all, bare at the top of the list; the standard appearance is bare too until `scrolled`.
 const BARE_AT_TOP = { backgroundColor: 'transparent' } as const;
 
 /** UIKit's inline navigation title: 17pt semibold in the system font, for a custom title view
