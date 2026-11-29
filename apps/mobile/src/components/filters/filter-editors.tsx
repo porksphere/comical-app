@@ -19,7 +19,8 @@ import { testId } from '@/lib/test-id';
 import { useFilterOptions } from './use-filter-options';
 import {
   CONTROL_HEIGHT,
-  cycleTri,
+  tapHint,
+  tapTri,
   type FilterDef,
   type FilterValue,
   type Option,
@@ -124,10 +125,7 @@ function TriEditor({
 }) {
   const [tri, setTri] = useState<TriState>(value ?? {});
   const press = (opt: string) => {
-    const next: TriState = { ...tri };
-    const cycled = cycleTri(next[opt]);
-    if (cycled) next[opt] = cycled;
-    else delete next[opt];
+    const next = tapTri(def, tri, opt);
     setTri(next);
     onChange(next);
   };
@@ -135,9 +133,11 @@ function TriEditor({
     <View style={styles.body}>
       <MeasuredHeader>
         <OverlayHeading>{def.label}</OverlayHeading>
-        <ThemedText type="small" themeColor="textSecondary">
-          Tap to include, tap again to exclude.
-        </ThemedText>
+        {tapHint(def) ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {tapHint(def)}
+          </ThemedText>
+        ) : null}
       </MeasuredHeader>
       <OptionList>
         {options.map((opt) => (
@@ -181,10 +181,7 @@ function TagSearchEditor({
     ];
   }, [tri]);
   const press = (opt: string) => {
-    const next: TriState = { ...tri };
-    const cycled = cycleTri(next[opt]);
-    if (cycled) next[opt] = cycled;
-    else delete next[opt];
+    const next = tapTri(def, tri, opt);
     setTri(next);
     onChange(next);
   };
@@ -223,9 +220,11 @@ function TagSearchEditor({
           placeholderTextColor={theme.textSecondary}
           style={[styles.input, { color: theme.text, borderColor: theme.backgroundSelected }]}
         />
-        <ThemedText type="small" themeColor="textSecondary">
-          Tap to include, tap again to exclude.
-        </ThemedText>
+        {tapHint(def) ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {tapHint(def)}
+          </ThemedText>
+        ) : null}
       </MeasuredHeader>
       <OptionList fixed>
         {filtered.map((opt) => (

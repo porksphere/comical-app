@@ -39,6 +39,9 @@ const staticOptions = (def: FilterDef): FilterOptions => ({
   query: '',
 });
 
+const checks = (sections: ReturnType<typeof filterOptionSections>) =>
+  sections.flatMap((s) => s.fields) as Extract<SettingsField, { kind: 'check' }>[];
+
 describe('filterFields', () => {
   test('each kind takes its settings field', () => {
     expect(fieldOf({ id: 'q', label: 'Author', type: 'string' }).kind).toBe('text');
@@ -85,8 +88,6 @@ describe('filterSummary', () => {
 });
 
 describe('filterOptionSections', () => {
-  const checks = (sections: ReturnType<typeof filterOptionSections>) =>
-    sections.flatMap((s) => s.fields) as Extract<SettingsField, { kind: 'check' }>[];
 
   test('an excludable option: each tap cycles include, exclude, neither', () => {
     const changes: FilterValue[] = [];
@@ -138,4 +139,32 @@ describe('filterOptionSections', () => {
 test('a tag search or a long list can be searched', () => {
   expect(filterSearchable({ id: 't', label: 'Tags', type: 'tags' })).toBe(true);
   expect(filterSearchable(genres)).toBe(false);
+});
+
+describe('a tag filter that does not exclude', () => {
+  test('is only excludable where the bridge says so', async () => {
+    const { filterDefFromApi, filterExcludes } = await import('./filter-types');
+    expect(filterExcludes(filterDefFromApi({ type: 'tag-multiselect', key: 't', label: 'Tags' }))).toBe(false);
+    expect(filterExcludes(filterDefFromApi({ type: 'tag-multiselect', key: 't', label: 'Tags', excludable: true }))).toBe(true);
+  });
+
+  test('toggles a tag in and out, with no exclude step and no hint', () => {
+    const tags: FilterDef = { id: 'tag', label: 'Tags', type: 'tags', options: [{ value: 'isekai', label: 'Isekai' }] };
+    const changes: FilterValue[] = [];
+    const sections = filterOptionSections(tags, { isekai: 'include' }, (v) => changes.push(v), staticOptions(tags));
+    const [isekai] = checks(sections);
+    isekai!.onPress();
+    expect(changes).toEqual([{}]);
+    expect(sections.every((s) => s.footer === undefined)).toBe(true);
+  });
+
+  test('goes to the bridge as the tags kept', async () => {
+    const { filterValueToApi } = await import('./filter-types');
+    const tags: FilterDef = { id: 'tag', label: 'Tags', type: 'tags' };
+    expect(filterValueToApi(tags, { isekai: 'include' })).toEqual({ key: 'tag', value: ['isekai'] });
+    expect(filterValueToApi({ ...tags, excludable: true }, { isekai: 'include', gore: 'exclude' })).toEqual({
+      key: 'tag',
+      value: { include: ['isekai'], exclude: ['gore'] },
+    });
+  });
 });

@@ -35,6 +35,9 @@ export type FilterDef =
       id: string;
       label: string;
       type: 'tags';
+      /** The bridge takes tags to leave out as well as tags to keep (the contract's `excludable`):
+       *  then its value goes out as `{ include, exclude }`, otherwise as the tags kept. */
+      excludable?: boolean;
       options?: Option[];
       search?: (query: string) => Promise<Option[]>;
       /** Per-source cache token for the live `search` (e.g. the bridge id) — see queries.ts
@@ -86,7 +89,7 @@ export function filterDefFromApi(f: ApiFilter): FilterDef {
         : { id: f.key, label: f.label, type: 'multi', options: f.options, selectAllByDefault: f.defaultAll };
     case 'tag-multiselect':
       // Populated by the caller with a live `GET /bridges/:id/tags?q=` search — see index.tsx.
-      return { id: f.key, label: f.label, type: 'tags' };
+      return { id: f.key, label: f.label, type: 'tags', ...(f.excludable && { excludable: true }) };
   }
 }
 
@@ -122,11 +125,32 @@ export function filterValueToApi(def: FilterDef, value: FilterValue): { key: str
     case 'tags': {
       const tri = (value as TriState) ?? {};
       const include = Object.keys(tri).filter((k) => tri[k] === 'include');
-      const exclude = Object.keys(tri).filter((k) => tri[k] === 'exclude');
+      const exclude = filterExcludes(def) ? Object.keys(tri).filter((k) => tri[k] === 'exclude') : [];
       if (!include.length && !exclude.length) return null;
-      return { key: def.id, value: { include, exclude } };
+      return { key: def.id, value: filterExcludes(def) ? { include, exclude } : include };
     }
   }
+}
+
+/** Whether a filter's options can be chosen against: an excludable multiselect always, a tag filter
+ *  where its bridge says so. */
+export function filterExcludes(def: FilterDef): boolean {
+  return def.type === 'includeExclude' || (def.type === 'tags' && !!def.excludable);
+}
+
+/** An option tapped in a filter's checklist: cycled through included, excluded and neither where the
+ *  filter excludes (`cycleTri`), toggled in and out where it doesn't. */
+export function tapTri(def: FilterDef, tri: TriState, option: string): TriState {
+  const next = { ...tri };
+  const state = filterExcludes(def) ? cycleTri(tri[option]) : tri[option] ? undefined : 'include';
+  if (state) next[option] = state;
+  else delete next[option];
+  return next;
+}
+
+/** What a tap does in a filter's checklist, said under it. */
+export function tapHint(def: FilterDef): string | undefined {
+  return filterExcludes(def) ? 'Tap to include, again to exclude, and again to clear.' : undefined;
 }
 
 export type ChipTone = 'include' | 'exclude' | 'neutral';

@@ -2,10 +2,11 @@ import type { SettingsField, SettingsFormSection } from '@/components/settings/s
 import { testId } from '@/lib/test-id';
 
 import {
-  cycleTri,
   emptyText,
   initialValue,
   summarize,
+  tapHint,
+  tapTri,
   type FilterDef,
   type FilterValue,
   type Option,
@@ -115,18 +116,11 @@ export function filterOptionSections(
   }
   if (def.type !== 'includeExclude' && def.type !== 'tags') return [];
   const tri = (value as TriState | undefined) ?? {};
-  const cycle = (v: string) => {
-    const next = { ...tri };
-    const state = cycleTri(tri[v]);
-    if (state) next[v] = state;
-    else delete next[v];
-    onChange(next);
-  };
   const row = (v: string, label: string): SettingsField => ({
     kind: 'check',
     label,
     mark: tri[v] === 'include' ? 'checked' : tri[v] === 'exclude' ? 'excluded' : undefined,
-    onPress: () => cycle(v),
+    onPress: () => onChange(tapTri(def, tri, v)),
     testID: optionTestID(v),
   });
   const live = def.type === 'tags' && !def.options;
@@ -136,7 +130,7 @@ export function filterOptionSections(
     { title: 'Chosen', fields: chosen.map((v) => row(v, labelOf(v))) },
     {
       title: chosen.length > 0 ? def.label : undefined,
-      footer: 'Tap to include, again to exclude, and again to clear.',
+      footer: tapHint(def),
       fields:
         results.length > 0
           ? results.map((o) => row(o.value, o.label))
