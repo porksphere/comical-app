@@ -51,8 +51,8 @@ export function RecentFeed({ view, ready }: { view: RecentView; ready: boolean }
   // The tab bar's slide and New chapters' pull-to-refresh both run off this one offset.
   const scrollY = useSharedValue(0);
   const { onScroll } = useHideTabBarOnScroll({ scrollY });
-  const pull = usePullToRefresh(scrollY, activity.refresh);
   const refreshable = view === 'new';
+  const pull = usePullToRefresh(scrollY, activity.refresh, refreshable);
 
   const headerHeight = useTopChromeHeight();
   // Center the rows in a full-width scroller (scrollbar at the window edge) via symmetric side
