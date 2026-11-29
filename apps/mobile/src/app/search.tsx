@@ -27,7 +27,7 @@ import { useSearchSourceMenu } from '@/components/search-source-menu';
 import { SearchSources } from '@/components/search-sources';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BarContentGap, MaxTopLevelWidth, Spacing, topLevelCenterInset } from '@/constants/theme';
+import { BarContentGap, MaxTopLevelWidth, Spacing, TopLevelGutter, topLevelCenterInset } from '@/constants/theme';
 import { useComicalExcludedIds } from '@/data/comical-home';
 import type { ContentRow } from '@/data/content-rows';
 import { useDedupedPages } from '@/data/grid-pages';
@@ -716,7 +716,11 @@ export default function SearchScreen({
   const showEmpty = gridItems.length === 0 && (bridgesLoaded || bridges.length > 0);
   const emptyBody = !showEmpty ? null : gridError ? (
     <RetryBlock message={gridError} error={resultsQuery.error} onRetry={() => resultsQuery.refetch()} />
-  ) : !scope ? landing : resultsQuery.isLoading ? (
+  ) : !scope ? (
+    // The grid pads its rows by the gutter the cards also keep: given back, so they stand where they
+    // do over Everything's feed.
+    landing && <View style={styles.gridBleed}>{landing}</View>
+  ) : resultsQuery.isLoading ? (
     <GridSkeleton numColumns={numColumns} />
   ) : (
     <View style={styles.hint}>
@@ -923,6 +927,9 @@ export default function SearchScreen({
 const EVERYTHING_PLACEHOLDER = 'Manga, Manhwa, Comics and More';
 
 const styles = StyleSheet.create({
+  gridBleed: {
+    marginHorizontal: -TopLevelGutter,
+  },
   container: {
     flex: 1,
   },
