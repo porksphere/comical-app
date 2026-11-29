@@ -22,7 +22,8 @@ import { Image } from 'expo-image';
 import { StyleSheet } from 'react-native';
 
 import { SidebarMoreRow, SidebarRow, SidebarThumbRadius, SidebarThumbSize } from '@/components/app-sidebar';
-import { COMICAL_ICON, isComicalBridge, useSelectedBridge } from '@/data/selected-bridge';
+import { BridgeThumb } from '@/components/bridge-thumb';
+import { isComicalBridge, useSelectedBridge } from '@/data/selected-bridge';
 import { useSectionOpen } from '@/hooks/use-sidebar-sections';
 import { router } from '@/lib/nav';
 import { foldSidebarRows } from '@/lib/sidebar-fold';
@@ -55,7 +56,7 @@ export function SidebarBridges({ active, onReselect }: { active?: boolean; onRes
           active={active === true && b.id === bridgeId}
           leading={
             isComicalBridge(b.id) ? (
-              <Image source={COMICAL_ICON} style={styles.thumb} contentFit="cover" />
+              <BridgeThumb label={b.name} all size={SidebarThumbSize} style={styles.thumb} />
             ) : b.thumbnail ? (
               <Image source={{ uri: b.thumbnail }} style={styles.thumb} contentFit="cover" />
             ) : undefined

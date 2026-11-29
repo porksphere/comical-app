@@ -24,7 +24,7 @@ import {
 } from '@/data/selected-collection';
 import type { Collection } from '@/data/types';
 import { useLibraryGrouping, useLibrarySort } from '@/hooks/use-library-sort';
-import { initialSymbol } from '@/lib/initial-symbol';
+import { allSymbol, initialSymbol } from '@/lib/initial-symbol';
 import { useRouter } from '@/lib/nav';
 
 type CollectionMenuProps = {
@@ -64,7 +64,7 @@ function useLibraryCollectionMenu({ collection, collections, kind, kinds, railNa
         ...views.map((v) => ({
           id: v.testKey,
           title: v.name,
-          symbol: v.id === null ? ('asterisk' as const) : initialSymbol(v.name),
+          symbol: v.id === null ? allSymbol() : initialSymbol(v.name),
           on: v.id === collection,
           onPress: () => setSelectedCollection(v.id),
         })),
@@ -90,7 +90,7 @@ function useLibraryCollectionMenu({ collection, collections, kind, kinds, railNa
     });
   }
   const menu: LeadingMenuProps = {
-    symbol: collection === null ? 'asterisk.circle.fill' : initialSymbol(current.name, 'circle'),
+    symbol: collection === null ? allSymbol('circle') : initialSymbol(current.name, 'circle'),
     label: `${current.name}, collection`,
     sections,
   };
