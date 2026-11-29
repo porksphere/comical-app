@@ -7,9 +7,9 @@ import { NativePageDots } from '../../../modules/page-dots';
 export const PAGE_DOTS_HEIGHT = 26;
 
 /**
- * Which book of the shelf is in front, as a row of dots. On iOS they are the system's page control,
- * which also takes a tap or a scrub; elsewhere they only tell, the shelf itself being what is
- * dragged and tapped.
+ * Which of the poster's series is in front, as a row of dots. On iOS they are the system's page
+ * control, which also takes a tap or a scrub; elsewhere they only tell, the poster itself being
+ * what is dragged and tapped.
  */
 export function PageDots({ count, page, onPage }: { count: number; page: number; onPage: (page: number) => void }) {
   const theme = useTheme();

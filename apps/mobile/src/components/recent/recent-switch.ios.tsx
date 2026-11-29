@@ -26,7 +26,7 @@ export function RecentSwitch() {
           modifiers={[pickerStyle('segmented'), accessibilityIdentifier('recent.switch')]}>
           {RECENT_VIEWS.map((option) => (
             <Text key={option.id} modifiers={[tag(option.id), accessibilityIdentifier(`recent.switch.${option.id}`)]}>
-              {option.id === 'new' && unread > 0 ? `${option.label} (${unread})` : option.label}
+              {option.id === 'new' && unread > 0 ? `${option.short} (${unread})` : option.short}
             </Text>
           ))}
         </Picker>

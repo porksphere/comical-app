@@ -14,9 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HomeBookshelf, homeBookshelfHeight } from '@/components/home-bookshelf/home-bookshelf';
 import { HomePoster, homePosterHeight } from '@/components/home-hero/home-poster';
-import { HomeSplash, homeSplashHeight } from '@/components/home-hero/home-splash';
 import { BarSurface } from '@/components/bar-surface';
 import { BridgeThumb } from '@/components/bridge-thumb';
 import { GlassCapsule, SHELL_SEARCH_RESERVE } from '@/components/glass-surface';
@@ -70,7 +68,7 @@ import { friendlyError } from '@/lib/friendly-error';
 import { useHasSidebar } from '@/hooks/use-content-width';
 import { useGlassChrome } from '@/hooks/use-glass-chrome';
 import { useGridLayout } from '@/hooks/use-grid-layout';
-import { useBookshelfEntries, useHomeBookshelf, useHomeBookshelfAvailable, useHomeHeroStyle } from '@/hooks/use-home-bookshelf';
+import { useHomeHero, useHomeHeroEntries } from '@/hooks/use-home-hero';
 import { useHideTabBarOnScroll } from '@/hooks/use-hide-tab-bar-on-scroll';
 import { NATIVE_HEADER, useTopChromeHeight } from '@/hooks/use-native-header';
 import { useWindowSize } from '@/hooks/use-window-size';
@@ -664,38 +662,23 @@ export default function BrowseScreen() {
   // Pull-to-refresh: gesture (per platform), spinner, min-visible window and content shift all live
   // in the shared hook — the same one the Search grid uses.
   const pull = usePullToRefresh(scrollY, refreshCurrentView);
-  // Comical Home opens on the bookshelf: what the reader is in the middle of, ahead of the rails. Not
-  // on Favorites or a custom page, which are the reader's own arrangements, and not once its
-  // renderer has failed to start, when the rails simply begin the page as before.
-  //
-  // On trial beside it (Settings → Developer) are two flat heroes of the same series: the splash,
-  // which opens on the one read last and so takes them in order of how much each matters, and the
-  // poster, which stands them as the shelf does. Neither needs the shelf's renderer.
-  const heroStyle = useHomeHeroStyle();
-  const bookshelfOn = useHomeBookshelf();
-  const bookshelfAvailable = useHomeBookshelfAvailable();
-  const bookshelfShown =
-    bookshelfOn && (heroStyle !== 'shelf' || bookshelfAvailable) && isComical && !activeFavoritesPage && !activeCustomPage;
-  const bookshelf = useBookshelfEntries(bookshelfShown, heroStyle === 'splash');
+  // Comical Home opens on the poster: what the reader is in the middle of, ahead of the rails. Not
+  // on Favorites or a custom page, which are the reader's own arrangements.
+  const heroOn = useHomeHero();
+  const heroShown = heroOn && isComical && !activeFavoritesPage && !activeCustomPage;
+  const heroEntries = useHomeHeroEntries(heroShown);
   const { height: windowHeight } = useWindowSize();
-  // A flat hero's picture runs up under the bar, which is bare over it at the top of the page: the
+  // The poster's colours run up under the bar, which is bare over them at the top of the page: the
   // system's bar on iOS, and the app's own elsewhere (`heroUnderBar` below).
   const heroTop = headerHeight + BarContentGap;
-  const bookshelfHero = useMemo(() => {
-    if (!bookshelfShown || !bookshelf.length) return null;
-    if (heroStyle === 'splash') {
-      const splash = { width: railViewport, top: heroTop, bleed: heroTop };
-      return { element: <HomeSplash entries={bookshelf} {...splash} />, height: homeSplashHeight({ ...splash, windowHeight }) };
-    }
-    if (heroStyle === 'poster') {
-      return {
-        element: <HomePoster entries={bookshelf} width={railViewport} bleed={heroTop} pulled={pull.pulled} />,
-        height: homePosterHeight(railViewport, windowHeight),
-      };
-    }
-    return { element: <HomeBookshelf entries={bookshelf} width={railViewport} />, height: homeBookshelfHeight(railViewport) };
-  }, [bookshelfShown, bookshelf, railViewport, heroStyle, heroTop, windowHeight, pull.pulled]);
-  const heroUnderBar = !NATIVE_HEADER && heroStyle !== 'shelf' && !!bookshelfHero;
+  const hero = useMemo(() => {
+    if (!heroShown || !heroEntries.length) return null;
+    return {
+      element: <HomePoster entries={heroEntries} width={railViewport} bleed={heroTop} pulled={pull.pulled} />,
+      height: homePosterHeight(railViewport, windowHeight),
+    };
+  }, [heroShown, heroEntries, railViewport, heroTop, windowHeight, pull.pulled]);
+  const heroUnderBar = !NATIVE_HEADER && !!hero;
   // A pinned section heading sits flush under the bar and draws its own rule, so the bar YIELDS its
   // own while one is up — otherwise the chrome reads as two banded edges a heading apart instead of
   // one surface. A shared value, written by the sticky on the UI thread and read here in an animated
@@ -974,7 +957,7 @@ export default function BrowseScreen() {
           header={homeHeader}
           // Null unless a check waits: a banner turns off the feed's sticky headings and bands.
           banner={checksWaiting ? <WebCheckPrompt bridgeId={bridgeId} /> : null}
-          hero={bookshelfHero}
+          hero={hero}
           // Terminal-grid first-load skeleton (footer). During homeLoading the terminal rows aren't
           // built yet; this fills that gap the way GridSkeleton did for the old shared list.
           terminalLoading={homeLoading && !!terminalGridPreview}

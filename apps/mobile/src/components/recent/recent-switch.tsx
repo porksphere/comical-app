@@ -35,7 +35,7 @@ export function RecentSwitch() {
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             style={styles.tab}>
-            <Text style={[styles.label, { color: selected ? theme.text : theme.textSecondary }]}>{option.label}</Text>
+            <Text style={[styles.label, { color: selected ? theme.text : theme.textSecondary }]}>{option.short}</Text>
             {option.id === 'new' && unread > 0 ? (
               <Text style={[styles.count, { backgroundColor: theme.accent, color: theme.accentOn }]}>
                 {unread > 99 ? '99+' : unread}
