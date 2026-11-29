@@ -115,7 +115,7 @@ final class NavBarHoldView: ExpoView, UIGestureRecognizerDelegate {
     case .began:
       holding = true
       if let navigation, let owner = owningController(of: self) {
-        heldLabel = titleLabel(in: navigation.navigationBar, titled: owner.navigationItem.title)
+        heldLabel = titleLabel(in: navigation.navigationBar, of: owner.navigationItem)
       }
       onHold(["phase": "begin"])
     case .changed:
@@ -145,7 +145,7 @@ final class NavBarHoldView: ExpoView, UIGestureRecognizerDelegate {
     guard let navigation,
           let owner = owningController(of: self),
           navigation.topViewController === owner,
-          let label = titleLabel(in: navigation.navigationBar, titled: owner.navigationItem.title) else {
+          let label = titleLabel(in: navigation.navigationBar, of: owner.navigationItem) else {
       return false
     }
     let bar = navigation.navigationBar
@@ -157,8 +157,14 @@ final class NavBarHoldView: ExpoView, UIGestureRecognizerDelegate {
   }
 
   /// The bar's label showing the title at the largest size: the large title, where the inline
-  /// title's label may stand hidden beside it with the same text.
-  private func titleLabel(in bar: UINavigationBar, titled title: String?) -> UILabel? {
+  /// title's label may stand hidden beside it with the same text. A large title of its own (iOS
+  /// 26's `largeTitle`, the search tab's, whose small `title` is nil) is the text looked for first:
+  /// matched on the small title alone, that tab's title never held.
+  private func titleLabel(in bar: UINavigationBar, of item: UINavigationItem) -> UILabel? {
+    var title = item.title
+    if #available(iOS 26.0, *), let large = item.largeTitle, !large.isEmpty {
+      title = large
+    }
     guard let title, !title.isEmpty else {
       return nil
     }

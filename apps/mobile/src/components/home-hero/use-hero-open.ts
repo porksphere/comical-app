@@ -1,9 +1,9 @@
 import { useState, type RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
 
-import { useShelfOpening } from '@/components/home-bookshelf/opening';
+import { useHeroOpening } from './opening';
 import { useZoomHref, withZoomSource } from '@/components/zoom-source';
-import type { BookshelfEntry } from '@/hooks/use-home-bookshelf';
+import type { HomeHeroEntry } from '@/hooks/use-home-hero';
 import { useRouter } from '@/lib/nav';
 import { useIsZoomingSeries, useZoomOriginSource, useZoomSurfaceKey } from '@/lib/series-zoom';
 
@@ -21,9 +21,9 @@ import { useIsZoomingSeries, useZoomOriginSource, useZoomSurfaceKey } from '@/li
  * The hero is a zoom surface of its own, by name. Under the feed's it would be asked for by the
  * feed's rows, which don't hold it, and the page would be told its source had gone.
  */
-export function useHeroOpen(entry: BookshelfEntry | undefined, sourceRef: RefObject<ViewInstance | null>, radius: number) {
+export function useHeroOpen(entry: HomeHeroEntry | undefined, sourceRef: RefObject<ViewInstance | null>, radius: number) {
   const router = useRouter();
-  const openingOf = useShelfOpening();
+  const openingOf = useHeroOpening();
   const surface = useZoomSurfaceKey('home-hero');
   const seriesId = entry?.seriesId ?? '';
   const capture = useZoomOriginSource(seriesId, surface, sourceRef, radius, !!entry);

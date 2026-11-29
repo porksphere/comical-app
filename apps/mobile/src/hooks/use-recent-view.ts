@@ -12,9 +12,10 @@ import { persisted$ } from '@/lib/observable';
 
 export type RecentView = 'history' | 'new';
 
-export const RECENT_VIEWS: readonly { id: RecentView; label: string }[] = [
-  { id: 'history', label: 'History' },
-  { id: 'new', label: 'New chapters' },
+/** `label` names the view in the sidebar and the bar; `short` is the switch's, beside a count. */
+export const RECENT_VIEWS: readonly { id: RecentView; label: string; short: string }[] = [
+  { id: 'history', label: 'History', short: 'History' },
+  { id: 'new', label: 'New chapters', short: 'New' },
 ];
 
 export const recentViewLabel = (view: RecentView): string => RECENT_VIEWS.find((v) => v.id === view)!.label;

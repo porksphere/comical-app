@@ -1,7 +1,7 @@
 /**
- * The layout of Comical Home's flat heroes, the splash and the poster: how tall each stands, where
- * a book of the poster's row sits for a place along it, and where a drag comes to rest. Pure — no
- * react-native imports — so the rules can be tested; `components/home-hero` draws them.
+ * Comical Home's poster: which series it holds and in what order, how tall it stands, where a book
+ * of its row sits for a place along it, and where a drag comes to rest. Pure — no react-native
+ * imports — so the rules can be tested; `components/home-hero` draws them.
  *
  * Lengths are points. A place along a hero is counted in series: 0 is the first, and a place
  * between two whole numbers is part way from one to the next.
@@ -19,22 +19,6 @@ const clamp = (v: number, lo: number, hi: number) => {
   'worklet';
   return Math.min(hi, Math.max(lo, v));
 };
-
-/** The share of the window's height the splash's cover may reach down to, so the heading of the
- *  first rail still shows under it. */
-const SPLASH_WINDOW_SHARE = 0.72;
-const SPLASH_MIN = 300;
-
-/**
- * How much of the splash's cover stands in the feed's flow: the cover whole at the stage's width
- * where the window is tall enough for it, and no further down the window than
- * `SPLASH_WINDOW_SHARE`. `top` is where the feed's content starts, and `bleed` how far above that
- * the cover begins: all of it, under a bar that is bare over the page.
- */
-export function splashArtHeight({ width, windowHeight, top, bleed }: { width: number; windowHeight: number; top: number; bleed: number }): number {
-  const foot = Math.min(top - bleed + width / HERO_COVER_ASPECT, windowHeight * SPLASH_WINDOW_SHARE);
-  return Math.max(SPLASH_MIN, Math.round(foot - top));
-}
 
 /** A wide hero's height: about half the window, within what its book and its words both need. */
 export function wideHeroHeight(windowHeight: number): number {
@@ -105,22 +89,15 @@ export function posterPlace(away: number, wide: boolean, step: number): { x: num
   return { x, scale, opacity };
 }
 
-/** Where a wide hero's one book sits, with no row beside it: each gives way to the next as it comes,
- *  drifting a little the way the finger went. */
-export function lonePlace(away: number): { x: number; scale: number; opacity: number } {
-  'worklet';
-  return { x: away * 0.25, scale: 1, opacity: 1 - Math.min(1, Math.abs(away)) };
-}
-
 /** How many books either side of the front one the poster draws: those `posterPlace` shows. */
 export const posterReach = (wide: boolean) => (wide ? 4 : 3);
 
 /**
- * How opaque the splash's cover for series `index` is at `position`. The covers lie one over the
- * next in order and each fades in over the one before it, so two covers part way through a swipe
- * never show the page between them, as two fading against each other would.
+ * How opaque the out-of-focus cover behind series `index` is at `position`. The covers lie one over
+ * the next in order and each fades in over the one before it, so two part way through a swipe never
+ * show the page between them, as two fading against each other would.
  */
-export function splashLayerOpacity(index: number, position: number): number {
+export function layerOpacity(index: number, position: number): number {
   'worklet';
   return clamp(position - (index - 1), 0, 1);
 }
@@ -160,3 +137,46 @@ export function keptFront(was: { keys: readonly string[]; index: number; moved: 
   const kept = was.moved ? keys.indexOf(was.keys[was.index] ?? '') : -1;
   return kept >= 0 ? { index: kept, moved: true } : { index: Math.min(opens, Math.max(0, keys.length - 1)), moved: false };
 }
+
+/**
+ * Which series the poster holds, and in what order. `read` is what was read, most recent first,
+ * and `news` what has chapters waiting, as the Activity tab orders it: half from each, and where
+ * one has too few the other makes up the number. A series in both is one book, counted with the
+ * news. The answer is in order of how much each matters: the one read most recently, whichever
+ * half it came from, then the two halves alternating, news first. `arrangeHeroSeries` stands them.
+ */
+export function pickHeroSeries(read: readonly string[], news: readonly string[], count: number): string[] {
+  const take = (newsCount: number) => {
+    const fromNews = news.slice(0, newsCount);
+    const taken = new Set(fromNews);
+    return { fromNews, fromRead: read.filter((key) => !taken.has(key)).slice(0, count - fromNews.length) };
+  };
+  let picked = take(Math.min(news.length, Math.floor(count / 2)));
+  const short = count - picked.fromNews.length - picked.fromRead.length;
+  if (short > 0) picked = take(Math.min(news.length, picked.fromNews.length + short));
+  const { fromNews, fromRead } = picked;
+  const order: string[] = [];
+  for (let i = 0; i < Math.max(fromNews.length, fromRead.length); i++) {
+    if (i < fromNews.length) order.push(fromNews[i]);
+    if (i < fromRead.length) order.push(fromRead[i]);
+  }
+  const chosen = new Set(order);
+  const last = read.find((key) => chosen.has(key));
+  return last === undefined ? order : [last, ...order.filter((key) => key !== last)];
+}
+
+/**
+ * Series in order of how much they matter, stood along the row: the first in the middle and the
+ * rest to either side of it by turns, so what matters least is furthest out whichever way the
+ * reader goes. `heroMiddle` is where the first one stands, which is where the poster opens.
+ */
+export function arrangeHeroSeries<T>(ranked: readonly T[]): T[] {
+  const stood: T[] = [];
+  ranked.forEach((series, i) => {
+    if (i % 2) stood.push(series);
+    else stood.unshift(series);
+  });
+  return stood;
+}
+
+export const heroMiddle = (count: number) => Math.max(0, (count - 1) >> 1);

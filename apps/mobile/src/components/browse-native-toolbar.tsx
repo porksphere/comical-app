@@ -52,8 +52,8 @@ export function BrowseNativeToolbar({
   page: string;
   onSelectPage: (key: string) => void;
 }) {
-  const circles = useMenuThumbFiles(thumbnails, undefined, BAR_THUMB_RADIUS, BAR_THUMB_PX);
-  const tiles = useMenuThumbFiles(thumbnails, undefined, MENU_THUMB_RADIUS);
+  const circles = useMenuThumbFiles(thumbnails, BAR_THUMB_RADIUS, BAR_THUMB_PX);
+  const tiles = useMenuThumbFiles(thumbnails, MENU_THUMB_RADIUS);
   const current = bridges.find((b) => b.id === bridgeId);
   const leads = useMenuLeads();
   const pageSection = {

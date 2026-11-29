@@ -5,33 +5,32 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { BookCoverArt } from '@/components/book-chrome';
-import { PAGE_DOTS_HEIGHT, PageDots } from '@/components/home-bookshelf/page-dots';
 import { ZoomSource, type useZoomHref } from '@/components/zoom-source';
 import { Spacing } from '@/constants/theme';
 import { useBookCover } from '@/hooks/use-book-covers';
 import { useBridgeMap } from '@/hooks/use-bridges';
-import type { BookshelfEntry } from '@/hooks/use-home-bookshelf';
+import type { HomeHeroEntry } from '@/hooks/use-home-hero';
 import { useResolvedAsset } from '@/hooks/use-resolved-asset';
 import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
 import { useWindowSize } from '@/hooks/use-window-size';
 import { largeCoverRadius } from '@/lib/book-cover';
-import { shelfMiddle } from '@/lib/bookshelf';
 import {
   HERO_COVER_ASPECT,
   WIDE_BOOK_MARGIN,
   fitCover,
   heroIsWide,
-  lonePlace,
   posterBookBox,
   posterPlace,
   posterReach,
   posterStep,
-  splashLayerOpacity,
+  heroMiddle,
+  layerOpacity,
   wideHeroHeight,
 } from '@/lib/home-hero';
 import { testId } from '@/lib/test-id';
 
 import { HeroArrows, HeroCaption, HeroFades, POSTER_CAPTION_HEIGHT, heroInset, useHeroStage } from './hero-parts';
+import { PAGE_DOTS_HEIGHT, PageDots } from './page-dots';
 import { useHeroOpen } from './use-hero-open';
 import { useHeroPager } from './use-hero-pager';
 
@@ -43,11 +42,11 @@ const UNDER_DOTS = Spacing.two;
 /** The stage of a poster on a phone: its book, its words and the room round them. */
 const phoneStageHeight = (width: number) => HEAD + posterBookBox(width).height + UNDER_BOOK + POSTER_CAPTION_HEIGHT + Spacing.two;
 
-/** A wide hero's height in a window this tall, dots and all: the poster's, and the splash's where
- *  the window is too wide for a cover to cross it. */
-export const wideHomeHeroHeight = (windowHeight: number) => wideHeroHeight(windowHeight) + PAGE_DOTS_HEIGHT + UNDER_DOTS;
+/** A wide poster's height in a window this tall, dots and all. */
+const wideHomeHeroHeight = (windowHeight: number) => wideHeroHeight(windowHeight) + PAGE_DOTS_HEIGHT + UNDER_DOTS;
 
-/** The poster's height in a feed `width` wide, known ahead of it as the shelf's is. */
+/** The poster's height in a feed `width` wide, known ahead of it: the feed's header is given its
+ *  height rather than measured. */
 export function homePosterHeight(width: number, windowHeight: number): number {
   return heroIsWide(width) ? wideHomeHeroHeight(windowHeight) : phoneStageHeight(width) + PAGE_DOTS_HEIGHT + UNDER_DOTS;
 }
@@ -61,10 +60,10 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 type ZoomHref = ReturnType<typeof useZoomHref>;
 
 /** The front series' cover out of focus, as the stage's colour. */
-function PosterGlow({ entry, index, position }: { entry: BookshelfEntry; index: number; position: SharedValue<number> }) {
+function PosterGlow({ entry, index, position }: { entry: HomeHeroEntry; index: number; position: SharedValue<number> }) {
   const theme = useTheme();
   const uri = useResolvedAsset(entry.thumbnailUrl);
-  const style = useAnimatedStyle(() => ({ opacity: splashLayerOpacity(index, position.get()) }));
+  const style = useAnimatedStyle(() => ({ opacity: layerOpacity(index, position.get()) }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }, style]}>
       {uri !== undefined && <Image source={{ uri }} style={styles.glow} contentFit="cover" blurRadius={GLOW_BLUR} cachePolicy="memory-disk" />}
@@ -78,7 +77,6 @@ function PosterBook({
   position,
   direct,
   wide,
-  row,
   box,
   left,
   top,
@@ -91,13 +89,11 @@ function PosterBook({
   onPress,
   onStep,
 }: {
-  entry: BookshelfEntry;
+  entry: HomeHeroEntry;
   index: number;
   position: SharedValue<number>;
   direct: boolean;
   wide: boolean;
-  /** Whether it stands in a row of the others, or alone. */
-  row: boolean;
   box: { width: number; height: number };
   left: number;
   top: number;
@@ -127,7 +123,7 @@ function PosterBook({
   const step = posterStep(width);
   const style = useAnimatedStyle(() => {
     const away = index - position.get();
-    const place = row ? posterPlace(away, wide, step) : lonePlace(away);
+    const place = posterPlace(away, wide, step);
     return {
       opacity: place.opacity,
       // Scaled about its foot, so the row stands on one line.
@@ -183,32 +179,27 @@ function PosterBook({
 }
 
 /**
- * A hero that shows the series in front as its cover whole, as the book it is, over that cover's
- * own colours out of focus. On a phone the book stands in the middle with its words under it. In a
- * wide window the words stand beside it. With a `row` the others stand to either side, smaller
- * and fainter, and a drag runs along them; without one the book stands alone and each gives way to
- * the next. `bleed` is how far the colours run up past the feed's content, under the bar, and
- * `pulled` how far the page is pulled down past its top, which they stretch up to fill: left where
- * they were, they ended in a hard edge over the page's own colour.
+ * Comical Home's poster: what you are reading, the series in front as its cover whole, as the book
+ * it is, over that cover's own colours out of focus, and the others smaller and fainter to either
+ * side, a drag running along them. The series are `useHomeHeroEntries`': the History and Activity
+ * tabs' own rows, what matters most in the middle, where the poster opens. On a phone the book
+ * stands in the middle with its words under it; in a wide window the words stand beside it.
+ * `bleed` is how far the colours run up past the feed's content, under the bar, and `pulled` how
+ * far the page is pulled down past its top, which they stretch up to fill: left where they were,
+ * they ended in a hard edge over the page's own colour.
  */
-export function PosterStage({
+export function HomePoster({
   entries,
   width,
   bleed,
   pulled,
-  row,
-  opens,
-  testID,
 }: {
-  entries: readonly BookshelfEntry[];
+  entries: readonly HomeHeroEntry[];
   width: number;
   bleed: number;
   pulled?: SharedValue<number>;
-  row: boolean;
-  /** Where the hero opens among `entries`. */
-  opens: number;
-  testID: string;
 }) {
+  const testID = 'home-poster';
   const theme = useTheme();
   const dark = useActiveColorScheme() === 'dark';
   const { directOf } = useBridgeMap();
@@ -219,16 +210,12 @@ export function PosterStage({
   const box = posterBookBox(width, wide ? stageHeight : undefined);
   const inset = heroInset(stage);
   const column = stage.width - inset.left - inset.right;
-  const captionWidth = Math.min(row ? 440 : 520, column * (row ? 0.42 : 0.5));
-  // The front book's middle: the column's on a phone, beside the words in a wide hero with a row
-  // running on from it, and toward the far edge where it stands alone.
-  const frontX = !wide
-    ? inset.left + column / 2
-    : row
-      ? inset.left + captionWidth + Spacing.five + box.width / 2
-      : stage.width - inset.right - Spacing.six - box.width / 2;
+  const captionWidth = Math.min(440, column * 0.42);
+  // The front book's middle: the column's on a phone, and beside the words, with the row running on
+  // from it, in a wide hero.
+  const frontX = wide ? inset.left + captionWidth + Spacing.five + box.width / 2 : inset.left + column / 2;
   const keys = useMemo(() => entries.map((entry) => entry.key), [entries]);
-  const pager = useHeroPager({ keys, opens, pitch: box.width * posterStep(box.width), reach: row ? 3 : 1 });
+  const pager = useHeroPager({ keys, opens: heroMiddle(entries.length), pitch: box.width * posterStep(box.width), reach: 3 });
   const shown = entries[pager.index];
   // The front book's corner, for the zoom's copy of it: the book its card draws, at a volume's shape
   // until its picture says otherwise.
@@ -249,7 +236,7 @@ export function PosterStage({
   if (!shown || !open) return null;
 
   const { opening, read, details } = open;
-  const reach = row ? posterReach(wide) : 1;
+  const reach = posterReach(wide);
   const press = (index: number) => {
     if (!pager.tapped()) return;
     if (index === pager.index) details();
@@ -276,12 +263,11 @@ export function PosterStage({
                 position={pager.position}
                 direct={directOf(entry.bridgeId)}
                 wide={wide}
-                row={row}
                 box={box}
                 left={frontX - box.width / 2}
                 top={wide ? WIDE_BOOK_MARGIN : HEAD}
                 front={index === pager.index}
-                passed={index !== pager.index && (!row || (wide && index < pager.index))}
+                passed={wide && index < pager.index}
                 count={entries.length}
                 testID={testId(`${testID}.book`, entry.key)}
                 zoom={index === pager.index ? { sourceRef: frontRef, flying: open.flying, href: open.zoomHref, onId: open.onZoomId } : undefined}
@@ -314,25 +300,6 @@ export function PosterStage({
 }
 
 const noop = () => {};
-
-/**
- * Comical Home's poster: what you are reading as a row of covers, the one in the middle whole and
- * the others smaller to either side, over the front one's own colours. A trial beside the shelf
- * (Settings → Developer), of the shelf's own books stood as the shelf stands them.
- */
-export function HomePoster({
-  entries,
-  width,
-  bleed,
-  pulled,
-}: {
-  entries: readonly BookshelfEntry[];
-  width: number;
-  bleed: number;
-  pulled?: SharedValue<number>;
-}) {
-  return <PosterStage entries={entries} width={width} bleed={bleed} pulled={pulled} row opens={shelfMiddle(entries.length)} testID="home-poster" />;
-}
 
 const styles = StyleSheet.create({
   backdrop: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden', transformOrigin: 'bottom' },
