@@ -35,7 +35,13 @@ import { useTouchPullToRefresh } from '@/hooks/use-touch-pull-to-refresh';
  * what's under the finger), put `listStyle` on the list's wrapper so the pulled-open gap actually
  * opens, pass `onScrollEndDrag` to the list, and hand `indicator` to `<PullIndicator top={…} />`.
  */
-export function usePullToRefresh(scrollY: SharedValue<number>, refresh: () => Promise<unknown>) {
+export function usePullToRefresh(
+  scrollY: SharedValue<number>,
+  refresh: () => Promise<unknown>,
+  /** False where the screen offers no pull: Android's source, read at the list, is not wired by
+   *  the screen's own spread of `touchHandlers`, so it has to be told. */
+  enabled = true,
+) {
   const [refreshing, setRefreshing] = useState(false);
   const activeRef = useRef(false);
   const startedAtRef = useRef(0);
@@ -71,7 +77,7 @@ export function usePullToRefresh(scrollY: SharedValue<number>, refresh: () => Pr
   const pull = Platform.OS === 'ios' ? nativePull : touchPull;
   // Android reads the finger at the list (see `ScreenPullProvider`): its touch events stop at
   // the first points of a drag, and left wired they held the pull open a sliver.
-  useScreenPullSource(Platform.OS === 'android' ? touchPull.touch : null);
+  useScreenPullSource(Platform.OS === 'android' && enabled ? touchPull.touch : null);
 
   // Shifts the list down so the gap the spinner sits in opens up. On web + Android this tracks the
   // pull the whole way; on iOS it stays 0 during the pull (the native bounce already moves the
