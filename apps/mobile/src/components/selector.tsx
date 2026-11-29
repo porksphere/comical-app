@@ -32,10 +32,8 @@ type SelectorProps = {
   onChange: (value: string) => void;
   /** Optional thumbnail URLs keyed by option value, shown in the dropdown. */
   thumbnails?: Record<string, string>;
-  /** Optional LOCAL image modules (`require(...)`) keyed by option value — for a synthetic option
-   *  (e.g. Comical) whose art is a bundled asset rather than a remote URL. Takes precedence over
-   *  `thumbnails` for that option. */
-  sources?: Record<string, number>;
+  /** The option that is everything at once (Comical among the bridges), drawn as the asterisk. */
+  all?: string;
   /**
    * Optional display text keyed by option value. When an option's `value` is an opaque, unique key
    * (e.g. a bridge `id`) rather than something human-readable, this maps it to the label shown in the
@@ -82,7 +80,7 @@ export function SelectorCaret({ size = 'subtitle', font }: { size?: SelectorProp
 }
 
 /** Tappable label that opens a single-select bottom-sheet menu (via the overlay system). */
-export function Selector({ title, value, options, onChange, thumbnails, sources, labels, size = 'title', testID }: SelectorProps) {
+export function Selector({ title, value, options, onChange, thumbnails, all, labels, size = 'title', testID }: SelectorProps) {
   const { ref, openAt } = useAnchoredOverlay();
   const theme = useTheme();
   const { hovered, handlers } = useHover();
@@ -105,7 +103,7 @@ export function Selector({ title, value, options, onChange, thumbnails, sources,
               selected={value}
               onSelect={onChange}
               thumbnails={thumbnails}
-              sources={sources}
+              all={all}
               labels={labels}
               testID={testID}
             />
@@ -134,7 +132,7 @@ function SelectMenu({
   selected,
   onSelect,
   thumbnails,
-  sources,
+  all,
   labels,
   testID,
 }: {
@@ -143,7 +141,7 @@ function SelectMenu({
   selected: string;
   onSelect: (value: string) => void;
   thumbnails?: Record<string, string>;
-  sources?: Record<string, number>;
+  all?: string;
   labels?: Record<string, string>;
   testID: string;
 }) {
@@ -158,7 +156,7 @@ function SelectMenu({
             label={labels?.[opt] ?? opt}
             selected={opt === selected}
             titleFace
-            leading={<OptionThumb label={labels?.[opt] ?? opt} thumbnail={thumbnails ? (thumbnails[opt] ?? null) : undefined} source={sources?.[opt]} />}
+            leading={<OptionThumb label={labels?.[opt] ?? opt} thumbnail={thumbnails ? (thumbnails[opt] ?? null) : undefined} all={all !== undefined && opt === all} />}
             onPress={() => {
               onSelect(opt);
               closeTop();
@@ -187,20 +185,20 @@ export function useOptionThumbBox() {
 function OptionThumb({
   label,
   thumbnail,
-  source,
+  all,
 }: {
   label: string;
   /** `undefined` when the menu has no thumbnails at all; `null` for an option that just doesn't
    *  have one (still reserves the slot). */
   thumbnail?: string | null;
-  source?: number;
+  all?: boolean;
 }) {
   const box = useOptionThumbBox();
-  if (thumbnail === undefined && source === undefined) return null;
+  if (thumbnail === undefined && !all) return null;
   return (
     <BridgeThumb
       key={thumbnail ?? label}
-      source={source}
+      all={all}
       uri={thumbnail ?? undefined}
       label={label}
       size={box.size}

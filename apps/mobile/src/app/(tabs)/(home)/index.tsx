@@ -62,7 +62,7 @@ import {
   queryKeys,
   type BrowseScope,
 } from '@/data/queries';
-import { COMICAL_BRIDGE_ID, COMICAL_ICON, isComicalBridge, useSelectedBridge } from '@/data/selected-bridge';
+import { COMICAL_BRIDGE_ID, isComicalBridge, useSelectedBridge } from '@/data/selected-bridge';
 import { isRailLayout, useDataSource, useMockActive } from '@/data/source';
 import type { Bridge, BridgeList } from '@/data/types';
 import { waitingChecks$ } from '@/data/web-check';
@@ -92,9 +92,6 @@ const DISABLED_RESULTS_KEY = ['browseGrid', 'disabled', 'results'] as const;
 const DISABLED_TERMINAL_KEY = ['browseGrid', 'disabled', 'terminal'] as const;
 // Stable empty array so `useCrossBridgeRails` runs zero queries when Comical isn't selected.
 const NO_BRIDGES: Bridge[] = [];
-// The Comical bridge's icon is a bundled asset (not a remote URL), so the Bridge selector gets it as a
-// local `source` rather than through the URL-keyed `thumbnails` map (which only holds real bridges).
-const COMICAL_SOURCES: Record<string, number> = { [COMICAL_BRIDGE_ID]: COMICAL_ICON };
 
 /** How far the page scrolls before a bar that was bare over a hero has its surface back. */
 const BARE_BAR_SCROLL = 48;
@@ -723,7 +720,7 @@ export default function BrowseScreen() {
         <HoldActionTarget testID="browse.nsfw-hold" size={thumbSize}>
           <BridgeThumb
             uri={currentBridge.thumbnail}
-            source={isComical ? COMICAL_ICON : undefined}
+            all={isComical}
             label={currentBridge.name}
             size={thumbSize}
             fill
@@ -743,7 +740,7 @@ export default function BrowseScreen() {
           onChange={selectBridge}
           size="subtitle"
           thumbnails={bridgeThumbnails}
-          sources={COMICAL_SOURCES}
+          all={COMICAL_BRIDGE_ID}
           labels={bridgeLabels}
         />
       )}
@@ -848,7 +845,6 @@ export default function BrowseScreen() {
       <BrowseNativeToolbar
         bridges={visibleBridges}
         thumbnails={bridgeThumbnails}
-        sources={COMICAL_SOURCES}
         bridgeId={currentBridge?.id}
         onSelectBridge={selectBridge}
         withBridges={!railNav}

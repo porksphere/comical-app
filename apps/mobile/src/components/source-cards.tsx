@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BridgeThumb } from '@/components/bridge-thumb';
 import { ThemedText } from '@/components/themed-text';
 import { ContinuousCorner, Spacing } from '@/constants/theme';
-import { COMICAL_BRIDGE_ID, COMICAL_ICON } from '@/data/selected-bridge';
+import { COMICAL_BRIDGE_ID } from '@/data/selected-bridge';
 import type { Bridge } from '@/data/types';
 import { useCoverGlow } from '@/hooks/use-cover-glow';
 import { useHovered } from '@/hooks/use-hovered';
@@ -49,7 +49,7 @@ export function SourceCards({
           <SourceCard
             id={COMICAL_BRIDGE_ID}
             name="Everything"
-            icon={COMICAL_ICON}
+            all
             selected={selectedId === COMICAL_BRIDGE_ID}
             onPress={() => onSelect(COMICAL_BRIDGE_ID)}
             metrics={metrics}
@@ -81,7 +81,7 @@ const COMPACT: Metrics = { height: 84, icon: 30, iconRadius: 8, radius: 14, pad:
 function SourceCard({
   name,
   thumbnail,
-  icon,
+  all,
   selected,
   onPress,
   metrics,
@@ -90,7 +90,7 @@ function SourceCard({
   id: string;
   name: string;
   thumbnail?: string;
-  icon?: number;
+  all?: boolean;
   selected: boolean;
   onPress: () => void;
   metrics: Metrics;
@@ -125,7 +125,7 @@ function SourceCard({
       ]}>
       <BridgeThumb
         uri={thumbnail}
-        source={icon}
+        all={all}
         label={name}
         size={metrics.icon}
         style={[ContinuousCorner, { borderRadius: metrics.iconRadius }]}

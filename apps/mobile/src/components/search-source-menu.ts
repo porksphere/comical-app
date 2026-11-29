@@ -1,10 +1,8 @@
 import type { LeadingMenuProps } from '@/components/nav-bar-leading-menu';
-import { COMICAL_BRIDGE_ID, COMICAL_ICON } from '@/data/selected-bridge';
+import { COMICAL_BRIDGE_ID } from '@/data/selected-bridge';
 import type { Bridge } from '@/data/types';
-import { initialSymbol } from '@/lib/initial-symbol';
+import { allSymbol, initialSymbol } from '@/lib/initial-symbol';
 import { BAR_THUMB_PX, BAR_THUMB_RADIUS, MENU_THUMB_RADIUS, useMenuThumbFiles } from '@/lib/menu-thumb-files';
-
-const COMICAL_SOURCES: Record<string, number> = { [COMICAL_BRIDGE_ID]: COMICAL_ICON };
 
 /**
  * The iOS search tab's menu of what to search: Everything, then each source, each row with its
@@ -28,14 +26,12 @@ export function useSearchSourceMenu({
   onSelect: (id: string) => void;
 }): LeadingMenuProps {
   const pictures = enabled ? thumbnails : undefined;
-  const bundled = enabled ? COMICAL_SOURCES : undefined;
-  const circles = useMenuThumbFiles(pictures, bundled, BAR_THUMB_RADIUS, BAR_THUMB_PX);
-  const tiles = useMenuThumbFiles(pictures, bundled, MENU_THUMB_RADIUS);
+  const circles = useMenuThumbFiles(pictures, undefined, BAR_THUMB_RADIUS, BAR_THUMB_PX);
+  const tiles = useMenuThumbFiles(pictures, undefined, MENU_THUMB_RADIUS);
   const current = sources.find((b) => b.id === bridgeId);
-  const shown = current?.id ?? COMICAL_BRIDGE_ID;
   return {
-    image: circles[shown],
-    symbol: current ? initialSymbol(current.name, 'circle') : initialSymbol('Everything', 'circle'),
+    image: current ? circles[current.id] : undefined,
+    symbol: current ? initialSymbol(current.name, 'circle') : allSymbol('circle'),
     label: current ? `Searching ${current.name}` : 'Searching everything',
     sections: [
       {
@@ -44,7 +40,7 @@ export function useSearchSourceMenu({
           {
             id: COMICAL_BRIDGE_ID,
             title: 'Everything',
-            image: tiles[COMICAL_BRIDGE_ID],
+            symbol: allSymbol(),
             on: !current,
             onPress: () => onSelect(COMICAL_BRIDGE_ID),
           },

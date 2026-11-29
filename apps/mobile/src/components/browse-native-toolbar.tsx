@@ -9,7 +9,8 @@ import {
 } from '@/components/nav-bar-leading-menu';
 import type { PageOption } from '@/data/browse-page';
 import type { Bridge } from '@/data/types';
-import { initialSymbol } from '@/lib/initial-symbol';
+import { isComicalBridge } from '@/data/selected-bridge';
+import { allSymbol, initialSymbol } from '@/lib/initial-symbol';
 import { BAR_THUMB_PX, BAR_THUMB_RADIUS, MENU_THUMB_RADIUS, useMenuThumbFiles } from '@/lib/menu-thumb-files';
 
 /**
@@ -35,7 +36,6 @@ import { BAR_THUMB_PX, BAR_THUMB_RADIUS, MENU_THUMB_RADIUS, useMenuThumbFiles } 
 export function BrowseNativeToolbar({
   bridges,
   thumbnails,
-  sources,
   bridgeId,
   onSelectBridge,
   withBridges,
@@ -45,8 +45,6 @@ export function BrowseNativeToolbar({
 }: {
   bridges: Bridge[];
   thumbnails: Record<string, string>;
-  /** Bundled assets for bridges whose icon isn't a URL (Comical's own). */
-  sources: Record<string, number>;
   bridgeId: string | undefined;
   onSelectBridge: (id: string) => void;
   withBridges: boolean;
@@ -54,8 +52,8 @@ export function BrowseNativeToolbar({
   page: string;
   onSelectPage: (key: string) => void;
 }) {
-  const circles = useMenuThumbFiles(thumbnails, sources, BAR_THUMB_RADIUS, BAR_THUMB_PX);
-  const tiles = useMenuThumbFiles(thumbnails, sources, MENU_THUMB_RADIUS);
+  const circles = useMenuThumbFiles(thumbnails, undefined, BAR_THUMB_RADIUS, BAR_THUMB_PX);
+  const tiles = useMenuThumbFiles(thumbnails, undefined, MENU_THUMB_RADIUS);
   const current = bridges.find((b) => b.id === bridgeId);
   const leads = useMenuLeads();
   const pageSection = {
@@ -73,14 +71,14 @@ export function BrowseNativeToolbar({
       id: b.id,
       title: b.name,
       image: tiles[b.id],
-      symbol: initialSymbol(b.name),
+      symbol: isComicalBridge(b.id) ? allSymbol() : initialSymbol(b.name),
       on: b.id === bridgeId,
       onPress: () => onSelectBridge(b.id),
     })),
   };
   const menu: LeadingMenuProps = {
     image: bridgeId ? circles[bridgeId] : undefined,
-    symbol: initialSymbol(current?.name ?? '', 'circle'),
+    symbol: isComicalBridge(bridgeId) ? allSymbol('circle') : initialSymbol(current?.name ?? '', 'circle'),
     label: current ? `${current.name}, bridge and page` : 'Bridge and page',
     sections: withBridges ? [bridgeSection, pageSection] : [pageSection],
   };

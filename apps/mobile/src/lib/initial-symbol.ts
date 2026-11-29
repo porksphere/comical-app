@@ -13,3 +13,8 @@ export function initialSymbol(label: string, shape: 'square' | 'circle' = 'squar
   const name = /^[a-z0-9]$/.test(initial) ? `${initial}.${shape}.fill` : `questionmark.${shape}.fill`;
   return name as SystemSymbol;
 }
+
+/** The SF Symbol for everything at once, `BridgeThumb`'s `all`: Library's All, and Comical. */
+export function allSymbol(shape: 'square' | 'circle' = 'square'): SystemSymbol {
+  return shape === 'circle' ? 'asterisk.circle.fill' : 'asterisk';
+}

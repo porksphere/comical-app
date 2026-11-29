@@ -209,7 +209,7 @@ plain image item that way, but NOT off a custom-view item — a title-slot clust
 was tried and could not be made bare, which is why nothing custom stands in the bar any more.)
 A menu row takes its
 image only as a local FILE it reads itself, so `lib/menu-thumb-files.ts` renders each bridge
-thumbnail (or the bundled Comical asset) down to a 28pt PNG at the screen's scale once per
+thumbnail down to a 28pt PNG at the screen's scale once per
 session; the navigation bar's items and menus read it through React Native's loader as a plain
 image, so the SHAPE is in the file: the local Expo module `apps/mobile/modules/shaped-image`
 (Swift, iOS only, `null` elsewhere) clips a rendered tile to a corner or a circle and
@@ -225,8 +225,10 @@ as they are on every return to the screen. It decodes the files itself: through 
 the main thread, uncached, so the button was blank for the first part of every pop back, and a
 menu row's never showed, landing after the menu was built (a bar item keeps a copy of its
 menu). Without the module the menu goes back into the config. A row without art shows its initial
-as an SF `x.square.fill` (`lib/initial-symbol.ts`; `x.circle.fill` for a bar button), and the
-All view an `asterisk` — the other place SF Symbols stand in for lucide. The native bar has NO
+as an SF `x.square.fill` (`lib/initial-symbol.ts`; `x.circle.fill` for a bar button), and
+everything at once — Library's All, and Comical among the bridges and sources — an `asterisk`
+(`allSymbol`; `BridgeThumb`'s `all` draws lucide's off iOS and in the app's own rows) — the
+other place SF Symbols stand in for lucide. The native bar has NO
 sticky-header primitive (no title menu, palette or scope bar in react-native-screens 4.30), so
 the page picker is a menu in the bar, not a strip under it. Nothing pins under the bar at all:
 every surface tried there failed (a band floated, a scrim running up to the bar read as a second
