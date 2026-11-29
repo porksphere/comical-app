@@ -514,7 +514,7 @@ function Tile({ icon }: { icon: SettingsIcon }) {
  *  SwiftUI image takes a file, not a URL. */
 function useThumbFile(uri: string | undefined): string | undefined {
   const wanted = useMemo(() => (uri ? { icon: uri } : undefined), [uri]);
-  return useMenuThumbFiles(wanted, undefined, MENU_THUMB_RADIUS).icon;
+  return useMenuThumbFiles(wanted, MENU_THUMB_RADIUS).icon;
 }
 
 /** The counted accent pill the tab badge is, trailing on the row. */
