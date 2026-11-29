@@ -2,42 +2,21 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   HERO_WIDE_FROM,
+  arrangeHeroSeries,
   draggedPosition,
   fitCover,
   heroIsWide,
+  heroMiddle,
   keptFront,
-  lonePlace,
+  layerOpacity,
+  pickHeroSeries,
   posterBookBox,
   posterPlace,
   posterStep,
   posterReach,
   restingPosition,
-  splashArtHeight,
-  splashLayerOpacity,
   wideHeroHeight,
 } from '@/lib/home-hero';
-
-describe('splashArtHeight', () => {
-  test('a cover that bleeds under the bar is whole at the stage width, less what the bar hides', () => {
-    // 390 / (2/3) = 585 from the top of the window, 100 of it above the feed's content.
-    expect(splashArtHeight({ width: 390, windowHeight: 1000, top: 100, bleed: 100 })).toBe(485);
-  });
-
-  test('a cover that starts against the bar is whole where the window has the height', () => {
-    expect(splashArtHeight({ width: 390, windowHeight: 1000, top: 100, bleed: 0 })).toBe(585);
-    // 8 of it in the gap under the bar.
-    expect(splashArtHeight({ width: 390, windowHeight: 1000, top: 100, bleed: 8 })).toBe(577);
-  });
-
-  test('it stops short of the bottom of the window, so the first rail shows', () => {
-    // 844 × 0.72 = 607.68 down the window, 100 of it the bar.
-    expect(splashArtHeight({ width: 390, windowHeight: 844, top: 100, bleed: 0 })).toBe(508);
-  });
-
-  test('a short window still gets a cover', () => {
-    expect(splashArtHeight({ width: 390, windowHeight: 380, top: 100, bleed: 0 })).toBe(300);
-  });
-});
 
 describe('wide heroes', () => {
   test('the wide layout starts at its width', () => {
@@ -132,25 +111,16 @@ describe('posterPlace', () => {
   });
 });
 
-describe('lonePlace', () => {
-  test('the one book is whole in front and gone a place away', () => {
-    expect(lonePlace(0)).toEqual({ x: 0, scale: 1, opacity: 1 });
-    expect(lonePlace(0.5).opacity).toBeCloseTo(0.5);
-    expect(lonePlace(-1).opacity).toBe(0);
-    expect(lonePlace(3).opacity).toBe(0);
-  });
-});
-
-describe('splashLayerOpacity', () => {
+describe('layerOpacity', () => {
   test('the cover at the position and those under it are whole', () => {
-    expect(splashLayerOpacity(2, 2)).toBe(1);
-    expect(splashLayerOpacity(1, 2)).toBe(1);
+    expect(layerOpacity(2, 2)).toBe(1);
+    expect(layerOpacity(1, 2)).toBe(1);
   });
 
   test('the next one fades in over it as the position moves on', () => {
-    expect(splashLayerOpacity(3, 2)).toBe(0);
-    expect(splashLayerOpacity(3, 2.25)).toBeCloseTo(0.25);
-    expect(splashLayerOpacity(3, 3)).toBe(1);
+    expect(layerOpacity(3, 2)).toBe(0);
+    expect(layerOpacity(3, 2.25)).toBeCloseTo(0.25);
+    expect(layerOpacity(3, 3)).toBe(1);
   });
 });
 
@@ -207,4 +177,38 @@ describe('keptFront', () => {
     expect(keptFront({ keys: [], index: 0, moved: false }, ['a', 'b'], 7)).toEqual({ index: 1, moved: false });
     expect(keptFront({ keys: ['a'], index: 0, moved: false }, [], 3)).toEqual({ index: 0, moved: false });
   });
+});
+
+describe('pickHeroSeries', () => {
+  const read = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'];
+  const news = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8'];
+
+  test('half from each, alternating behind the series read last', () => {
+    expect(pickHeroSeries(read, news, 6)).toEqual(['r1', 'n1', 'n2', 'r2', 'n3', 'r3']);
+  });
+
+  test('one that runs short is made up from the other', () => {
+    expect(pickHeroSeries(read, ['n1'], 6)).toEqual(['r1', 'n1', 'r2', 'r3', 'r4', 'r5']);
+    expect(pickHeroSeries(['r1'], news, 6)).toEqual(['r1', 'n1', 'n2', 'n3', 'n4', 'n5']);
+    expect(pickHeroSeries([], news, 4)).toEqual(['n1', 'n2', 'n3', 'n4']);
+    expect(pickHeroSeries(['r1', 'r2'], ['n1'], 6)).toEqual(['r1', 'n1', 'r2']);
+  });
+
+  test('a series in both is one, and still in front when it was read last', () => {
+    const picked = pickHeroSeries(['x', 'r2', 'r3', 'r4'], ['n1', 'x', 'n3'], 6);
+    expect(picked[0]).toBe('x');
+    expect(picked.filter((key) => key === 'x')).toHaveLength(1);
+    expect(picked).toHaveLength(6);
+  });
+});
+
+test('what matters most stands in the middle, and less to either side by turns', () => {
+  expect(arrangeHeroSeries(['a'])).toEqual(['a']);
+  expect(arrangeHeroSeries(['a', 'b'])).toEqual(['a', 'b']);
+  expect(arrangeHeroSeries(['a', 'b', 'c', 'd', 'e', 'f'])).toEqual(['e', 'c', 'a', 'b', 'd', 'f']);
+  for (const count of [1, 2, 3, 6, 7, 30]) {
+    const ranked = Array.from({ length: count }, (_, i) => i);
+    expect(arrangeHeroSeries(ranked)[heroMiddle(count)]).toBe(0);
+  }
+  expect(heroMiddle(0)).toBe(0);
 });

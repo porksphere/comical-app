@@ -4,13 +4,13 @@ import { activityLabel } from '@/data/activity/feed-rows';
 import { useWarmChapterPages, useWarmSeriesDetail } from '@/data/prefetch';
 import { DIRECT_CHAPTER_ID } from '@/data/types';
 import { useBridgeMap } from '@/hooks/use-bridges';
-import type { BookshelfEntry } from '@/hooks/use-home-bookshelf';
+import type { HomeHeroEntry } from '@/hooks/use-home-hero';
 import { historySub } from '@/lib/history-sub';
 import { activityReadParams, historyResumeParams, seriesDetailParams } from '@/lib/series-links';
 
 type Push = { warm: () => void; params: Record<string, string> };
 
-export type ShelfOpening = {
+export type HeroOpening = {
   bridgeName: string;
   /** Whether reading it carries on where it was left, rather than starting on a new chapter. */
   resumes: boolean;
@@ -26,11 +26,10 @@ export type ShelfOpening = {
 /**
  * What one of Comical Home's series opens, and what it says of itself: what the History tab's row
  * opens and says for a series that has been read, and the Activity tab's for one that has only its
- * new chapters. Worked out in one place for the shelf and the heroes on trial beside it, so none
- * of them can say or open something those tabs don't. Each push comes with what warms it, from the
- * same values it puts in its params.
+ * new chapters, so the poster cannot say or open something those tabs don't. Each push comes
+ * with what warms it, from the same values it puts in its params.
  */
-export function useShelfOpening(): (entry: BookshelfEntry) => ShelfOpening {
+export function useHeroOpening(): (entry: HomeHeroEntry) => HeroOpening {
   const { nameOf, directOf } = useBridgeMap();
   const warmPages = useWarmChapterPages();
   const warmDetail = useWarmSeriesDetail();

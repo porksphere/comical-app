@@ -108,8 +108,7 @@ the others). The prominent kind, apart at the bar's end with the keyboard up as 
 first cut, and under it the tab's inline large title collapsed on scroll. Its large title is the
 tabs' `inline` one, on the bar's own row beside the items, as the App Store's is, with the field
 stacked under the bar; the standard one (`always`), on a row of its own under the items and
-collapsing into the bar on scroll, stood under the bar where no other tab's does, and stays as a
-trial in Settings → Developer (`useSearchTitleTrial`). Its list is the one the system insets by the
+collapsing into the bar on scroll, stood under the bar where no other tab's does. Its list is the one the system insets by the
 bars (`systemInsets`), as a native app's is: a title shrinking with the finger follows it only over
 such a list, and padded for its bar by hand, as every other list here is, it snapped between its
 sizes and the list jumped with the bar. While the field is in use the bar goes where its items
@@ -119,10 +118,9 @@ runs along the top (`useMenuLeads`) it stays, with a small "Search" in it, since
 source, filters and sort with it and no scroll brings it back during a search. A row of
 the source, filters and sort under the field, where Music puts its scope bar, was built and taken
 out: the bar's own items were the better controls. Kept instead, the bar was a row with nothing in
-it beside a side column, and one lone button over the field in portrait; the kept bar, titled or
-not, stays as a trial too (`useSearchBarTrial`). Its title is the large title set apart from the
-small one (iOS 26's `largeTitle`, the small `title` nil unless the titled trial asks for it,
-through `nav-bar-large-title`; `NativeTabHeader`'s `barTitle`): since iOS 26 a large title scrolls
+it beside a side column, and one lone button over the field in portrait. Its title is the large
+title set apart from the small one (iOS 26's `largeTitle`, the small `title` nil but for the
+small "Search" of a kept bar, through `nav-bar-large-title`; `NativeTabHeader`'s `barTitle`): since iOS 26 a large title scrolls
 with the content, and with the bar kept through a search the small title stood in the bar over the
 large one still in the list. That tab is the
 Search screen's `tab` mode: it starts on every bridge, a menu in the bar picks one source (and its
@@ -1017,8 +1015,7 @@ those menus are too, `OptionRow`'s `titleFace`, since a pick becomes the title),
 bar's copy of it), the feeds' section headings and the empty screens' headlines. The heavier
 mincho and gothic faces were tried and read too serious for a comics app. Text that is read
 or tapped — cards, rows, buttons, settings, the reader — stays in the system face: at card sizes
-a display face loses its shape. (The home bookshelf's spines are the one exception, in a face of their
-own: see there.) The bundled file is cut down to Latin, so a heading whose words
+a display face loses its shape. The bundled file is cut down to Latin, so a heading whose words
 aren't ours (a series' name, a bridge's section) takes it through `useTitleFontFor`, which falls
 back to the system face for a title it can't set whole; iOS would otherwise fill the missing
 letters from the system face one by one, one title in two typefaces.
@@ -1206,247 +1203,50 @@ binary has none, and the group is never registered. Only the group is in it. Don
 entitlement a free Apple ID can't be given (push is already in the generated file, and is left out
 for that reason).
 
-# Home bookshelf: lit geometry on WebGPU, the same scene on every platform
+# Home poster: what you are reading, ahead of the rails
 
-Comical Home opens on what you are reading as books on a shelf (`components/home-bookshelf`): spine
-out, the one in the middle pulled forward and turned to show its cover, in colour against a shelf
-drawn in screentone. Half its books are the History tab's newest rows and half the Activity tab's
-unread ones, each making up the number where the other runs short (`pickShelf`,
-`useBookshelfEntries`); a series in both is one book. They stand with what matters most in the
-MIDDLE — the book read last, then the two halves by turns to either side of it (`arrangeShelf`) —
-and the shelf opens on the middle, so the least of them is furthest out whichever way the reader
-goes. Once the reader has moved the shelf, the book in front is kept by what it is, not where it
-stands (`ShelfDriver.setBooks`): the one just read moves to the middle while the reader is away in
-it. Until then every new set opens on its middle: the first is whichever half answered first. A History row says what its
-series is as an object (`coverForm`, `readingDirection`), written by the reader with the read that
-made it and kept with the row by a host that knows the fields (comical's "History rows keep each
-series' cover hints"; an older host drops them and answers without); a row without them, and an
-Activity row, are asked of the library and then of the details where they have been read this
-session. The details alone
-were not enough: they are not kept past the session, and a CG set from a bridge of doujinshi
-stood on the shelf as a doujinshi again after every restart. A tap on the front book or
-on its caption — the caption is the button, there is no other — pushes what the History row pushes
-for a series that has been read (`historyResumeParams`, the caption RESUME) and what the Activity
-row pushes for one that has only its new chapters (`activityReadParams`, READ), so the shelf cannot
-say or open something those tabs don't. The caption is a view over the canvas, so a tap on it is
-told by where it hangs (`captionHang`), not by a touch target of its own. Until the renderer has
-started the stage shows a placeholder of a cover and spines. Settings → General → Home bookshelf
-turns it off.
+Comical Home opens on what you are reading as a POSTER (`components/home-hero/home-poster.tsx`):
+the series in front as its cover whole, as the book its card draws (`BookCoverArt`), over that
+cover's own colours out of focus, the others smaller and fainter to either side, a sideways drag
+running along them; in a feed too wide for a cover to cross (`HERO_WIDE_FROM`) its words stand
+beside the book. Not on Favorites or a custom page, which are the reader's own arrangements.
+Settings → General → Home poster turns it off. A 3D bookshelf (three.js on WebGPU) and a splash
+of the front cover across the page stood beside it as trials and were taken out for it.
 
-**The books are real geometry under a real light, drawn by three.js on WebGPU.** On iOS and Android
-that is `react-native-webgpu` (Dawn, over Metal and Vulkan); on the web it is the browser's own
-WebGPU, or WebGL 2 where there is none, which three's renderer falls back to by itself — the reason
-`shelf-canvas.web.tsx` is a plain canvas and not react-native-webgpu's, whose web build has only
-the first. One scene (`scene.ts`) and one shader, written in three's node language, which compiles
-to WGSL or GLSL as the backend needs. Filament is the faster engine and was passed over for having
-no web build and shaders compiled ahead of time; expo-gl is OpenGL ES. Skia stays what draws the
-reader: it is 2D, and a book is not. (The same scene written straight on WebGPU, with no engine —
-its own matrices, triangles and WGSL — was built beside three's and taken out. It ran a twentieth
-of the script a frame and still drew fewer frames on a phone: its first cut, one shader that chose
-by the surface with every face drawn, cost three times three's GPU time a pixel, and split into a
-shader a surface it was still the slower on a device. Script is the half of a frame a browser's
-clock shows.)
+**What it holds is what the tabs hold.** Half its series are the History tab's newest rows and half
+the Activity tab's unread ones, each making up the number where the other runs short
+(`pickHeroSeries`), a series in both counted once, stood with what matters most in the MIDDLE —
+the one read last, then the two halves by turns to either side of it (`arrangeHeroSeries`) — and it
+opens on the middle (`heroMiddle`), so the least of them is furthest out whichever way the reader
+goes (`useHomeHeroEntries`). Once the reader has moved it, the series in front is kept by what it
+is, not where it stands (`keptFront`). A History row says what its series is as an object
+(`coverForm`, `readingDirection`), written by the reader with the read that made it; a row
+without them, and an Activity row, are asked of the library and then of the details where they
+have been read this session. What a series opens and says (`useHeroOpening`) is what the History
+row pushes for one that has been read (`historyResumeParams`, Resume) and what the Activity row
+pushes for one that has only its new chapters (`activityReadParams`, Read), so the poster cannot
+say or open something those tabs don't.
 
-- **Import `three/webgpu` and `three/tsl`, never bare `three`.** They are different builds of the
-  same classes, and one of each in a bundle is two libraries that don't recognise each other's
-  objects.
-- **`three` and `react-native-webgpu` are pinned exactly, together.** The renderer reaches into
-  the canvas and the device the package hands it. Skia 2 has no part in this; Skia 3 draws through
-  the same Dawn, and from then the two packages must be a pair their docs list as compatible.
-- **Nothing here is imported until the shelf is on screen**, and all of it through `engine.ts`:
-  three is most of a megabyte. Asked for from two places it was two chunks on the web, and three,
-  shared by both, went to the main bundle.
-
-**One camera, written twice.** `ShelfScene.resize` and `setView` set it for the renderer and
-`projectToStage` (`lib/bookshelf`) is the same camera as arithmetic, which is how the callouts — the
-burst for new chapters, the caption for where you stopped, the tab over each shelved book with
-something new — stand on a book's corners while being plain views over the canvas. Change one and
-change the other; `bookshelf.test.ts` holds the arithmetic, and nothing holds the two together but
-this. The stage runs under the safe area's sides (the bar the wide iPhones stand beside the
-content), and the camera looks square on to the middle of what is left (`ShelfStage.centre`), so
-the shelf crosses the whole screen while the book in front stands where the rest of the page is.
-On the web the page is a column centred in its pane and the shelf's row stands in that column, so
-the stage is pulled back by the centre inset too (`lead`): without it the stage began at the
-column's edge and ran off the right of a wide window. In the desktop app the scene is drawn at 1.5×
-(`SHELF_ZOOM`, `ShelfStage.zoom`): the shelf is built in a phone stage's points, and both copies of
-the camera frame a stage a zoomth the size, so the books, the gaps between them and the callouts
-grow together, and so does a finger's travel for one book.
-
-**A book's room along the shelf is the room it has at rest** (`placeShelf`): what it has with the
-book before the place in front, and with the book after, and the share of each the shelf is
-between them. So the spines beside the two books trading places move once, one way. It was the
-room each takes at its own angle at that instant, which swells half way through a turn and is
-least exactly edge-on, and the book leaving the front turns a little past edge-on: every step
-pushed the spines out, drew them in and pushed them out again, three times as far as they ended
-up moving. The turn and how far forward a book stands are not part of this, so the flip is what
-it was, and at rest nothing differs. Two books bound on opposite sides turn toward each other and
-would meet inside that room, so a turning book is moved along just far enough to clear the two
-before it (`shelfOverlap`), which for such a pair comes to about what the old room gave.
-
-**Spines shoved to make room knock into each other** (`stepKnocks`, `KNOCK`). A spine the row
-pushes along to make room for the book in front leans back against the push, swings past upright
-as the push stops and rocks to rest on a loose spring, and pulls on the ones beside it, so a knock
-runs two or three books down the row and dies away. It leans by how fast it is shoved RELATIVE to
-the row: the row's own slide, read off the books three and more from the front, which only ever
-slide, is taken out, or every move rocked the whole shelf like a carriage. The book turned to the
-reader leans in its tone's measure (`ink`), so it stands still while the knock runs on through it.
-A lean pivots on the edge of the foot it leans toward (`leanedPlace`, a place's `roll`, which the
-scene and `bookPoint` follow), and nothing knocks under Reduce Motion. The frames go on until the
-last spine has stopped rocking, under a finger as well.
-
-**Everything that moves is `ShelfDriver`'s, outside React.** Where along the shelf the reader is,
-the drag, the spring, the press of a tap, the view's drift, and the only place a frame is
-drawn from. It keeps what the scene is to show until there is a scene: the renderer starts after
-the first books arrive. It runs on the JS thread, as three does, but it keeps no clock: its frames
-are the display's own (`useFrameCallback`, handed across one at a time, so a slow frame is a
-dropped frame and never a queue), because React Native's `requestAnimationFrame` ticks at 60
-whatever the screen does. A shelf that is moving takes every frame. One that stands takes about
-every other, for its drift, and none once it has scrolled off the top, lost the screen, or under
-Reduce Motion. How the frames are going is told by Settings → Developer → Bookshelf frame stats
-(`frame-stats.ts`): a line over the stage for the last second and one in the Diagnostics log for
-each time the shelf has moved, giving the frames the display OFFERED a second against those drawn
-(on iOS they come from react-native-worklets' display link, which lowers its own rate — 120, 60,
-30 — by how long the UI thread's frame work has been taking: `IOS_DYNAMIC_FRAMERATE_ENABLED`, on by
-default), the frames skipped at the hand-off, a frame's script, and how long after it the GPU was
-done (`ShelfScene.drawn`). The line is a view of its own over a store of its own: set in the
-shelf's state it rendered the shelf every second, on the thread whose frames it counts.
-
-**A draw is the cost, not a triangle.** Each is a trip through three in an interpreter, and a book
-built of loose boxes with a material a face was sixteen of them, twice over with the shadow's
-pass: that was the shelf at half its frame rate on a phone. A bound book is four (both boards and
-its lid as one piece of cloth, its picture, its page block, its back), the
-block alone casts its shadow, the cut-paper edge is drawn by the material from the block's own
-depth rather than sampled, and the shadow is cast again only when a book has moved, so a shelf
-that only drifts casts none. Merge by hand (`merged`): three's own merge is an addon, which imports
-bare `three`.
-
-**The view drifts, and the phone only adds to it.** A couple of degrees of turn over seconds
-(`driftAt`), with the device's tilt (`DeviceTilt`: gravity's direction, measured from how the
-phone is being held, so a tip eases back to nothing) laid on top at no more than the drift's own
-size. It is a component, mounted only while the shelf may drift: the sensor runs for as long as
-its hook is mounted, and as a hook of the shelf's it ran under every other tab and the reader. The stickers ride the drift through the camera and take a few points more from the tilt.
-Each is put on afresh for each book that comes forward: the caption leaning one way or the other,
-the burst's star turned at random under lettering that stays level — twelve points, since
-sixteen were too fine for the turn to show and a star stretched so that it would only looked
-slanted. A book the reader brings
-forward ticks (`hapticSelection`); the one the shelf opens on does not.
-
-**A tap presses the book before it opens the page.** The front book gives under the finger —
-back into the shelf on a stiff spring as the finger comes down (`pressIn`, which is also when the
-fetch is warmed) — and springs out past where it stood as it lifts (`pressOut`, `PRESS`), and the
-page is pushed at the furthest it comes. Never sooner: what the push starts takes the thread the
-frames are drawn on, so the book stops wherever it is when that begins, and the end of its move is
-the place to stop. A finger that goes on to drag, or holds too long to be a tap, lets the book
-back out and opens nothing. Before this a tap opened the book: its cover swung round to a spread
-of panels, a CG set fanned its prints, and the stage zoomed in over the wait for the reader's page.
-It was taken out for the press — a board hung to swing, a pair of page sheets and the spread's
-picture were what the shelf carried for a quarter of a second of it, and the wait showed however
-it was dressed.
-
-**A mouse draws out the spine it is over** (a mouse or trackpad on any platform; never a finger or a
-Pencil, which `Gesture.Hover` also reports, so its `pointerType` is checked): `ShelfDriver.hover`
-eases that spine part way out (`HOVER`: pulled toward the reader and tipped forward on the front
-edge of its foot, as a finger hooked over its head would; an easing, not the press's spring, so a
-pointer sweeping the shelf doesn't set a row of them ringing), and the web cursor turns to a pointer
-over anything a click does something to. The tip is a place's `tip` and `y`, which `bookPoint`
-follows too, so a tab stays on a tipped spine. The book in front doesn't move, and nothing does
-while the shelf is being dragged.
-
-**Spines are read.** They are lettered in Shippori Mincho B1 at its medium weight (`SPINE_FONT` in
-`lib/title-font.ts`), the serif a volume's spine is set in — the one place it is used, and the one
-heading not in the title typeface. Its bolder weights were more than a spine wants, and
-Dela Gothic One, tried first, was far too bold for a row of spines. It is loaded from its own
-FILE (`prepare`): asked for by name, a Skia paragraph looks in the system's fonts, where a bundled
-face is not, and every spine was set in the system's. The chapter the book opens at is at its
-foot, two digits at least (`spineNumber`). A shelved spine's cloth is cut to the covers' own coarse
-steps, and its lettering is half that tone and half laid on SOLID, light on cloth that comes out
-dark and dark on light (`lettered` and `LETTER_GRAIN` in `scene.ts`, which tells lettering from
-cloth by the picture's own colour). All tone, the dither ate the strokes, and turning the dither
-down did not bring them back: under the shelf's light the lettering falls on a middle step, hard
-by the cloth's. At steps fine enough to keep them (eight was tried) the spine stopped reading as
-tone at all, and all solid the lettering lay on the spine like a label.
-
-**A cover has its relief, and a CG set is its card.** The hinge's groove and lip, the catch of
-light on the fore-edge and head (`emboss`) are the card's own shading (`SPINE`, `FOLD`, `EDGES` in
-lib/book-cover) laid over the picture in the material. A bound cover is cut to a cover's outline,
-its two free corners rounded and the bound ones square, with the board's edge rolled over and the
-picture stopping short of it, and its laminate is rubbed pale along the free edges and at those
-corners: a rectangle with a razor's edge was a picture pasted on a box. The rub along its head and
-foot carries on round a hard cover's back (`rubbedEnds`), as wide and as strong as where the two
-meet and starting where the cover's picture does, inside the board's rolled edge: stopping at the
-hinge it was a seam down any book whose cover it shows up on, and begun at the back's very rim it
-was a bright ring round the spine's ends, half a point off the cover's band. (The picture carried
-round onto the spine, and a band of gloss sliding with the drift, were drawn up beside these and
-not taken.) A CG set is the card's two prints (`PRINT`)
-as two cards with the book's depth between them, each leaning its own way on a corner and the one
-behind set to the side, further than the card tips it (`PRINT_LEAN`), the picture on the one behind
-dimmed as the card dims it. A stack of sheets one behind the other was tried first and read as a
-thin white book.
-
-**The dots under it are the system's on iOS** (`modules/page-dots`, UIPageControl, which takes a
-tap or a scrub); elsewhere they only tell. The scene's top and bottom fade into the page, so the
-canvas has no edge.
-
-**The shelf is the feed's header, not a row of it** (`ContentFeed`'s `hero`). A row is unmounted a
-little way off screen, and a renderer is costly to start again, and every restart was a new device
-and its pipelines; the list never unmounts its header. Its height is given rather than measured, so
-the sticky heading and the tint bands below keep their offsets.
-
-**The canvas is opaque and paints the page's own colour.** A canvas cannot be transparent on
-Android, so the scene draws the background itself, tone and all, and no tint band is laid behind
-the shelf: one would only show as a frame around it.
-
-**The tone is the page curl's.** Books off the front are drawn in a 4×4 ordered dither between an
-ink and a paper (`inked` in `scene.ts`, the matrix of `page-curl-shader.ts`), cut from the colour
-as it is shown on screen, after lighting; the shelf itself is always tone, so the shadows the
-books cast on it are screentone and not a blur. A sticker is ink on paper whatever the theme.
-
-**Textures are made where each platform can make them** (`pictures.ts`, `pictures.web.ts`), a few
-covers at a time from the middle of the shelf outward: only the books near the front are drawn,
-so a long shelf costs a picture a book and little else, but a shelf's worth decoded at once was a
-stall as the app started. A cover is expo-image's own copy on disk, shrunk by the platform's decoder and read back through
-Skia, as the cover glow reads its tints; on the web it is FETCHED and drawn to a canvas, since a
-picture a canvas can't read back can't be a texture, and the desktop shell grants that read to what
-the page fetches and not to its images: asked for as a cross-origin `<img>`, every cover on desktop
-stayed plain cloth. A spine is lettered with a Skia
-paragraph, so a title the heading face has no letters for falls back a glyph at a time. A book's
-cloth is the colour of its cover beside the binding (`boardColour`). A cover that can't be had
-leaves the book in plain cloth.
-
-**A renderer that cannot start takes the shelf away, not the screen** (`markHomeBookshelfUnavailable`):
-the rails begin the page as they did, until the app is next opened. So does one that starts and
-then loses its device (`renderer.onDeviceLost`), which draws nothing more and left the stage empty
-for good. That is every iOS Simulator: Dawn's Metal backend has no comparison samplers there, the
-shadow's pass asks for one, and the device is lost on the first frame, so a simulator's Home has
-no shelf and the capture workflow's iPhone shots are of the rails.
-
-**Two flat heroes are on trial beside the shelf** (Settings → Developer → Home opens on;
-`useHomeHeroStyle`, kept with the shelf's own switch and read as the shelf in a build without that
-screen). Both show the shelf's own series (`useBookshelfEntries`) and say and open what the shelf
-does, through the one `useShelfOpening` the shelf also reads, so the three cannot disagree with
-each other or with the History and Activity tabs. The splash (`components/home-hero/home-splash.tsx`)
-is the series read last as its cover across the top of the page, running up under the bar; it takes
-the series in order of how much each matters (`ranked`), since it opens on its first. The poster (`home-poster.tsx`) is
-the cover whole, as the book its card draws, over that cover out of focus, the others standing
-smaller to either side as the shelf stands them. A feed too wide for a cover to cross
-(`HERO_WIDE_FROM`) lays either out with its words beside the book. Their layout is `lib/home-hero`,
-pure and tested; `useHeroPager` is the sideways drag both share, its position a shared value the
-pictures follow on the UI thread. Neither needs the shelf's renderer, so one that failed to start
-takes only the shelf away. A press that lands as a drag ends is not a tap (`tapped`): a browser
-sends the click a mouse drag ends in to whatever is under the pointer. The series page opens out of
-the hero's picture of the front series and goes back into it, read or details alike
+Its layout is `lib/home-hero`, pure and tested; `useHeroPager` is its drag, its position a shared
+value the pictures follow on the UI thread. A press that lands as a drag ends is not a tap
+(`tapped`): a browser sends the click a mouse drag ends in to whatever is under the pointer. The
+series page opens out of the front cover and goes back into it, read or details alike
 (`useHeroOpen`): the app's zoom off the picture's rect on Android, the system's out of a
-`ZoomSource` over it on iOS, as a History row's thumbnail does both. The hero is a zoom surface of
-its own by name (`home-hero`): under the feed's it would be asked for by the feed's rows, which
-don't hold it, and the page would be told its source had gone.
+`ZoomSource` over it on iOS, as a History row's thumbnail does both. The poster is a zoom surface
+of its own by name (`home-hero`): under the feed's it would be asked for by the feed's rows, which
+don't hold it, and the page would be told its source had gone. The dots under it are the
+system's on iOS (`modules/page-dots`, UIPageControl, which takes a tap or a scrub); elsewhere they
+only tell.
 
-**The bar is bare over a flat hero at the top of the page, on every platform.** The hero's picture
-runs up under it. A cover out of focus, the poster's and a wide splash's, is left as it is, even
-enough to read the bar's title on; the splash's sharp cover fades out behind the title in the
-page's own colour (`HeroFades`' `under`). On iOS that
-is the system bar's own scroll-edge appearance. On Android and the web it is the one time a
-`BarSurface` gives up its surface: Browse's takes its fill and its rule back over the first of the
-scroll (`heroUnderBar`, `barSurfaceStyle`, `BARE_BAR_SCROLL` in the Home screen), so nothing that
+**It is the feed's header, not a row of it** (`ContentFeed`'s `hero`): the list never unmounts its
+header, and its height is given rather than measured (`homePosterHeight`), so the sticky heading
+and the tint bands below keep their offsets.
+
+**The bar is bare over the poster at the top of the page, on every platform.** Its colours run up
+under the bar and are even enough out of focus to read the bar's title on. On iOS that is the
+system bar's own scroll-edge appearance. On Android and the web it is the one time a `BarSurface`
+gives up its surface: Browse's takes its fill and its rule back over the first of the scroll
+(`heroUnderBar`, `barSurfaceStyle`, `BARE_BAR_SCROLL` in the Home screen), so nothing that
 follows the picture is read through a bar, and it is the plain bar again on every other page.
 
 # Testing: new screens need a flow

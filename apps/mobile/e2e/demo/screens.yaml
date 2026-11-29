@@ -14,30 +14,18 @@
 # Selectors are shared with ../mobile/browse-to-reader.yaml — see its header for how each is
 # derived. `series.action.read` is the primary action on the series page, above the fold.
 #
-# THE SERIES OPENED IS PEPPER&CARROT, the first card of the first Featured shelf (`FEATURED_LEADS`
-# in data/mock.ts). It is the one series whose first chapter the fixtures hold whole, so the
-# reader's page is the page its bar names.
+# THE SERIES OPENED IS THE POSTER'S, the one read last in data/mock.ts's history.
 appId: com.porksphere.comical
 ---
 - launchApp
 
-# The bookshelf, not a card: on iOS a card sits deeper in the view hierarchy than Maestro's
-# snapshot reaches (the tab's stack, the feed, the rail and the zoom link add up to more levels
-# than it reads), so no `series-card.*` id is ever found there, and the system tab bar has none.
+# The poster, not a card: on iOS a card sits deeper in the view hierarchy than Maestro's snapshot
+# reaches (the tab's stack, the feed, the rail and the zoom link add up to more levels than it
+# reads), so no `series-card.*` id is ever found there, and the system tab bar has none.
 - extendedWaitUntil:
     visible:
-      id: "home-bookshelf"
+      id: "home-poster"
     timeout: 60000
-    optional: true
-# And then for it to GO, on a simulator. The shelf's shadows need comparison samplers, which the
-# iOS Simulator's Metal doesn't give Dawn, so its renderer is lost on the first frame, about a
-# minute after launch on a runner, and the app takes the shelf away: Home is then its rails, as
-# with the bookshelf switched off. Optional, for the day a simulator can draw it.
-- extendedWaitUntil:
-    notVisible:
-      id: "home-bookshelf"
-    timeout: 150000
-    optional: true
 # Settle before the shutter: mock covers resolve asynchronously, and a screenshot taken a beat too
 # early catches half a grid of placeholders.
 - waitForAnimationToEnd:
@@ -48,24 +36,10 @@ appId: com.porksphere.comical
       MS: '5000'
 - takeScreenshot: 01-browse
 
-# By position, for the reason above: the first card of the first Featured shelf, which is
-# Pepper&Carrot (`FEATURED_LEADS` in data/mock.ts). Where that is depends on whether the bookshelf
-# stands above it. The iPhone is the one the workflow picks, so the card is where it was.
-- runFlow:
-    when:
-      notVisible:
-        id: "home-bookshelf"
-    commands:
-      - tapOn:
-          point: "18%,30%"
-- runFlow:
-    when:
-      visible:
-        id: "home-bookshelf"
-    commands:
-      # Above the floating tab bar, which covers the card's foot.
-      - tapOn:
-          point: "18%,85%"
+# The poster opens on the series read last (lib-0 in data/mock.ts's history), whose first chapter
+# the fixtures hold whole, so the reader's page is the page its bar names.
+- tapOn:
+    id: "home-poster.details"
 - extendedWaitUntil:
     visible:
       id: "series.action.read"

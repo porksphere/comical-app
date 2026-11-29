@@ -1,4 +1,3 @@
-import { observable } from '@legendapp/state';
 import { use$, useSelector } from '@legendapp/state/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -9,82 +8,42 @@ import { useDataSource, useMockActive } from '@/data/source';
 import type { HistoryEntry, SeriesDetail } from '@/data/types';
 import { useVisibleByBridge } from '@/hooks/use-visible-by-bridge';
 import type { CoverForm, ReadingDirection } from '@/lib/book-cover';
-import { arrangeShelf, pickShelf } from '@/lib/bookshelf';
+import { arrangeHeroSeries, pickHeroSeries } from '@/lib/home-hero';
 import { persisted$ } from '@/lib/observable';
 import { PROFILING_ENABLED } from '@/lib/profiling';
 
-/** What Comical Home opens on: the shelf, or one of the two flat heroes on trial beside it — the
- *  front series' cover across the top of the page, or its cover whole over its own colours. */
-export type HomeHeroStyle = 'shelf' | 'splash' | 'poster';
-
 /** Persisted as an OBJECT, not a bare boolean — see lib/dev-profiler-flag for why a bare `false`
- *  breaks Legend State's persistence. */
-const bookshelf$ = persisted$<{ on: boolean; stats?: boolean; seriesSticker?: boolean; hero?: HomeHeroStyle }>('comical:homeBookshelf', {
-  on: true,
-});
+ *  breaks Legend State's persistence. The key is the one the bookshelf kept these under, so a
+ *  choice made then carries over. */
+const homeHero$ = persisted$<{ on: boolean; seriesSticker?: boolean }>('comical:homeBookshelf', { on: true });
 
-/** Whether Comical Home opens on the bookshelf (Settings → General; on unless turned off). A
- *  `use`-prefixed wrapper, never a bare `use$` at a call site — see `sidebar-bridges.tsx`. */
-export function useHomeBookshelf(): boolean {
-  return use$(bookshelf$.on) ?? true;
+/** Whether Comical Home opens on the poster of what you are reading (Settings → General; on unless
+ *  turned off). A `use`-prefixed wrapper, never a bare `use$` at a call site — see
+ *  `sidebar-bridges.tsx`. */
+export function useHomeHero(): boolean {
+  return use$(homeHero$.on) ?? true;
 }
 
-export function setHomeBookshelf(on: boolean): void {
-  bookshelf$.on.set(on);
+export function setHomeHero(on: boolean): void {
+  homeHero$.on.set(on);
 }
 
-// For the session, not persisted: a renderer that could not start once is not asked again until
-// the app is next opened, by which time it may be a build or a driver that can.
-const unavailable$ = observable(false);
-
-/** Whether the shelf says how its frames are going (Settings → Developer): a line over the stage,
- *  and one in the Diagnostics log for each time it has moved. Nothing else measures them on a
- *  device. Only in a build that has that screen: the choice is kept on the device, and a release
- *  installed over a PR build would show the line with no switch to turn it off. */
-export function useHomeBookshelfStats(): boolean {
-  return useSelector(() => PROFILING_ENABLED && (bookshelf$.stats.get() ?? false));
-}
-
-export const homeBookshelfStats = () => PROFILING_ENABLED && (bookshelf$.stats.peek() ?? false);
-
-export function setHomeBookshelfStats(on: boolean): void {
-  bookshelf$.stats.set(on);
-}
-
-/** A trial (Settings → Developer): the series page's Read as the shelf's sticker, hung on the
- *  cover. Only in a build that has that screen, as the stats are. */
+/** A trial (Settings → Developer): the series page's Read as a sticker hung on the cover. Only in
+ *  a build that has that screen: the choice is kept on the device, and a release installed over a
+ *  PR build would show it with no switch to turn it off. */
 export function useSeriesStickerRead(): boolean {
-  return useSelector(() => PROFILING_ENABLED && (bookshelf$.seriesSticker.get() ?? false));
+  return useSelector(() => PROFILING_ENABLED && (homeHero$.seriesSticker.get() ?? false));
 }
 
 export function setSeriesStickerRead(on: boolean): void {
-  bookshelf$.seriesSticker.set(on);
+  homeHero$.seriesSticker.set(on);
 }
 
-/** A trial (Settings → Developer): what Comical Home opens on in place of the shelf. Only in a
- *  build that has that screen, as the stats are. */
-export function useHomeHeroStyle(): HomeHeroStyle {
-  return useSelector(() => (PROFILING_ENABLED ? (bookshelf$.hero.get() ?? 'shelf') : 'shelf'));
-}
+/** As many series as the poster holds; the tabs hold the rest. Only those near the front are
+ *  drawn, so the number costs a cover's picture each and little else. */
+const HERO_SERIES = 30;
 
-export function setHomeHeroStyle(style: HomeHeroStyle): void {
-  bookshelf$.hero.set(style);
-}
-
-/** False once the shelf's renderer has failed to start on this device. */
-export function useHomeBookshelfAvailable(): boolean {
-  return !use$(unavailable$);
-}
-
-export function markHomeBookshelfUnavailable(): void {
-  unavailable$.set(true);
-}
-
-/** As many books as the shelf holds; the tabs hold the rest. Only those near the front are drawn,
- *  so the number costs a cover's picture each and little else. */
-const SHELF_BOOKS = 30;
-
-export type BookshelfEntry = {
+export type HomeHeroEntry = {
   /** `bridgeId:seriesId`. */
   key: string;
   bridgeId: string;
@@ -97,7 +56,7 @@ export type BookshelfEntry = {
   news?: SeriesActivity;
   /** New chapters not yet read, as the Activity tab counts them. */
   unread: number;
-  /** Chapters known, for a collected series: how thick its book is. */
+  /** Chapters known, for a collected series. */
   chapters: number | undefined;
   /** What the series says it is as an object, and how it reads: its card's own hints. */
   coverForm?: CoverForm;
@@ -105,20 +64,17 @@ export type BookshelfEntry = {
 };
 
 /**
- * The shelf's books: half what was read last (the History tab's rows) and half what has new
+ * The poster's series: half what was read last (the History tab's rows) and half what has new
  * chapters waiting (the Activity tab's unread rows), each making up the number where the other runs
- * short (`pickShelf`), stood with what matters most in the middle (`arrangeShelf`). The same
- * queries those tabs read, so the shelf cannot say something they don't.
+ * short (`pickHeroSeries`), stood with what matters most in the middle (`arrangeHeroSeries`). The
+ * same queries those tabs read, so the poster cannot say something they don't.
  *
  * A History row says what its series is as an object (`coverForm`), written with the read that
- * made it. Without that a CG set from a bridge of doujinshi stood on the shelf as a doujinshi: the
- * details that knew are not kept past the session. A row older than the hints, and an Activity
- * row, are asked of the library, then of the details where they have been read.
- *
- * `ranked` leaves them in order of how much each matters, the one read last first, for a hero that
- * opens on its first series and not on its middle one.
+ * made it. Without that a CG set from a bridge of doujinshi stood as a doujinshi: the details that
+ * knew are not kept past the session. A row older than the hints, and an Activity row, are asked
+ * of the library, then of the details where they have been read.
  */
-export function useBookshelfEntries(enabled: boolean, ranked = false): BookshelfEntry[] {
+export function useHomeHeroEntries(enabled: boolean): HomeHeroEntry[] {
   const ds = useDataSource();
   const mock = useMockActive();
   const { data: history } = useQuery({ ...historyQuery(ds, mock), enabled });
@@ -137,8 +93,7 @@ export function useBookshelfEntries(enabled: boolean, ranked = false): Bookshelf
     );
     const kept = new Map((collected ?? []).map((e) => [keyOf(e), e]));
     const shown = read.filter((h) => !h.hidden).map(keyOf);
-    const picked = pickShelf(shown, [...waiting.keys()], SHELF_BOOKS);
-    return (ranked ? picked : arrangeShelf(picked)).map((key) => {
+    return arrangeHeroSeries(pickHeroSeries(shown, [...waiting.keys()], HERO_SERIES)).map((key) => {
       const h = left.get(key);
       const g = waiting.get(key);
       const { bridgeId, seriesId, title, thumbnailUrl } = (h ?? g)!;
@@ -162,5 +117,5 @@ export function useBookshelfEntries(enabled: boolean, ranked = false): Bookshelf
         readingDirection: says?.readingDirection,
       };
     });
-  }, [read, news, collected, cache, mock, ranked]);
+  }, [read, news, collected, cache, mock]);
 }

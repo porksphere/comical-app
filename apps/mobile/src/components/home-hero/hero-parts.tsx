@@ -2,12 +2,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import type { ShelfOpening } from '@/components/home-bookshelf/opening';
+import type { HeroOpening } from './opening';
 import { AboutIcon, ChevronLeftIcon, ChevronRightIcon, ReadingIcon } from '@/components/icons/ui-icons';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, TopLevelGutter } from '@/constants/theme';
 import { useCenterInset, useSideInsets } from '@/hooks/use-content-width';
-import type { BookshelfEntry } from '@/hooks/use-home-bookshelf';
+import type { HomeHeroEntry } from '@/hooks/use-home-hero';
 import { usePointerFine } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { historyProgress } from '@/lib/history-sub';
@@ -16,7 +16,7 @@ import { useTitleFontFor } from '@/lib/title-font';
 
 import type { HeroPager } from './use-hero-pager';
 
-/** A hero's stage: as the shelf's, it runs edge to edge of the pane, under the safe area's sides and
+/** The poster's stage: it runs edge to edge of the pane, under the safe area's sides and
  *  the web's centring margins, while what is read on it stands in the feed's column. */
 export function useHeroStage(width: number): { width: number; lead: number; trail: number } {
   const sides = useSideInsets();
@@ -30,7 +30,7 @@ export function useHeroStage(width: number): { width: number; lead: number; trai
 
 const BUTTON = 48;
 
-type CaptionSize = 'splash' | 'poster' | 'wide';
+type CaptionSize = 'poster' | 'wide';
 
 /** A poster's words under its book, from the title's top to the button's foot: given, so the
  *  hero's height is known before any of it is laid out. */
@@ -51,8 +51,8 @@ export function HeroCaption({
   testID,
   style,
 }: {
-  entry: BookshelfEntry;
-  opening: ShelfOpening;
+  entry: HomeHeroEntry;
+  opening: HeroOpening;
   size: CaptionSize;
   /** As the finger comes down on either button: what warms its fetch and measures its zoom. */
   onPressIn: (what: 'read' | 'details') => void;
@@ -97,7 +97,7 @@ export function HeroCaption({
           accessibilityLabel={`${verb} ${entry.title}`}
           onPressIn={() => onPressIn('read')}
           onPress={onRead}
-          style={({ pressed }) => [styles.read, size === 'splash' && styles.grow, { backgroundColor: theme.text }, pressed && styles.pressed]}>
+          style={({ pressed }) => [styles.read, { backgroundColor: theme.text }, pressed && styles.pressed]}>
           <ReadingIcon color={theme.background} size={19} />
           <ThemedText style={[styles.readLabel, { color: theme.background }]}>{verb}</ThemedText>
         </Pressable>
@@ -115,28 +115,17 @@ export function HeroCaption({
   );
 }
 
-/** A hero's picture going into the page under it, in the page's own colour. A cover drawn sharp
- *  also comes out from under the bar that way (`under`, the bar's reach), for the bar's title and
- *  selectors to be read on; one out of focus is already even enough to read them on as it is. */
-export function HeroFades({ under = 0, foot }: { under?: number; foot: number }) {
+/** The poster's colours going into the page under them, in the page's own colour. Out of focus
+ *  they are even enough to read the bar's title and selectors on as they are. */
+export function HeroFades({ foot }: { foot: number }) {
   const { background } = useTheme();
   return (
-    <>
-      {under > 0 && (
-        <LinearGradient
-          pointerEvents="none"
-          style={[styles.fadeTop, { height: under + Spacing.five }]}
-          colors={[`${background}D9`, `${background}80`, `${background}00`]}
-          locations={[0, 0.55, 1]}
-        />
-      )}
-      <LinearGradient
-        pointerEvents="none"
-        style={[styles.fadeFoot, { height: foot }]}
-        colors={[`${background}00`, `${background}8C`, `${background}E6`, background]}
-        locations={[0, 0.4, 0.7, 1]}
-      />
-    </>
+    <LinearGradient
+      pointerEvents="none"
+      style={[styles.fadeFoot, { height: foot }]}
+      colors={[`${background}00`, `${background}8C`, `${background}E6`, background]}
+      locations={[0, 0.4, 0.7, 1]}
+    />
   );
 }
 
@@ -169,7 +158,6 @@ export function HeroArrows({ pager, count, lead, trail, testID }: { pager: HeroP
 export const heroInset = (stage: { lead: number; trail: number }) => ({ left: stage.lead + TopLevelGutter, right: stage.trail + TopLevelGutter });
 
 const TITLE = StyleSheet.create({
-  splash: { fontSize: 28, lineHeight: 34 },
   poster: { fontSize: 24, lineHeight: 30 },
   wide: { fontSize: 40, lineHeight: 48 },
 });
@@ -196,11 +184,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.two,
   },
-  grow: { flex: 1 },
   readLabel: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
   details: { width: BUTTON, height: BUTTON, borderRadius: BUTTON / 2, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.72 },
-  fadeTop: { position: 'absolute', left: 0, right: 0, top: 0 },
   fadeFoot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   arrow: {
     position: 'absolute',
