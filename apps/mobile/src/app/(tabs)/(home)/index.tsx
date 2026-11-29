@@ -9,13 +9,14 @@ import Animated, {
   interpolateColor,
   runOnJS,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomePoster, homePosterHeight } from '@/components/home-hero/home-poster';
-import { BarSurface } from '@/components/bar-surface';
+import { BarSurface, MATERIAL_BARS } from '@/components/bar-surface';
 import { BridgeThumb } from '@/components/bridge-thumb';
 import { GlassCapsule, SHELL_SEARCH_RESERVE } from '@/components/glass-surface';
 import { GridSkeleton } from '@/components/grid-skeleton';
@@ -687,13 +688,18 @@ export default function BrowseScreen() {
   // picture runs up under it and fades out behind the selectors. The bar takes its surface and its
   // rule back over the first of the scroll, as the picture leaves from under it, so nothing that
   // follows the picture is read through a bar.
+  const barSolid = useDerivedValue(
+    () => (heroUnderBar ? Math.min(1, Math.max(0, scrollY.value / BARE_BAR_SCROLL)) : 1),
+    [heroUnderBar],
+  );
+  // A Material bar (Android) has no rule, and fades its own fill by `barSolid` (`surface`).
   const barSurfaceStyle = useAnimatedStyle(() => {
-    const solid = heroUnderBar ? Math.min(1, Math.max(0, scrollY.value / BARE_BAR_SCROLL)) : 1;
+    const solid = barSolid.value;
     return {
-      backgroundColor: interpolateColor(solid, [0, 1], [`${theme.background}00`, theme.background]),
+      ...(MATERIAL_BARS ? null : { backgroundColor: interpolateColor(solid, [0, 1], [`${theme.background}00`, theme.background]) }),
       borderBottomColor: stickyPinned.value ? 'transparent' : interpolateColor(solid, [0, 1], [`${theme.barHairline}00`, theme.barHairline]),
     };
-  }, [heroUnderBar, theme.background, theme.barHairline]);
+  }, [theme.background, theme.barHairline]);
 
   const selectors = (
     <>
@@ -744,7 +750,10 @@ export default function BrowseScreen() {
     // scroll on every page so the bar read as part of the page while at rest, which made this the
     // one bar in the app whose divider came and went with nothing else to explain it. Beside the
     // desktop's sidebar it is bare throughout (`bare`), so it takes none of that.
-    <BarSurface bare={glass} style={[styles.topBar, { height: headerHeight }, headerStyle, glass ? null : barSurfaceStyle]}>
+    <BarSurface
+      bare={glass}
+      surface={barSolid}
+      style={[styles.topBar, { height: headerHeight }, headerStyle, glass ? null : barSurfaceStyle]}>
       {/* Inner row capped to the content width so the selectors line up with the
           grid below, while the bar background stays full-bleed. */}
       {/* Cap+centre only on web; native fills the width so the bar aligns with the full-width grid. */}

@@ -13,6 +13,8 @@ export type MaterialNavProps = {
   rail?: boolean;
   /** Before the tab is switched to, or pressed again while it is the one showing. */
   onPress: (name: string, focused: boolean) => void;
+  /** The rail's search, above its tabs (the bar has none: Browse's own bar holds it there). */
+  onSearch?: () => void;
 };
 
 /** Whether the tabs' navigation is Material's (material-nav.android): its bar, and its rail where

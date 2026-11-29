@@ -181,7 +181,12 @@ drag down from the top of a sheet's list takes the sheet with it.
   palette every other island has. `material-nav.android.tsx` is the view the shell puts where its
   own bar and rail were; it switches tabs through `useTabTrigger`, and the slide on scroll, the
   reselect scroll-to-top, the badges and the `tab.<name>` ids are the shell's as before.
-  `BottomTabInset` is the bar's 64dp. The icons are Material Symbols as path data
+  `BottomTabInset` is the bar's 64dp. The tabs are main's four, Browse, Library, Recent and
+  Settings (Recent holds History and New chapters, and carries the unread count). The rail's
+  header holds Search (`sidebar.search`), as the app's own icon rail leads with it; the bar has
+  none, since Browse's own bar holds the search there. From `SidebarBreakpoint` a window gets the
+  app's labelled sidebar, as on the web: its rows are the tabs' scopes, which Material's rail has
+  no place for (its expanded form is a later question). The icons are Material Symbols as path data
   (`icons/material-nav-icons.ts`), outlined and filled, since the module draws vectors and not
   the app's drawables. The module repeats `@expo/ui`'s Compose and Material 3 versions;
   `check:android-compose-deps` holds them equal in CI.
@@ -191,7 +196,9 @@ drag down from the top of a sheet's list takes the sheet with it.
   takes the container tone once content is under it: `content-scroll-view` has an Android half,
   a view around the screen's list (`ScreenScrollMarker`) that reports the list's crossings as its
   iOS half does, and each tab keeps its own `bar-scrolled` state. A heading pinned under a bar
-  takes the same tone. A pushed page's bar is Material's small top app bar: an arrow, the title
+  takes the same tone. Browse's bar is bare over a flat home hero at the top of the page (main's
+  rule for every platform); on Android `BarSurface` takes how bare it is as `surface` and fades its
+  Material fill by it, so the bar comes up into the right tone, never the page's. A pushed page's bar is Material's small top app bar: an arrow, the title
   at the start in title-large, 48dp buttons with ripples. The tabs' titles keep the title
   typeface. The bars keep their heights (60dp on a phone, where Material's is 64).
 - **Search.** `search-field` on Android is Material's search bar in shape and tone (a step above
@@ -213,6 +220,9 @@ drag down from the top of a sheet's list takes the sheet with it.
   list's anchor (`content-scroll-view`) now reports the finger itself, and the screen's
   `usePullToRefresh` takes it through `screen-pull`; the pull's arithmetic is unchanged
   (`use-touch-pull-to-refresh`).
+- **Recent's switch** (main's `recent-switch.tsx`) is already Material's primary tabs in shape; on
+  Android it takes their colours (the active label in the primary colour, the unread count as a
+  badge in the error colour) and a ripple.
 - **Back is an arrow.** `ChevronLeftIcon`, the back glyph of every bar the app draws, is
   Material's arrow on Android.
 

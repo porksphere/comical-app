@@ -1309,7 +1309,9 @@ already in force.
 - **A top bar is Material's, drawn in React Native** (`BarSurface`, `MATERIAL_BARS`): no rule, the
   page's surface over the top of the page and the container tone once content is under it. That
   comes from the list, through `ScreenScrollMarker` (the `content-scroll-view` module's Android
-  half), so a new screen's list goes through it on Android as it does on iOS.
+  half), so a new screen's list goes through it on Android as it does on iOS. A bar that gives its
+  surface up for a while (Browse's over a flat hero) hands `BarSurface` how much of it is left as
+  `surface`, rather than a background in `style`, which would paint over the Material tone.
 - **A bar control's short menu is Material's dropdown.** Give `OptionMenuButton` a `material`
   renderer, or hang a `MaterialOptionMenu` under `useMenuMount` (`selector.tsx`), beside the
   overlay menu web draws. A slot added to a Compose item after it has composed is never drawn:
