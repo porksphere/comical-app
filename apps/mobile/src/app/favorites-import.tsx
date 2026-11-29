@@ -39,7 +39,7 @@ import { PILL_HEIGHT, SelectLead, useDragSelect, useSelectMode } from '@/compone
 import { SelectPillBar } from '@/components/multi-select/select-pill-bar';
 import { useMultiSelect } from '@/components/multi-select/use-multi-select';
 import { ScreenScrollMarker } from '@/components/screen-scroll-marker';
-import { SettingsRow } from '@/components/settings/settings-row';
+import { settingsDivider, SettingsRow, useSettingsDividerColor } from '@/components/settings/settings-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { showToast } from '@/components/toast';
@@ -65,6 +65,7 @@ export default function FavoritesImportScreen() {
   const bridgeName = params.bridgeName ?? 'this bridge';
 
   const theme = useTheme();
+  const dividerColor = useSettingsDividerColor();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowSize();
@@ -223,7 +224,7 @@ export default function FavoritesImportScreen() {
           )}
         </Holdable>
         {index < rows.length - 1 && (
-          <View pointerEvents="none" style={[styles.divider, { backgroundColor: theme.hairline }]} />
+          <View pointerEvents="none" style={[settingsDivider.absolute, { backgroundColor: dividerColor }]} />
         )}
       </View>
     );

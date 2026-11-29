@@ -38,7 +38,7 @@ import { useOverlay } from '@/components/overlay/overlay';
 import { ScreenScrollMarker } from '@/components/screen-scroll-marker';
 import { RowIcon } from '@/components/settings/row-icon';
 import { SettingsToggleRow } from '@/components/settings/settings-fields';
-import { SettingsRow } from '@/components/settings/settings-row';
+import { settingsDivider, SettingsRow, useSettingsDividerColor } from '@/components/settings/settings-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { showToast } from '@/components/toast';
@@ -88,6 +88,7 @@ export default function TrackerImportScreen() {
   const trackerName = params.trackerName ?? 'this tracker';
 
   const theme = useTheme();
+  const dividerColor = useSettingsDividerColor();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowSize();
@@ -407,7 +408,7 @@ export default function TrackerImportScreen() {
                 : { onPress: openFindAllMenu })}
           />
         </View>
-        <View pointerEvents="none" style={[styles.divider, { backgroundColor: theme.hairline }]} />
+        <View pointerEvents="none" style={[settingsDivider.absolute, { backgroundColor: dividerColor }]} />
       </View>
     ) : null;
 
@@ -472,7 +473,7 @@ export default function TrackerImportScreen() {
             />
           )}
         </Holdable>
-        {index < rows.length - 1 && <View pointerEvents="none" style={[styles.divider, { backgroundColor: theme.hairline }]} />}
+        {index < rows.length - 1 && <View pointerEvents="none" style={[settingsDivider.absolute, { backgroundColor: dividerColor }]} />}
       </View>
     );
   };

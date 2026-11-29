@@ -21,7 +21,7 @@ import { GripIcon } from '@/components/icons/ui-icons';
 import { PullIndicator } from '@/components/pull-indicator';
 import { ScreenScrollMarker } from '@/components/screen-scroll-marker';
 import { HoverRailContext } from '@/components/settings/hover-rail';
-import { SettingsCard } from '@/components/settings/settings-row';
+import { SettingsCard, settingsDivider, useSettingsDividerColor } from '@/components/settings/settings-row';
 import { CAN_HOVER, WEB_LANE } from '@/components/settings/swipeable-row';
 import { SettingsCardInset, SettingsRowHeight } from '@/constants/theme';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
@@ -217,6 +217,7 @@ function DragRow({
   children: React.ReactNode;
 }) {
   const theme = useTheme();
+  const dividerColor = useSettingsDividerColor();
   const pan = Gesture.Pan()
     // Off while another mode (multi-select) owns row interaction — its own long-presses (range fill)
     // must not lift rows. A fresh recognizer is built every render, so the flag re-applies cleanly.
@@ -277,8 +278,8 @@ function DragRow({
     return (
       <Animated.View style={[styles.rowAbs, style]}>
         <GestureDetector gesture={pan}>{children}</GestureDetector>
-        {/* The same hairline SettingsSection draws between rows (left at the gutter, off the right). */}
-        {divider && <View style={[styles.divider, { backgroundColor: theme.hairline }]} pointerEvents="none" />}
+        {/* The divider SettingsSection draws between rows. */}
+        {divider && <View style={[settingsDivider.absolute, { backgroundColor: dividerColor }]} pointerEvents="none" />}
       </Animated.View>
     );
   }
@@ -301,7 +302,7 @@ function DragRow({
           </Animated.View>
         </GestureDetector>
       )}
-      {divider && <View style={[styles.divider, { backgroundColor: theme.hairline }]} pointerEvents="none" />}
+      {divider && <View style={[settingsDivider.absolute, { backgroundColor: dividerColor }]} pointerEvents="none" />}
     </Animated.View>
   );
 }
@@ -318,13 +319,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: ROW,
-  },
-  divider: {
-    position: 'absolute',
-    bottom: 0,
-    left: SettingsCardInset,
-    right: 0,
-    height: StyleSheet.hairlineWidth,
   },
   // The edge lane of the row's rail, over its trailing end: the grip sits inset from the card's
   // edge exactly where the row's chevron does.

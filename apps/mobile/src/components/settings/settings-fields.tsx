@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'rea
 
 import { EyeIcon, EyeOffIcon } from '@/components/icons/ui-icons';
 import { singleLineInput } from '@/components/input-style';
-import { settingsRowFrame, SettingsRow } from '@/components/settings/settings-row';
+import { settingsRowFrame, SettingsRow, settingsText } from '@/components/settings/settings-row';
 import { ThemedSwitch } from '@/components/themed-switch';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -73,11 +73,11 @@ export function SettingsTextRow({
   return (
     <View style={settingsRowFrame.row}>
       <View style={styles.textRowLabel}>
-        <ThemedText type="small" numberOfLines={1}>
+        <ThemedText type="small" numberOfLines={1} style={settingsText.label}>
           {label}
         </ThemedText>
         {description && (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={settingsText.description}>
             {description}
           </ThemedText>
         )}

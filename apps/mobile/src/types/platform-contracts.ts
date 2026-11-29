@@ -19,6 +19,8 @@ import type * as MaterialToastAndroid from '@/components/material-toast.android'
 import type * as MaterialContextMenuAndroid from '@/components/material-context-menu.android';
 import type * as OverflowMenu from '@/components/overflow-menu';
 import type * as OverflowMenuAndroid from '@/components/overflow-menu.android';
+import type * as MaterialChoiceDialog from '@/components/settings/material-choice-dialog';
+import type * as MaterialChoiceDialogAndroid from '@/components/settings/material-choice-dialog.android';
 import type * as MaterialOptionMenu from '@/components/overlay/material-option-menu';
 import type * as MaterialOptionMenuAndroid from '@/components/overlay/material-option-menu.android';
 import type * as PullSpinner from '@/components/pull-spinner';
@@ -150,6 +152,7 @@ export type PlatformContracts = [
   Conforms<Drift<typeof MaterialConfirm, typeof MaterialConfirmAndroid>>,
   Conforms<Drift<typeof MaterialToast, typeof MaterialToastAndroid>>,
   Conforms<Drift<typeof MaterialOptionMenu, typeof MaterialOptionMenuAndroid>>,
+  Conforms<Drift<typeof MaterialChoiceDialog, typeof MaterialChoiceDialogAndroid>>,
   Conforms<Drift<typeof PullSpinner, typeof PullSpinnerAndroid>>,
   Conforms<Drift<typeof MaterialNav, typeof MaterialNavAndroid>>,
   Conforms<Drift<typeof MaterialOverlaySheet, typeof MaterialOverlaySheetAndroid>>,
