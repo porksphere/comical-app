@@ -51,7 +51,7 @@ import { useHovered } from '@/hooks/use-hovered';
 import { useSeriesSave } from '@/hooks/use-series-save';
 import { useResolvedAsset } from '@/hooks/use-resolved-asset';
 import { useStartReading } from '@/hooks/use-start-reading';
-import { useSeriesStickerRead } from '@/hooks/use-home-bookshelf';
+import { useSeriesStickerRead } from '@/hooks/use-home-hero';
 import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
 import { leadingChapterNumber } from '@/lib/chapter-label';
 import { historySub } from '@/lib/history-sub';

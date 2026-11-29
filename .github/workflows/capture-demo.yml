@@ -194,14 +194,6 @@ jobs:
           python3 scripts/shape-screenshots.py "${{ inputs.width || '440' }}" "$RUNNER_TEMP/screens"/*.png
           du -h "$RUNNER_TEMP/screens"/*.png
 
-      # What the app said about its renderer, for a shot whose shelf stands empty.
-      - name: App log (bookshelf renderer)
-        if: always()
-        run: |
-          xcrun simctl spawn "$UDID" log show --last 12m --style compact \
-            --predicate 'process == "Comical" AND (eventMessage CONTAINS[c] "webgpu" OR eventMessage CONTAINS[c] "THREE." OR eventMessage CONTAINS[c] "bookshelf" OR eventMessage CONTAINS[c] "dawn")' \
-            | tail -80 || true
-
       - uses: actions/upload-artifact@v4
         with:
           name: demo-screens
@@ -297,10 +289,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/screens"
           hinge open
           xcrun simctl launch "$UDID" com.porksphere.comical
-          # A first launch on a CI simulator and the catalog's covers, and then the bookshelf going:
-          # its renderer is lost on a simulator about a minute in (see e2e/demo/screens.yaml), and
-          # until the app has taken the shelf away its stage stands empty.
-          sleep 120
+          # A first launch on a CI simulator, and the catalog's covers.
+          sleep 90
           hinge posture --json || true
           hinge screenshot "$RUNNER_TEMP/screens/06-duo-open.png"
 
@@ -314,14 +304,6 @@ jobs:
           # The radii are by eye: neither panel's is published the way an iPhone's is.
           python3 scripts/shape-screenshots.py --radius 0.09 440 "$RUNNER_TEMP/screens/05-duo-folded.png"
           python3 scripts/shape-screenshots.py --radius 0.045 880 "$RUNNER_TEMP/screens/06-duo-open.png"
-
-      # What the app said about its renderer, for a shot whose shelf stands empty.
-      - name: App log (bookshelf renderer)
-        if: always()
-        run: |
-          xcrun simctl spawn "$UDID" log show --last 12m --style compact \
-            --predicate 'process == "Comical" AND (eventMessage CONTAINS[c] "webgpu" OR eventMessage CONTAINS[c] "THREE." OR eventMessage CONTAINS[c] "bookshelf" OR eventMessage CONTAINS[c] "dawn")' \
-            | tail -80 || true
 
       - uses: actions/upload-artifact@v4
         with:
