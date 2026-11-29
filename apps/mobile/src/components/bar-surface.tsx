@@ -1,7 +1,14 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, type ViewProps } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useDerivedValue, withTiming, type AnimatedProps } from 'react-native-reanimated';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useDerivedValue,
+  withTiming,
+  type AnimatedProps,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBarScrolled, useManagesBar } from '@/components/bar-scrolled';
@@ -50,6 +57,7 @@ export function BarSurface({
   style,
   safeAreaTop = true,
   bare = false,
+  surface,
 }: {
   children?: ReactNode;
   /** Positioning + any animated transform/border for this particular bar. Accepts Reanimated styles
@@ -60,6 +68,9 @@ export function BarSurface({
    *  add the inset a second time and sit too tall. */
   safeAreaTop?: boolean;
   bare?: boolean;
+  /** How much of its surface a Material bar has, 0 to 1: Browse's, bare over a flat hero at the
+   *  top of the page. Elsewhere the caller's `style` takes the fill away. */
+  surface?: SharedValue<number>;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -68,10 +79,12 @@ export function BarSurface({
   // A bar stacked under another follows the one above; only that one asks the list to report.
   useManagesBar(MATERIAL_BARS && safeAreaTop);
   const raise = useDerivedValue(() => withTiming(scrolled ? 1 : 0, { duration: BAR_FILL_MS }), [scrolled]);
-  const materialFill = useAnimatedStyle(
-    () => ({ backgroundColor: interpolateColor(raise.value, [0, 1], [theme.background, raisedFill]) }),
-    [theme.background, raisedFill],
-  );
+  const materialFill = useAnimatedStyle(() => {
+    const fill = interpolateColor(raise.value, [0, 1], [theme.background, raisedFill]);
+    return {
+      backgroundColor: surface ? interpolateColor(surface.value, [0, 1], [`${theme.background}00`, fill]) : fill,
+    };
+  }, [theme.background, raisedFill, surface]);
   return (
     <Animated.View
       {...chromeMark}

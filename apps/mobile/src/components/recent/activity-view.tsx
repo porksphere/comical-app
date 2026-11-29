@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Platform, type ViewInstance } from 'react-native';
 
+import type { MenuRowSpec } from '@/components/context-menu-material';
 import { EmptyMessage } from '@/components/empty-message';
 import { HistoryRow } from '@/components/history-row';
 import { CheckIcon, TrashIcon } from '@/components/icons/ui-icons';
@@ -312,7 +313,7 @@ function ActivityItem({
                       loading: false,
                       testID: 'activity-row.menu.mark-read',
                       onPress: onMarkRead,
-                    },
+                    } satisfies MenuRowSpec,
                   ]
                 : []),
               {

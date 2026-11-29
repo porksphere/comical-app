@@ -564,7 +564,7 @@ export default function AppTabs() {
                 // The rail's own surface carried up under the status bar, which the rail stands below.
                 <View style={[styles.materialRail, { paddingTop: insets.top, backgroundColor: theme.background }]}>
                   <View style={styles.materialRail}>
-                    <MaterialNav rail tabs={TABS} onPress={pressMaterialTab} />
+                    <MaterialNav rail tabs={TABS} onPress={pressMaterialTab} onSearch={openSearch} />
                   </View>
                 </View>
               ) : (
