@@ -227,7 +227,10 @@ export function SettingsRow({
   const rowTestID = testID ?? testId('settings.row', label);
   // On a pressable row the id lives on the Pressable; on a static row it lives on the root View — never
   // both, so a locator resolves to exactly one node.
-  const arrow = (chevron ?? (!!onPress && right === undefined)) && <ChevronRightIcon color={theme.textSecondary} size={18} />;
+  // Android's lists draw no chevron on a row that opens a page.
+  const arrow = !MATERIAL_LIST && (chevron ?? (!!onPress && right === undefined)) && (
+    <ChevronRightIcon color={theme.textSecondary} size={18} />
+  );
   const trailing =
     right !== undefined && arrow ? (
       <View style={styles.trailingPair}>

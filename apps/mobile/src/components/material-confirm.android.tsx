@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { closeConfirm, useConfirmRun, type ConfirmRequest } from '@/components/confirm-popup';
+import { DialogTitle } from '@/components/material-dialog-title';
 import { MaterialHost } from '@/components/material-host';
 import { useTheme } from '@/hooks/use-theme';
 import { hapticImpactLight } from '@/lib/haptics';
@@ -22,7 +23,7 @@ export function MaterialConfirm({ req }: { req: ConfirmRequest }) {
       <AlertDialog onDismissRequest={close}>
         {req.title && (
           <AlertDialog.Title>
-            <Text>{req.title}</Text>
+            <DialogTitle>{req.title}</DialogTitle>
           </AlertDialog.Title>
         )}
         <AlertDialog.Text>
