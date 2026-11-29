@@ -6,6 +6,7 @@ import type { LegacyPanGesture as PanGesture } from 'react-native-gesture-handle
 import { ChipRow } from '@/components/chip';
 import { Holdable } from '@/components/context-menu';
 import { CumulativeDownloadRadial } from '@/components/downloads/cumulative-radial';
+import { CheckIcon, ExcludedIcon } from '@/components/icons/ui-icons';
 import { SelectLead, SelectLeadGap, useDragSelect } from '@/components/multi-select/select-mode';
 import { IntStepper } from '@/components/reader/int-stepper';
 import { ScreenScrollMarker, ScreenScrollView } from '@/components/screen-scroll-marker';
@@ -323,6 +324,19 @@ function Field({ field, section, sweep }: { field: SettingsField; section: Setti
           <IntStepper value={field.value} min={field.min} max={field.max} onChange={field.onChange} testIdPrefix={id} />
         </View>
       );
+    case 'check': {
+      const right =
+        field.mark === 'checked' ? (
+          <CheckIcon color={theme.accent} size={20} />
+        ) : field.mark === 'excluded' ? (
+          <ExcludedIcon color={theme.danger} size={20} />
+        ) : undefined;
+      const onPress = () => {
+        hapticSelection();
+        field.onPress();
+      };
+      return <SettingsRow testID={id} label={field.label} description={field.description} right={right} onPress={onPress} chevron={false} />;
+    }
     case 'link':
       return <LinkRow field={field} section={section} id={id} sweep={sweep} />;
     case 'action': {

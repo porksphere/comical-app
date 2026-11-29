@@ -56,20 +56,15 @@ function ShrinkToFitLabel({ children, color }: { children: string; color?: strin
  * fresh closure per filter) so `React.memo` below actually holds: with a stable
  * `onChange` reference from the caller, only the one row whose own `value`
  * changed re-renders, not every filter in the bar.
- *
- * `onOpenEditor` takes the editor out of the overlay: a host that cannot show one (the system
- * filters sheet on iOS, which sits above the app-root overlays) presents the editor itself.
  */
 export const FilterButton = memo(function FilterButton({
   def,
   value,
   onChange,
-  onOpenEditor,
 }: {
   def: FilterDef;
   value: FilterValue;
   onChange: (id: string, v: FilterValue) => void;
-  onOpenEditor?: (def: FilterDef) => void;
 }) {
   switch (def.type) {
     case 'toggle':
@@ -79,11 +74,7 @@ export const FilterButton = memo(function FilterButton({
     case 'number':
       return <NumberFilterRow def={def} value={value as number} onChange={onChange} />;
     default:
-      return onOpenEditor ? (
-        <SummaryFilterRow def={def} value={value} onPress={() => onOpenEditor(def)} />
-      ) : (
-        <OverlayFilterRow def={def} value={value} onChange={onChange} />
-      );
+      return <OverlayFilterRow def={def} value={value} onChange={onChange} />;
   }
 });
 

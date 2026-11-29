@@ -2,7 +2,7 @@ import { AlphaType, ColorType, Skia } from '@shopify/react-native-skia';
 import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
-import { type CoverGlow, glowFromTones, oneOfAFew, tonesFromPixels } from '@/lib/cover-glow';
+import { accentFromPixels, type CoverGlow, glowFromTones, oneOfAFew, tonesFromPixels } from '@/lib/cover-glow';
 
 /** The width the cover is shrunk to before its bands are averaged. */
 const SAMPLE_WIDTH = 12;
@@ -34,7 +34,7 @@ async function read(uri: string): Promise<CoverGlow | null> {
     const h = image.height();
     const px = image.readPixels(0, 0, { width: w, height: h, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Unpremul });
     const tones = px ? tonesFromPixels(px, w, h) : null;
-    return tones && glowFromTones(tones.top, tones.bottom);
+    return tones && px ? glowFromTones(tones.top, tones.bottom, accentFromPixels(px, w, h)) : null;
   } finally {
     image.dispose();
   }

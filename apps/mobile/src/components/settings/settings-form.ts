@@ -110,6 +110,16 @@ export type SettingsField =
       testID?: string;
     }
   | {
+      /** One option of a checklist pushed from a row: a checkmark trailing while it is chosen, and
+       *  a struck-out mark while it is chosen AGAINST (an excluded genre). */
+      kind: 'check';
+      label: string;
+      description?: string;
+      mark?: 'checked' | 'excluded';
+      onPress: () => void;
+      testID?: string;
+    }
+  | {
       /** A row that does something here: export, clear, check. No chevron; the verb is tinted. */
       kind: 'action';
       label: string;
@@ -262,6 +272,8 @@ export function fieldTestID(field: SettingsField): string {
       return field.testID ?? testId('settings.text', field.label);
     case 'stepper':
       return field.testID ?? testId('settings.stepper', field.label);
+    case 'check':
+      return field.testID ?? testId('settings.check', field.label);
     case 'link':
     case 'action':
     case 'value':

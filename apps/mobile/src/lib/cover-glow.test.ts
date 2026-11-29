@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { glowFromTones, liftGlow, oneOfAFew, tonesFromPixels } from './cover-glow';
+import { accentFromPixels, glowFromTones, liftGlow, oneOfAFew, tonesFromPixels } from './cover-glow';
 
 /** A `width` x `height` RGBA picture, each row coloured by `rowColour`. */
 const picture = (width: number, height: number, rowColour: (y: number) => [number, number, number]) => {
@@ -77,5 +77,33 @@ describe('oneOfAFew', () => {
   test('a failing task frees its place', async () => {
     await expect(oneOfAFew(async () => Promise.reject(new Error('decode failed')))).rejects.toThrow('decode failed');
     expect(await oneOfAFew(async () => 'next')).toBe('next');
+  });
+});
+
+describe('accentFromPixels', () => {
+  const picture = (pixels: [number, number, number][]) => {
+    const px: number[] = [];
+    for (const [r, g, b] of pixels) px.push(r, g, b, 255);
+    return px;
+  };
+
+  test("a coloured mark on a dark ground is the mark's colour, where the bands would average it away", () => {
+    // 36 pixels: 28 of near-black ground, 8 of orange.
+    const px = picture([...Array(28).fill([20, 20, 22]), ...Array(8).fill([240, 110, 60])]);
+    expect(accentFromPixels(px, 6, 6)).toEqual([240, 110, 60]);
+  });
+
+  test('the commonest colour wins over a brighter fleck', () => {
+    const px = picture([...Array(20).fill([250, 250, 250]), ...Array(12).fill([90, 60, 200]), ...Array(4).fill([255, 0, 0])]);
+    expect(accentFromPixels(px, 6, 6)).toEqual([90, 60, 200]);
+  });
+
+  test('greys, white and a lone fleck of colour have none', () => {
+    expect(accentFromPixels(picture(Array(36).fill([128, 128, 130])), 6, 6)).toBeNull();
+    expect(accentFromPixels(picture([...Array(35).fill([255, 255, 255]), [0, 120, 255]]), 6, 6)).toBeNull();
+  });
+
+  test('a copy too short for its size is no answer', () => {
+    expect(accentFromPixels([0, 0, 0, 255], 6, 6)).toBeNull();
   });
 });

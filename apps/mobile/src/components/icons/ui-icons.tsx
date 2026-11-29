@@ -13,7 +13,9 @@ import {
   CheckCheck,
   CircleArrowDown,
   CircleCheck,
+  CircleMinus,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ChevronUp,
   ChevronsUpDown,
@@ -42,8 +44,6 @@ import {
   Minus,
   MonitorSmartphone,
   MoreVertical,
-  PanelLeftClose,
-  PanelLeftOpen,
   Pencil,
   Play,
   Plus,
@@ -70,8 +70,6 @@ export type IconProps = {
   strokeWidth?: number;
 };
 
-export const PanelCollapseIcon = ({ color, size = 16 }: IconProps) => <PanelLeftClose color={color} size={size} />;
-export const PanelExpandIcon = ({ color, size = 16 }: IconProps) => <PanelLeftOpen color={color} size={size} />;
 export const SearchIcon = ({ color, size = 16 }: IconProps) => <Search color={color} size={size} />;
 export const AsteriskIcon = ({ color, size = 16, strokeWidth }: IconProps) => (
   <Asterisk color={color} size={size} strokeWidth={strokeWidth} />
@@ -95,6 +93,8 @@ export const LogInIcon = ({ color, size = 16 }: IconProps) => <LogIn color={colo
 export const SavedIcon = ({ color, size = 16 }: IconProps) => <Bookmark color={color} size={size} fill={color} />;
 export const CheckIcon = ({ color, size = 16 }: IconProps) => <Check color={color} size={size} />;
 /** A double check — "everything up to here", as distinct from `CheckIcon`'s single item. */
+/** An option chosen against: an excluded genre. */
+export const ExcludedIcon = ({ color, size = 16 }: IconProps) => <CircleMinus color={color} size={size} />;
 export const CheckAllIcon = ({ color, size = 16 }: IconProps) => <CheckCheck color={color} size={size} />;
 export const ListPlusIcon = ({ color, size = 16 }: IconProps) => <ListPlus color={color} size={size} />;
 /** "Currently reading" — the tracker import's reading-only filter. */
@@ -104,6 +104,9 @@ export const MoreVerticalIcon = ({ color, size = 16 }: IconProps) => <MoreVertic
 export const ChevronDownIcon = ({ color, size = 16 }: IconProps) => <ChevronDown color={color} size={size} />;
 /** A site's anti-bot check — the verification prompt. */
 export const ShieldCheckIcon = ({ color, size = 16 }: IconProps) => <ShieldCheck color={color} size={size} />;
+export const ChevronLeftIcon = ({ color, size = 16, strokeWidth }: IconProps) => (
+  <ChevronLeft color={color} size={size} strokeWidth={strokeWidth} />
+);
 export const ChevronRightIcon = ({ color, size = 16, strokeWidth }: IconProps) => (
   <ChevronRight color={color} size={size} strokeWidth={strokeWidth} />
 );
