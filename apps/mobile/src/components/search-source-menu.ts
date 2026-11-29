@@ -26,8 +26,8 @@ export function useSearchSourceMenu({
   onSelect: (id: string) => void;
 }): LeadingMenuProps {
   const pictures = enabled ? thumbnails : undefined;
-  const circles = useMenuThumbFiles(pictures, undefined, BAR_THUMB_RADIUS, BAR_THUMB_PX);
-  const tiles = useMenuThumbFiles(pictures, undefined, MENU_THUMB_RADIUS);
+  const circles = useMenuThumbFiles(pictures, BAR_THUMB_RADIUS, BAR_THUMB_PX);
+  const tiles = useMenuThumbFiles(pictures, MENU_THUMB_RADIUS);
   const current = sources.find((b) => b.id === bridgeId);
   return {
     image: current ? circles[current.id] : undefined,

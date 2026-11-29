@@ -7,9 +7,8 @@ import shapedImage from '../../modules/shaped-image';
 
 /**
  * A menu row's picture as a FILE: a system menu (the navigation bar's `Stack.Toolbar` menus)
- * takes a row's image only as a local file, so a bridge's
- * thumbnail — a URL, or the bundled Comical asset — is rendered down to one once and kept for
- * the session. The file is the size the row shows it at — `MENU_THUMB_PX` points, rendered at
+ * takes a row's image only as a local file, so a bridge's thumbnail is rendered down to one once
+ * and kept for the session. The file is the size the row shows it at — `MENU_THUMB_PX` points, rendered at
  * the screen's scale — and the SHAPE is in the file too: a UIMenu draws the bitmap it is handed,
  * past any modifier, so a tile is clipped by the `shaped-image` module (`radius`: the row's
  * corner, or `BAR_THUMB_RADIUS` for the circle a bar button shows). The bar reads the file
@@ -30,8 +29,8 @@ const files = new Map<string, Promise<string | null>>();
 /** Resolves to the `file://` URI of `source`'s tile, `size` points a side (a menu tile's by
  *  default), clipped to `radius` points where the shaping module is linked (the square tile
  *  elsewhere), or null when it can't be loaded. */
-export function menuThumbFile(source: string | number, radius?: number, size = MENU_THUMB_PX): Promise<string | null> {
-  const key = `${typeof source === 'number' ? `asset:${source}` : source}#${radius ?? ''}#${size}`;
+export function menuThumbFile(source: string, radius?: number, size = MENU_THUMB_PX): Promise<string | null> {
+  const key = `${source}#${radius ?? ''}#${size}`;
   let file = files.get(key);
   if (!file) {
     file = renderTile(source, size)
@@ -44,7 +43,7 @@ export function menuThumbFile(source: string | number, radius?: number, size = M
   return file;
 }
 
-async function renderTile(source: string | number, size: number): Promise<string> {
+async function renderTile(source: string, size: number): Promise<string> {
   const px = Math.round(size * PixelRatio.get());
   // Whole, never with a max size: SDWebImage left a copy decoded that small in its memory cache under
   // the picture's own key, and every view of that picture drew it (cover-glow-reader has the story).
@@ -75,11 +74,10 @@ async function renderTile(source: string | number, size: number): Promise<string
 /** The tiles for a selector's options, keyed by option, filling in as each renders. */
 export function useMenuThumbFiles(
   thumbnails?: Record<string, string>,
-  sources?: Record<string, number>,
   radius?: number,
   size?: number,
 ): Record<string, string> {
-  const wanted = useMemo(() => ({ ...thumbnails, ...sources }), [thumbnails, sources]);
+  const wanted = useMemo(() => ({ ...thumbnails }), [thumbnails]);
   const [ready, setReady] = useState<Record<string, string>>({});
   useEffect(() => {
     let live = true;
