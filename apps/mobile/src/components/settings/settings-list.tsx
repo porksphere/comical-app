@@ -23,7 +23,7 @@ import {
   type SettingsListProps,
   type SettingsTone,
 } from '@/components/settings/settings-form';
-import { settingsRowFrame, SettingsRow, SettingsSection } from '@/components/settings/settings-row';
+import { settingsDivider, settingsRowFrame, SettingsRow, SettingsSection, settingsText, useSettingsDividerColor } from '@/components/settings/settings-row';
 import { SwipeableSettingsRow, swipeActionsOf } from '@/components/settings/swipeable-row';
 import { FOCUS_WASH, FocusRowContext, useFocusRow } from '@/components/settings/use-focus-row';
 import { UpdateDot, UpdatePip } from '@/components/tab-badge';
@@ -149,7 +149,7 @@ const NO_KEYS: ReadonlySet<string> = new Set();
  * selection can be replaced wholesale (`selectSet`). No pull to refresh here.
  */
 function RecycledSections({ sections, at, focus }: SettingsListProps & { at: number }) {
-  const theme = useTheme();
+  const dividerColor = useSettingsDividerColor();
   const section = sections[at];
   const width = useContentWidth();
   const { paddingTop, paddingBottom } = useSettingsScrollPadding();
@@ -220,7 +220,7 @@ function RecycledSections({ sections, at, focus }: SettingsListProps & { at: num
           renderItem={({ item, index }) => (
             <View>
               <Field field={item} section={section} sweep={sweep.gestureFor(index)} />
-              {index < keys.length - 1 && <View pointerEvents="none" style={[styles.recycledDivider, { backgroundColor: theme.hairline }]} />}
+              {index < keys.length - 1 && <View pointerEvents="none" style={[settingsDivider.absolute, { backgroundColor: dividerColor }]} />}
             </View>
           )}
           ListHeaderComponent={
@@ -312,11 +312,11 @@ function Field({ field, section, sweep }: { field: SettingsField; section: Setti
       return (
         <View testID={id} style={settingsRowFrame.row}>
           <View style={settingsRowFrame.text}>
-            <ThemedText type="small" numberOfLines={1}>
+            <ThemedText type="small" numberOfLines={1} style={settingsText.label}>
               {field.label}
             </ThemedText>
             {field.description && (
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={settingsText.description}>
                 {field.description}
               </ThemedText>
             )}
@@ -554,14 +554,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SettingsCardInset,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.five,
-  },
-  // The cards' inset divider, absolute so a row stays exactly one settings row tall.
-  recycledDivider: {
-    position: 'absolute',
-    bottom: 0,
-    left: SettingsCardInset,
-    right: 0,
-    height: StyleSheet.hairlineWidth,
   },
   content: {
     // Spacing BETWEEN sections (SettingsSection carries no top margin — see settings-row).

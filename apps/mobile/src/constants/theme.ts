@@ -396,8 +396,11 @@ export const SettingsCardRadius = 20;
  * Deliberately roomier than the two lines of text strictly need: at a snug 52 the list read as
  * cramped, and a label-over-description row wants air around it. This is the one number to turn to
  * retune the density of every settings screen at once.
+ *
+ * Android's is taller: its rows set Material's 16 and 14sp type (`settingsText`), which two lines of
+ * fill a 56dp row edge to edge.
  */
-export const SettingsRowHeight = 56;
+export const SettingsRowHeight = Platform.OS === 'android' ? 64 : 56;
 
 /**
  * Gap between a settings screen's top bar and its first card. A card flush under the bar reads as
