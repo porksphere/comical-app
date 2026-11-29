@@ -216,22 +216,20 @@ function Field({ field, section }: { field: SettingsField; section: SettingsForm
       );
     case 'check':
       return (
-        <Swiped actions={field.actions}>
-          <Button onPress={field.onPress} modifiers={[accessibilityIdentifier(id)]}>
-            <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
-              <Labelled label={field.label} description={field.description} color={theme.text} />
-              <Spacer />
-              {field.mark ? (
-                <Image
-                  systemName={field.mark === 'checked' ? 'checkmark' : 'minus.circle.fill'}
-                  size={field.mark === 'checked' ? 15 : 18}
-                  color={field.mark === 'checked' ? theme.accent : theme.danger}
-                  modifiers={field.mark === 'checked' ? [CHEVRON] : undefined}
-                />
-              ) : null}
-            </HStack>
-          </Button>
-        </Swiped>
+        <Button onPress={field.onPress} modifiers={[accessibilityIdentifier(id)]}>
+          <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
+            <Labelled label={field.label} description={field.description} color={theme.text} />
+            <Spacer />
+            {field.mark ? (
+              <Image
+                systemName={field.mark === 'checked' ? 'checkmark' : 'minus.circle.fill'}
+                size={field.mark === 'checked' ? 15 : 18}
+                color={field.mark === 'checked' ? theme.accent : theme.danger}
+                modifiers={field.mark === 'checked' ? [CHEVRON] : undefined}
+              />
+            ) : null}
+          </HStack>
+        </Button>
       );
     case 'link':
       return <LinkRow field={field} section={section} id={id} />;

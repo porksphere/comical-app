@@ -5,8 +5,7 @@ import type { SettingsField } from '@/components/settings/settings-form';
 import type { FilterOptions } from './filter-form';
 import type { FilterDef, FilterValue } from './filter-types';
 
-// Both pull in React Native, which no test here can load for real.
-mock.module('@/components/icons/ui-icons', () => ({ CheckIcon: () => null, ExcludedIcon: () => null }));
+// It pulls in React Native, which no test here can load for real.
 mock.module('@/constants/theme', () => ({ RowHeight: 44, Spacing: { three: 16 } }));
 
 const { filterFields, filterOptionSections, filterSearchable, filterSummary } = await import('./filter-form');
@@ -89,24 +88,29 @@ describe('filterOptionSections', () => {
   const checks = (sections: ReturnType<typeof filterOptionSections>) =>
     sections.flatMap((s) => s.fields) as Extract<SettingsField, { kind: 'check' }>[];
 
-  test('an excludable option: tap includes and clears, swipe excludes', () => {
+  test('an excludable option: each tap cycles include, exclude, neither', () => {
     const changes: FilterValue[] = [];
-    const [action, horror] = checks(filterOptionSections(genres, { horror: 'exclude' }, (v) => changes.push(v), staticOptions(genres)));
-    expect(action!.mark).toBeUndefined();
+    const [action, horror] = checks(filterOptionSections(genres, { action: 'include', horror: 'exclude' }, (v) => changes.push(v), staticOptions(genres)));
+    expect(action!.mark).toBe('checked');
     expect(horror!.mark).toBe('excluded');
     action!.onPress();
-    action!.actions![0]!.onPress();
     horror!.onPress();
-    expect(changes).toEqual([{ horror: 'exclude', action: 'include' }, { horror: 'exclude', action: 'exclude' }, {}]);
-    expect(horror!.actions![0]!.label).toBe('Include');
+    expect(changes).toEqual([{ action: 'exclude', horror: 'exclude' }, { action: 'include' }]);
   });
 
-  test('a plain list toggles checks and has no swipe', () => {
+  test('an option nothing has chosen is included by a tap', () => {
+    const changes: FilterValue[] = [];
+    const [action] = checks(filterOptionSections(genres, {}, (v) => changes.push(v), staticOptions(genres)));
+    expect(action!.mark).toBeUndefined();
+    action!.onPress();
+    expect(changes).toEqual([{ action: 'include' }]);
+  });
+
+  test('a plain list toggles checks', () => {
     const def: FilterDef = { ...status, single: false };
     const changes: FilterValue[] = [];
     const [ongoing] = checks(filterOptionSections(def, ['ongoing'], (v) => changes.push(v), staticOptions(def)));
     expect(ongoing!.mark).toBe('checked');
-    expect(ongoing!.actions).toBeUndefined();
     ongoing!.onPress();
     expect(changes).toEqual([[]]);
   });
