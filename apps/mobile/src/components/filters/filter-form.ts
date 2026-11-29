@@ -1,8 +1,8 @@
-import { CheckIcon, ExcludedIcon } from '@/components/icons/ui-icons';
 import type { SettingsField, SettingsFormSection } from '@/components/settings/settings-form';
 import { testId } from '@/lib/test-id';
 
 import {
+  cycleTri,
   emptyText,
   initialValue,
   summarize,
@@ -87,9 +87,9 @@ export function filterSummary(def: FilterDef, value: FilterValue): string {
 
 /**
  * The checklist a several-of-a-list filter opens: a row per option, checked while chosen. An
- * excludable filter's tap includes and clears, and its swipe excludes, the red mark trailing;
- * cycling a tap through the three was a rule a row could not show. A live tag search keeps what
- * is chosen in a section above its results, since the results move on with every query.
+ * excludable filter's tap cycles an option through included, excluded (the red mark) and neither,
+ * as the overlay's editor does, the footer saying so. A live tag search keeps what is chosen in a
+ * section above its results, since the results move on with every query.
  */
 export function filterOptionSections(
   def: FilterDef,
@@ -115,27 +115,20 @@ export function filterOptionSections(
   }
   if (def.type !== 'includeExclude' && def.type !== 'tags') return [];
   const tri = (value as TriState | undefined) ?? {};
-  const set = (v: string, state: 'include' | 'exclude' | undefined) => {
+  const cycle = (v: string) => {
     const next = { ...tri };
+    const state = cycleTri(tri[v]);
     if (state) next[v] = state;
     else delete next[v];
     onChange(next);
   };
-  const row = (v: string, label: string): SettingsField => {
-    const state = tri[v];
-    return {
-      kind: 'check',
-      label,
-      mark: state === 'include' ? 'checked' : state === 'exclude' ? 'excluded' : undefined,
-      onPress: () => set(v, state ? undefined : 'include'),
-      actions: [
-        state === 'exclude'
-          ? { label: 'Include', symbol: 'checkmark', glyph: CheckIcon, onPress: () => set(v, 'include') }
-          : { label: 'Exclude', symbol: 'minus.circle', glyph: ExcludedIcon, destructive: true, onPress: () => set(v, 'exclude') },
-      ],
-      testID: optionTestID(v),
-    };
-  };
+  const row = (v: string, label: string): SettingsField => ({
+    kind: 'check',
+    label,
+    mark: tri[v] === 'include' ? 'checked' : tri[v] === 'exclude' ? 'excluded' : undefined,
+    onPress: () => cycle(v),
+    testID: optionTestID(v),
+  });
   const live = def.type === 'tags' && !def.options;
   const chosen = live ? Object.keys(tri) : [];
   const results = options.filter((o) => !chosen.includes(o.value));
@@ -143,7 +136,7 @@ export function filterOptionSections(
     { title: 'Chosen', fields: chosen.map((v) => row(v, labelOf(v))) },
     {
       title: chosen.length > 0 ? def.label : undefined,
-      footer: 'Swipe an option to exclude it.',
+      footer: 'Tap to include, again to exclude, and again to clear.',
       fields:
         results.length > 0
           ? results.map((o) => row(o.value, o.label))

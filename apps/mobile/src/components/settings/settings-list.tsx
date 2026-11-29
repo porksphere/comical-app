@@ -335,9 +335,7 @@ function Field({ field, section, sweep }: { field: SettingsField; section: Setti
         hapticSelection();
         field.onPress();
       };
-      const common = { testID: id, label: field.label, description: field.description, right, onPress };
-      if (!field.actions?.length) return <SettingsRow {...common} chevron={false} />;
-      return <SwipeableSettingsRow {...common} recycleKey={id} actions={swipeActionsOf(field.actions)} />;
+      return <SettingsRow testID={id} label={field.label} description={field.description} right={right} onPress={onPress} chevron={false} />;
     }
     case 'link':
       return <LinkRow field={field} section={section} id={id} sweep={sweep} />;

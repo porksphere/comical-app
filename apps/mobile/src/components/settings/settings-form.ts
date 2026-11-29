@@ -111,15 +111,12 @@ export type SettingsField =
     }
   | {
       /** One option of a checklist pushed from a row: a checkmark trailing while it is chosen, and
-       *  a struck-out mark while it is chosen AGAINST (an excluded genre). The tap is the
-       *  checklist's; what else can be done to the option is its swipe. */
+       *  a struck-out mark while it is chosen AGAINST (an excluded genre). */
       kind: 'check';
       label: string;
       description?: string;
       mark?: 'checked' | 'excluded';
       onPress: () => void;
-      /** What a swipe (a hover, on web) reveals, as on a link row. */
-      actions?: readonly SettingsRowAction[];
       testID?: string;
     }
   | {

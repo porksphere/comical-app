@@ -382,7 +382,7 @@ shutter the custom bars keep. The sheet is a settings screen: `components/filter
 maps the filters onto settings fields (`filterFields`, the way `useDescriptorFields` maps a
 bridge's settings), drawn by the settings renderers, so a filter is the system's field, switch,
 stepper or menu picker, and a filter of several of a list is a row naming what is chosen that
-pushes its checklist (`filterOptionSections`: `check` rows, tap to include, swipe to exclude, the
+pushes its checklist (`filterOptionSections`: `check` rows, a tap cycling include, exclude and neither, the
 bar's search field over a tag search or a long list). A new filter kind is added there. The sheet
 is its own view controller and the app-root overlays render behind it, so it runs a stack of its
 own and pushes each checklist as a screen; the Search screen hands it its filters through
