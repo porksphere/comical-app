@@ -12,6 +12,7 @@ import {
 } from '@expo/ui/jetpack-compose/modifiers';
 import { StyleSheet } from 'react-native';
 
+import { DialogTitle } from '@/components/material-dialog-title';
 import { MaterialHost } from '@/components/material-host';
 import type {
   ChecklistDialogProps,
@@ -49,7 +50,7 @@ export function MaterialChoiceDialog({ title, options, value, onPick, onDismiss,
     <MaterialHost style={styles.host}>
       <AlertDialog onDismissRequest={onDismiss}>
         <AlertDialog.Title>
-          <Text>{title}</Text>
+          <DialogTitle>{title}</DialogTitle>
         </AlertDialog.Title>
         <AlertDialog.Text>
           <Column modifiers={[selectableGroup(), verticalScroll()]}>
@@ -85,7 +86,7 @@ export function MaterialChecklistDialog({ title, options, value, onToggle, onDis
     <MaterialHost style={styles.host}>
       <AlertDialog onDismissRequest={onDismiss}>
         <AlertDialog.Title>
-          <Text>{title}</Text>
+          <DialogTitle>{title}</DialogTitle>
         </AlertDialog.Title>
         <AlertDialog.Text>
           <Column modifiers={[verticalScroll()]}>
