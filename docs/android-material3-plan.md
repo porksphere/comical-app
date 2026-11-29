@@ -6,7 +6,7 @@ React Native components, many of them drawn to look like iOS (frosted menus, the
 the app back, the spoked refresh spinner, Apple's system tints). This plan does for Android what
 that did for iOS, toward **Material 3 Expressive**, the current revision of Material 3 (Android 16).
 
-Phases 0 to 2 are built (each section says what moved to a later one); the rest is not. Versions checked against the pins in `apps/mobile/package.json`:
+Phases 0 to 3 are built (each section says what moved to a later one); the rest is not. Versions checked against the pins in `apps/mobile/package.json`:
 `@expo/ui` 58.0.23, `expo-router` 58.0.26, `react-native-screens` 5.0.0-beta.1.
 
 ## Where Android stands
@@ -237,19 +237,35 @@ menus feel at a phone's frame rate (the emulator draws a frame every few seconds
 real tablet or foldable. A tall dropdown (the Library's filter) is placed by Compose over its own
 button when the window has no room below it, as Material's menu does.
 
-### 3. Settings screens
+### 3. Settings screens (built)
 
-`settings-list.android.tsx`, in the two steps iOS took.
+Built as the app's renderer drawn to Material's list, with Compose only where a row opens
+something: the plan's own fallback, taken for three reasons. Principle 2 says it (a list is React
+Native, drawn from Material tokens), and the `LazyColumn` this section first proposed contradicted
+it. A Compose list would take the screen's list out of React Native, and the bar's container tone
+and pull to refresh (phase 2) both read that list. And the spike could not time a hosted form's
+mount, which on a phone is the open question.
 
-- **Row-only screens first** (toggle, select, link, action, value, note, text, stepper, chips):
-  one host per screen, a `LazyColumn` of `ListItem`s in Android 16's grouped style, a `custom`
-  field through `RNHostView`.
-- **List screens** (a section that reorders, swipes, selects or is unbounded) stay on the app's
-  renderer, drawn from the same tokens and metrics as `ListItem`, because `@expo/ui` has neither a
-  reorderable list nor a swipe row. A screen with any such section uses the app's renderer whole,
-  so one screen is never two renderers.
-- If the phase 1 spike shows a hosted form mounting too slowly, this phase is instead the app's
-  renderer restyled, with Compose controls only where a row opens one (a menu, a dialog).
+- **Rows.** On Android (`MATERIAL_LIST` in `settings-row.tsx`) a row is `SettingsRowHeight` 64dp
+  (56 elsewhere), its label and description Material's body large and body medium
+  (`settingsText`), a section's title in the primary colour in title small, sentence case. The
+  rows of a card are parted by a 2dp gap the page shows through, full width, as Android 16's
+  Settings groups them, where web keeps an inset hairline: one style (`settingsDivider`) and one
+  colour (`useSettingsDividerColor`) for every list that lays its rows out itself (the reorderable
+  list, the recycled downloads list, the imports).
+- **Leading icon.** Material's 40dp leading avatar, a circle (`row-icon.tsx`).
+- **Switch.** Material 3's, drawn in React Native (`themed-switch.tsx`): a 52x32 track, the thumb
+  16dp and outlined while off, 24 while on, 28 under the finger. React Native's own is the
+  platform's older switch, and a Compose one would be a host a row.
+- **Choices.** A `select` row opens Material's list-preference dialog (radio buttons; a pick
+  closes it) and a `multi` row its checkbox dialog (live, with Done), both Compose
+  (`settings/material-choice-dialog.android.tsx`), each option tagged
+  `<row>.option.<value>`. Their rows are a list preference's: the title over the value, no
+  chevron. A choice among bridges, whose options carry pictures, keeps the overlay sheet.
+
+Not done here: the text field is still the row's inline input, not Material's text field; the
+stepper is the Compose slider phase 1 left it as; the list screens' swipe and reorder are the
+app's, restyled only by the rows they hold.
 
 ### 4. Content
 
