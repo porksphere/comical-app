@@ -1,76 +1,42 @@
-import { AnimatedLegendList } from '@legendapp/list/reanimated';
-import type { LegendListRef } from '@legendapp/list/react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform, type ViewInstance } from 'react-native';
 
-import { TrashIcon } from '@/components/icons/ui-icons';
-import { TabFilterField, TabFilterTrigger, useTabFilter } from '@/components/tab-filter';
-import { NativeTabHeader } from '@/components/native-tab-header';
-import { ScreenScrollMarker } from '@/components/screen-scroll-marker';
-import { TabTitleBar } from '@/components/tab-title-bar';
+import { EmptyMessage } from '@/components/empty-message';
 import { HistoryRow } from '@/components/history-row';
-import { useZoomId, withZoomSource } from '@/components/zoom-source';
-import {
-  useIsZoomingSeries,
-  useZoomOriginSource,
-  useZoomSourceKey,
-  useZoomSurfaceKey,
-  ZoomSurfaceContext,
-} from '@/lib/series-zoom';
-import { historyResumeParams, seriesDetailParams } from '@/lib/series-links';
-import { useWarmChapterPages, useWarmSeriesDetail } from '@/data/prefetch';
+import { TrashIcon } from '@/components/icons/ui-icons';
+import type { RecentContent, RecentContentArgs } from '@/components/recent/recent-content';
 import { RetryBlock } from '@/components/retry-block';
 import { RowHairline } from '@/components/row-hairline';
 import { SeriesCardMenu } from '@/components/series-card-menu';
 import { SwipeableRow } from '@/components/settings/swipeable-row';
-import { EmptyMessage } from '@/components/empty-message';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { BarContentGap, BottomTabInset, listPaddingTop, MaxTopLevelWidth, Spacing } from '@/constants/theme';
+import { useZoomId, withZoomSource } from '@/components/zoom-source';
+import { useWarmChapterPages, useWarmSeriesDetail } from '@/data/prefetch';
 import { historyQuery, libraryQuery, queryKeys } from '@/data/queries';
 import { useDataSource, useMockActive } from '@/data/source';
 import { DIRECT_CHAPTER_ID, type HistoryEntry } from '@/data/types';
 import { useBridgeMap } from '@/hooks/use-bridges';
-import { useVisibleByBridge } from '@/hooks/use-visible-by-bridge';
-import { useCenterInset, useSideInsets } from '@/hooks/use-content-width';
-import { useDeferredMount } from '@/hooks/use-deferred-mount';
-import { useHideTabBarOnScroll } from '@/hooks/use-hide-tab-bar-on-scroll';
-import { NATIVE_HEADER, useTopChromeHeight } from '@/hooks/use-native-header';
 import { useIsDesktop } from '@/hooks/use-responsive';
-import { useScrollToTopOnReselect } from '@/hooks/use-scroll-to-top-on-reselect';
-import { useRouter } from '@/lib/nav';
+import { useVisibleByBridge } from '@/hooks/use-visible-by-bridge';
 import { historyProgress, historySub } from '@/lib/history-sub';
+import { useRouter } from '@/lib/nav';
 import { relTime } from '@/lib/rel-time';
+import { historyResumeParams, seriesDetailParams } from '@/lib/series-links';
+import { useIsZoomingSeries, useZoomOriginSource, useZoomSourceKey, useZoomSurfaceKey } from '@/lib/series-zoom';
 import { useZoomSurfaceList } from '@/lib/zoom-surface-list';
-import { ROW_REORDER_TRANSITION, useRowTransition } from '@/lib/row-motion';
-import { scrollPhaseHandlers } from '@/lib/scroll-release';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 
-export default function HistoryScreen() {
+/** The Recent tab's History: what you have read, newest first, each row resuming where you stopped. */
+export function useHistoryContent({ ready, query, listRef, active }: RecentContentArgs): RecentContent<HistoryEntry> {
   const ds = useDataSource();
   const mock = useMockActive();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  // The content column, not the window — the sidebar's inset is already out of it.
-  const filter = useTabFilter();
-  const query = filter.query;
   const queryClient = useQueryClient();
   const { nameOf, directOf } = useBridgeMap();
-  const listRef = useRef<LegendListRef>(null);
-  const rowTransition = useRowTransition(ROW_REORDER_TRANSITION);
-  useScrollToTopOnReselect('history', listRef);
 
   // This list as a zoom surface — see AGENTS.md → Zoom transitions.
   const zoomSurface = useZoomSurfaceKey('history');
-  // UI-thread scroll offset for the tab bar's slide — `sharedValues` feeds it (hence the
-  // AnimatedLegendList below), `onScroll` only keeps the bottom-bounce measurement in sync.
-  const { sharedValues, onScroll } = useHideTabBarOnScroll();
-  // Let the tab swap paint before mounting the row list (see use-deferred-mount).
-  const ready = useDeferredMount();
 
   const { data: items = undefined, error, isLoading, refetch } = useQuery(historyQuery(ds, mock));
   // History rows for collected series say where the reader stands in the series (chapters read of
@@ -125,17 +91,7 @@ export default function HistoryScreen() {
 
   // Reading reorders this list, so a series opened from partway down can end up above the viewport
   // by the time the page closes — see useZoomSurfaceList.
-  useZoomSurfaceList(zoomSurface, visible, historySeriesId, listRef);
-
-  const headerHeight = useTopChromeHeight();
-  // Center the rows in a full-width scroller (scrollbar at the window edge) via symmetric side
-  // padding — LegendList drops paddingHorizontal / ignores alignSelf on its content container, so
-  // explicit paddingLeft/Right is the reliable lever. See library.tsx.
-  // Only the centring inset (web) — the row owns its own horizontal gutter, so it spans the full
-  // content width and the swipe-to-delete reaches the edge instead of being cut off inside a side inset.
-  // The safe area's sides are the exception: a row inside them keeps clear of the sensor housing.
-  const sides = useSideInsets();
-  const sidePad = useCenterInset(sides);
+  useZoomSurfaceList(zoomSurface, active ? visible : undefined, historySeriesId, listRef);
 
   // The 3-dot opens the SERIES side of that same page — no `reader` param, so it lands on
   // the details with the reader as the strip, which is exactly a browse open. Same zoom off this
@@ -164,93 +120,36 @@ export default function HistoryScreen() {
     });
   };
 
-  const body = () => {
+  const empty = (() => {
     if (error) return <RetryBlock message={(error as Error).message || 'Failed to load history'} onRetry={refetch} />;
     if (!ready || isLoading || items === undefined) return <ThemedText themeColor="textSecondary">Loading…</ThemedText>;
     if (!visible || visible.length === 0) {
       if (query.trim()) return <ThemedText themeColor="textSecondary">No matches</ThemedText>;
-      return (
-        <EmptyMessage title="No history yet" detail="Open a series and start reading — it’ll show up here." />
-      );
+      return <EmptyMessage title="No history yet" detail="Open a series and start reading — it’ll show up here." />;
     }
     return null;
+  })();
+
+  return {
+    surface: zoomSurface,
+    rows: visible ?? NO_ROWS,
+    empty,
+    keyOf: (h) => `${h.bridgeId}:${h.seriesId}`,
+    renderItem: (item) => (
+      <HistoryItem
+        item={item}
+        onResume={(zoomId) => resume(item, zoomId)}
+        onOpenDetail={(zoomId) => openDetail(item, zoomId)}
+        onRemove={() => removeMutation.mutate(item)}
+        bridge={nameOf(item.bridgeId)}
+        direct={directOf(item.bridgeId)}
+        chapters={chaptersOf.get(`${item.bridgeId}:${item.seriesId}`)}
+      />
+    ),
   };
-
-  const emptyBody = body();
-
-  return (
-    // Rows and list must share one surface key, or each row falls back to a key of its own.
-    <ZoomSurfaceContext.Provider value={zoomSurface}>
-      <ThemedView style={styles.container}>
-      {emptyBody ? (
-        <View style={[styles.centeredColumn, { paddingTop: headerHeight + BarContentGap }]}>
-          <View style={styles.centerFill}>{emptyBody}</View>
-        </View>
-      ) : (
-        <ScreenScrollMarker>
-          <AnimatedLegendList
-            ref={listRef}
-            // Full-width scroller so the scrollbar sits at the window edge; rows centered via sidePad.
-            style={[styles.list, scrollbarInset(listPaddingTop(headerHeight))]}
-            data={visible}
-            keyExtractor={(h) => `${h.bridgeId}:${h.seriesId}`}
-            recycleItems={false}
-            itemLayoutAnimation={rowTransition}
-            // WEB ONLY: routes the reanimated scroll bridge through scrollEventThrottle:1 so onScroll
-            // fires mid-drag (see recycler-list.tsx for the full root-cause note). Without it the list
-            // only hears the wheel at gesture start and after it stops, so rows mount after a scroll,
-            // never during one.
-            renderScrollComponent={Platform.OS === 'web' ? (scrollProps) => <Animated.ScrollView {...scrollProps} /> : undefined}
-            contentContainerStyle={{
-              // Fill the viewport even with few rows, so the empty space below them is still part of
-              // the scroller and a drag can be started there (see SeriesGrid's note).
-              flexGrow: 1,
-              // Start flush under the top bar (like a settings list): the first row begins at the bar's
-              // bottom edge and its own top padding is all the separation it needs.
-              paddingTop: listPaddingTop(headerHeight),
-              paddingBottom: BottomTabInset + insets.bottom + Spacing.five,
-              paddingLeft: sidePad + sides.left,
-              paddingRight: sidePad + sides.right,
-            }}
-            renderItem={({ item }) => (
-              <HistoryItem
-                item={item}
-                onResume={(zoomId) => resume(item, zoomId)}
-                onOpenDetail={(zoomId) => openDetail(item, zoomId)}
-                onRemove={() => removeMutation.mutate(item)}
-                bridge={nameOf(item.bridgeId)}
-                direct={directOf(item.bridgeId)}
-                chapters={chaptersOf.get(`${item.bridgeId}:${item.seriesId}`)}
-              />
-            )}
-            showsVerticalScrollIndicator={Platform.OS === 'web'}
-            sharedValues={sharedValues}
-            onScroll={onScroll}
-            // Gesture phases for the tab bar, which commits to shown/hidden on release — this screen
-            // owns its list rather than going through RecyclerList, which reports them itself.
-            {...scrollPhaseHandlers}
-          />
-        </ScreenScrollMarker>
-      )}
-
-      {NATIVE_HEADER ? (
-        <NativeTabHeader title="History" filter={filter} placeholder="Filter history…" />
-      ) : (
-        <TabTitleBar
-          title="History"
-          holdTestID="history.nsfw-hold"
-          titleSlot={
-            filter.open ? (
-              <TabFilterField filter={filter} testID="history.search" placeholder="Filter history…" />
-            ) : undefined
-          }
-          right={<TabFilterTrigger filter={filter} testID="history.search" placeholder="Filter history…" />}
-        />
-      )}
-    </ThemedView>
-    </ZoomSurfaceContext.Provider>
-  );
 }
+
+const NO_ROWS: readonly HistoryEntry[] = [];
 
 /** Stable, so the zoom surface registers once rather than every render — see useZoomSurfaceList. */
 const historySeriesId = (item: HistoryEntry) => item.seriesId;
@@ -362,6 +261,17 @@ function HistoryItem({
             startRadius={6} // matches HistoryRow's thumbnail corner
             zoomSource={zoomSource}
             measureRef={thumbRef}
+            rowActions={[
+              {
+                label: 'Remove from History',
+                Icon: TrashIcon,
+                symbol: 'trash',
+                loading: false,
+                destructive: true,
+                testID: 'history-row.menu.remove',
+                onPress: onRemove,
+              },
+            ]}
             onOpen={() => onResume(null)}>
             {({ hidden }) => renderRow(hidden)}
           </SeriesCardMenu>
@@ -371,24 +281,3 @@ function HistoryItem({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  centeredColumn: {
-    flex: 1,
-    width: '100%',
-    maxWidth: MaxTopLevelWidth,
-    alignSelf: 'center',
-  },
-  centerFill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-  },
-  list: {
-    flex: 1,
-  },
-});

@@ -54,7 +54,7 @@ the end of this doc is the only guard.
 
 ### 1. react-native-screens 5.0 beta
 
-- **What:** `react-native-screens` is pinned to `5.0.0-beta.1`, a tagged pre-release inside
+- **What:** `react-native-screens` is pinned to `5.0.0-beta.2`, a tagged pre-release inside
   expo-router 58's declared range (`^4.30.0 || ^5.0.0-alpha.3`), in place of the
   `4.31.0-nightly-20261030` it was on. The beta carries the same legacy-stack minimization props
   and the same two packaging slips as the nightly, so the redirect and the path stay.
@@ -74,6 +74,11 @@ the end of this doc is the only guard.
   the nightlies still numbered 4.31.0; the minimization props were merged for "Stack v5", so the
   stable carrier is 5.0. The beta is the pin now; the decision left is whether a beta may ship, and
   it is checked on a device like any bump (the update check below).
+- **Status (2026-11-28):** bumped to 5.0.0-beta.2 (`latest` still 4.30.1). It fixes a cancelled
+  swipe back leaving the bar hidden (and, on iOS 26, without its glass) and a recycled content
+  wrapper reporting to its old screen, and adds `axisBehavior` on bar items (iOS 27.1: which bar
+  of the open Duo an item stands in). Both packaging slips are still there, so the redirect and
+  the path stay.
 - **Upstream:** the web stub and the `reanimated` entry are worth reporting. Neither has been filed.
 
 ### 2. Bar test screens
