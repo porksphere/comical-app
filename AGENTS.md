@@ -1320,6 +1320,12 @@ already in force.
   React Native cancels a touch for JavaScript once a native scroll view has the drag, so a
   gesture that has to follow a finger over a scrolling list on Android cannot be built on touch
   events; the anchor every list already has reports it.
+- **Settings rows are Material's list, drawn in React Native** (`MATERIAL_LIST`, `settingsText`,
+  `settingsDivider` and `useSettingsDividerColor` in `settings/settings-row.tsx`): a list that
+  lays its rows out itself takes its row type and divider from there, so every card reads alike.
+  A choice is Material's dialog (`settings/material-choice-dialog`): radio buttons for a `select`,
+  checkboxes for a `multi`, which on Android is not the overlay's checklist. A switch is Material
+  3's drawn in React Native (`ThemedSwitch`): a Compose control is a host a row.
 - **Web does not move.** A base file keeps web's look; Android's goes in a `.android.tsx` sibling
   or behind the palette.
 
