@@ -308,7 +308,7 @@ hosted from Jetpack Compose by `@expo/ui` and mounted only while it is open. Eac
 Material Symbol paired with its row's SF Symbol in `components/icons/material-symbols.ts`, so a
 row names its glyph once; a symbol missing there draws nothing on Android and warns in
 development. Each item carries its row's test id as a Compose test tag.
-Series cards there keep the custom hold menu for now.
+Series cards there keep their own popup, the cover lifted, with Material's items under it (`MaterialMenuPanel`).
 A row of a list hands its own actions to the menu (`rowActions`: History's Remove, New chapters'
 Mark read and Clear), so they are a hold away as well as a swipe, on every platform's menu
 (`withRowActions` orders them among the series' rows, destructive last).
@@ -1340,6 +1340,15 @@ already in force.
   (`settings/material-choice-dialog`): radio buttons for a `select`, checkboxes for a `multi`.
   A Compose view of the app's own that composes its React children hands each its view: `Child(index)`
   ties only the last child's scope to the children changing (`material-reorder`).
+- **Content is drawn from Material's tokens** (`Shape`, `Motion`, `StateLayer` in
+  `constants/material.ts`). A spinner is `Spinner`, never React Native's `ActivityIndicator`
+  directly: Android's takes the primary colour, and a screen's wait (`page`) is Expressive's
+  loading indicator. A button in content is `MaterialButton` on Android, round at rest and
+  squaring off under the finger; the series page's actions do the same. Chips are 32dp on the
+  small corner; a settings category's tile is its colour's Material tonal pair (`tonalTile`).
+- **The series card's hold menu is Material's items** (`MaterialMenuPanel`), drawn in place under
+  the lifted cover by the popup that places them; a finger lifted over a row chooses nothing, and
+  Save's collections take the menu's place.
 - **Web does not move.** A base file keeps web's look; Android's goes in a `.android.tsx` sibling
   or behind the palette.
 
