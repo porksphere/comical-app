@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
 
 import { SavedIcon } from '@/components/icons/ui-icons';
 import { ThemedText } from '@/components/themed-text';
@@ -24,6 +24,10 @@ const CORNER: Record<BadgePosition, ViewStyle> = {
 };
 
 const CORNERS = Object.keys(CORNER) as BadgePosition[];
+
+/** Android's count and rank are Material's large badge, in the palette's primary: they follow the
+ *  wallpaper with the rest. A bridge's own badges keep the tones it chose. */
+const MATERIAL = Platform.OS === 'android';
 
 // Mirrors the reference's `.card-badge.tone-*` colors, which are all slightly transparent
 // (`rgba(...)`, not solid) — same hex as `theme.badge*`, with the reference's exact alpha per tone.
@@ -117,16 +121,17 @@ export function SavedBadge({ accessibilityLabel = 'In your library' }: { accessi
 export function UnreadBadge({ count }: { count: number }) {
   const theme = useTheme();
   return (
-    <View style={[styles.unread, { backgroundColor: theme.badgeInfo }]}>
-      <ThemedText style={styles.unreadText}>{count}</ThemedText>
+    <View style={[styles.unread, MATERIAL && styles.materialBadge, { backgroundColor: MATERIAL ? theme.accent : theme.badgeInfo }]}>
+      <ThemedText style={[styles.unreadText, MATERIAL && [styles.materialBadgeText, { color: theme.accentOn }]]}>{count}</ThemedText>
     </View>
   );
 }
 
 function RankBadge({ rank }: { rank: number }) {
+  const theme = useTheme();
   return (
-    <View style={styles.rank}>
-      <ThemedText style={styles.rankText}>{rank}</ThemedText>
+    <View style={[styles.rank, MATERIAL && [styles.materialBadge, { backgroundColor: theme.accent }]]}>
+      <ThemedText style={[styles.rankText, MATERIAL && [styles.materialBadgeText, { color: theme.accentOn }]]}>{rank}</ThemedText>
     </View>
   );
 }
@@ -179,6 +184,21 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
     fontWeight: '700',
+  },
+  materialBadge: {
+    height: 16,
+    minWidth: 16,
+    paddingHorizontal: 4,
+    paddingVertical: 0,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Material's label small.
+  materialBadgeText: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontWeight: '500',
   },
   rank: {
     backgroundColor: '#2563eb',

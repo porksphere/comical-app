@@ -194,7 +194,8 @@ export type SettingsIcon = {
   uri?: string;
   /** The glyph alone, with no tile behind it: a state (a download's), not a thing's picture. */
   bare?: boolean;
-  /** The tile's own colour (`SettingsTint`), the glyph white on it: a settings category's. */
+  /** The tile's own colour (`SettingsTint`), the glyph white on it (on Android, the Material tonal
+   *  pair drawn from it): a settings category's. */
   tint?: string;
 };
 

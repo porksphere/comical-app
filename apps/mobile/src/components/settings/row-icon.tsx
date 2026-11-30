@@ -3,7 +3,8 @@ import { type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
+import { tonalTile } from '@/lib/material-colors';
 
 /** Side of the rounded artwork/glyph tile that leads a settings list row. Sized to sit inside the
  *  row's `RowHeight` without growing it. Android's is Material's 40dp leading avatar, a circle, as
@@ -34,6 +35,7 @@ export function RowIcon({
   tint?: string | undefined;
 }) {
   const theme = useTheme();
+  const scheme = useActiveColorScheme();
   if (uri) {
     return (
       <Image
@@ -48,9 +50,10 @@ export function RowIcon({
     );
   }
   if (bare) return <View style={[styles.tile, styles.fallback]}>{fallback(theme.textSecondary, MATERIAL ? 24 : 20)}</View>;
+  const tonal = tint ? tonalTile(tint, scheme) : null;
   return (
-    <View style={[styles.tile, styles.fallback, { backgroundColor: tint ?? theme.tileWash }]}>
-      {fallback(tint ? '#FFFFFF' : theme.textSecondary, GLYPH)}
+    <View style={[styles.tile, styles.fallback, { backgroundColor: tonal?.fill ?? tint ?? theme.tileWash }]}>
+      {fallback(tonal?.ink ?? (tint ? '#FFFFFF' : theme.textSecondary), GLYPH)}
     </View>
   );
 }

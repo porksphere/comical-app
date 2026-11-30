@@ -50,6 +50,7 @@ import {
   BACKDROP_BLUR,
   BACKDROP_TINT,
   BACKDROP_TINT_OPACITY,
+  FROSTED,
   type BackdropBlurMode,
   EDGE_PAD,
   HIGHLIGHT_OPACITY,
@@ -462,11 +463,9 @@ function HostMenu({ req, rows: specs }: { req: ContextMenuRequest; rows: MenuRow
         <View style={StyleSheet.absoluteFill}>
           {backdrop === 'none' ? null : (
             <>
-              <AnimatedBlurView
-                tint={tint}
-                animatedProps={backdropBlurProps}
-                style={StyleSheet.absoluteFill}
-              />
+              {FROSTED && (
+                <AnimatedBlurView tint={tint} animatedProps={backdropBlurProps} style={StyleSheet.absoluteFill} />
+              )}
               <Animated.View
                 style={[StyleSheet.absoluteFill, { backgroundColor: BACKDROP_TINT[tint] }, backdropTintStyle]}
               />

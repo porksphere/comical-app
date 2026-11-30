@@ -4,6 +4,7 @@ import { use$ } from '@legendapp/state/react';
 import { AppState } from 'react-native';
 
 import { MATERIAL_SEED, type MaterialRoles } from '@/constants/material';
+import type { TonalTile } from '@/lib/material-colors';
 
 export const WALLPAPER_COLORS_AVAILABLE = isDynamicColorAvailable;
 
@@ -34,4 +35,21 @@ function read(scheme: 'light' | 'dark', wallpaper: boolean, returned: number): M
 export function useMaterialRoles(scheme: 'light' | 'dark', wallpaper: boolean): MaterialRoles | null {
   const returned = use$(returned$);
   return read(scheme, wallpaper && isDynamicColorAvailable, returned);
+}
+
+const tiles = new Map<string, TonalTile>();
+
+/**
+ * A settings category's colour as Android's Settings draw theirs: the primary container of a
+ * palette seeded from it, the glyph in its on-container tone, so each category keeps its hue at
+ * Material's tones in either scheme rather than a saturated tile with white on it.
+ */
+export function tonalTile(tint: string, scheme: 'light' | 'dark'): TonalTile {
+  const key = `${scheme}:${tint}`;
+  const held = tiles.get(key);
+  if (held) return held;
+  const roles = getMaterialColors({ scheme, seedColor: tint });
+  const tile = { fill: roles.primaryContainer.slice(0, 7), ink: roles.onPrimaryContainer.slice(0, 7) };
+  tiles.set(key, tile);
+  return tile;
 }

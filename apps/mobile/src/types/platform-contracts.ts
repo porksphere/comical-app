@@ -25,6 +25,8 @@ import type * as MaterialOptionMenu from '@/components/overlay/material-option-m
 import type * as MaterialOptionMenuAndroid from '@/components/overlay/material-option-menu.android';
 import type * as PullSpinner from '@/components/pull-spinner';
 import type * as PullSpinnerAndroid from '@/components/pull-spinner.android';
+import type * as Spinner from '@/components/spinner';
+import type * as SpinnerAndroid from '@/components/spinner.android';
 import type * as SelectPillBar from '@/components/multi-select/select-pill-bar';
 import type * as SelectPillBarAndroid from '@/components/multi-select/select-pill-bar.android';
 import type * as SelectPillBarIos from '@/components/multi-select/select-pill-bar.ios';
@@ -155,6 +157,7 @@ export type PlatformContracts = [
   Conforms<Drift<typeof MaterialOptionMenu, typeof MaterialOptionMenuAndroid>>,
   Conforms<Drift<typeof MaterialChoiceDialog, typeof MaterialChoiceDialogAndroid>>,
   Conforms<Drift<typeof PullSpinner, typeof PullSpinnerAndroid>>,
+  Conforms<Drift<typeof Spinner, typeof SpinnerAndroid>>,
   Conforms<Drift<typeof MaterialNav, typeof MaterialNavAndroid>>,
   Conforms<Drift<typeof MaterialOverlaySheet, typeof MaterialOverlaySheetAndroid>>,
   Conforms<Drift<typeof ImageProgress, typeof ImageProgressWeb>>,

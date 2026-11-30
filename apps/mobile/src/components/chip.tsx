@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Shape } from '@/constants/material';
 import { Spacing } from '@/constants/theme';
 import { useHovered } from '@/hooks/use-hovered';
 import { useIsLargeScreen } from '@/hooks/use-responsive';
@@ -21,6 +22,10 @@ import type { TagGroup } from '@/data/mock';
  *  a desktop column is wide enough to comfortably wrap far more chips before the
  *  row gets unwieldy than a phone-width column can. */
 const MAX_VISIBLE_CHIPS_COMPACT = 20;
+/** Android's are Material's chips: 32dp, the small corner, label large. A chip keeps its group's
+ *  colour, which says what kind of tag it is. */
+const MATERIAL = Platform.OS === 'android';
+const CHIP_RADIUS = MATERIAL ? Shape.small : 999;
 const MAX_VISIBLE_CHIPS_WIDE = 48;
 
 function useMaxVisibleChips(): number {
@@ -303,23 +308,25 @@ const styles = StyleSheet.create({
     marginRight: Spacing.half,
   },
   chip: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderRadius: CHIP_RADIUS,
+    paddingHorizontal: MATERIAL ? 12 : 10,
+    paddingVertical: MATERIAL ? 6 : 4,
   },
-  // The capsule again, on the pressable: what clips Android's ripple to the chip.
+  // The chip's shape again, on the pressable: what clips Android's ripple to the chip.
   chipPress: {
-    borderRadius: 999,
+    borderRadius: CHIP_RADIUS,
     overflow: 'hidden',
   },
   chipHighlighted: {
     opacity: 0.8,
   },
-  chipText: {
-    fontSize: 13,
-    lineHeight: 17,
-    fontWeight: '500',
-  },
+  chipText: MATERIAL
+    ? { fontSize: 14, lineHeight: 20, fontWeight: '500', letterSpacing: 0.1 }
+    : {
+        fontSize: 13,
+        lineHeight: 17,
+        fontWeight: '500',
+      },
   chipPressed: {
     opacity: 0.65,
   },

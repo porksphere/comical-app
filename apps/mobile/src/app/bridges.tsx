@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddFab } from '@/components/add-fab';
@@ -13,6 +13,7 @@ import { RetryBlock } from '@/components/retry-block';
 import { useBrowseRegistry } from '@/components/settings/browse-registry';
 import { type SettingsField, type SettingsFormSection } from '@/components/settings/settings-form';
 import { SettingsList } from '@/components/settings/settings-list';
+import { Spinner } from '@/components/spinner';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { showToast } from '@/components/toast';
@@ -249,7 +250,7 @@ export default function BridgesScreen() {
     label: 'Check for bridge updates',
     testID: 'bridges.check-updates',
     onPress: () => void checkForUpdates(),
-    icon: checking ? <ActivityIndicator size="small" /> : <RefreshIcon color={theme.text} size={20} />,
+    icon: checking ? <Spinner size="small" /> : <RefreshIcon color={theme.text} size={20} />,
     native: null,
   };
 
@@ -274,7 +275,7 @@ export default function BridgesScreen() {
         </View>
       ) : !visible ? (
         <View style={[styles.stateHost, contentPadding]}>
-          <ActivityIndicator />
+          <Spinner page />
         </View>
       ) : visible.length === 0 ? (
         <View style={[styles.stateHost, styles.empty, contentPadding]}>
