@@ -238,19 +238,21 @@ reading the bar's layers, was built and dropped with the title itself.) A series
 page IS the pushed screen and its `Stack.Screen` addresses it), so the tab's leading item morphs into its
 back button and the slide and edge-pop are the system's; `useNativePush` in
 `components/series/viewport.ts` is what the zoom rig gives up there.
-The settings screens themselves are ONE model and two renderers, the reader's pattern below:
+The settings screens themselves are ONE model and a renderer per platform, the reader's pattern below:
 `components/settings/settings-form.ts` is a screen's sections of fields (toggle, select, link,
 check, action, value, note, custom), the only place a row is added, with `fieldTestID` giving each row
-the id its component had; `settings-list.tsx` draws them as the app's cards and rows (Android, web,
-the desktop panes) and `settings-list.ios.tsx` as a SwiftUI `Form` filling the screen under the
+the id its component had; `settings-list.tsx` draws them as the app's cards and rows (web, the
+desktop panes; `app-settings-list.tsx`), `settings-list.android.tsx` as Material's list in Compose
+(below, under Android) and `settings-list.ios.tsx` as a SwiftUI `Form` filling the screen under the
 system bar, its rows the system's switches, menu pickers, buttons and label–value rows, a `custom`
 field hosted in a row through `RNHostView`. Each renderer's switch over the kinds is complete or the
 typecheck fails. Every settings screen is on it, the list screens and Downloads included: a
-section with `onReorder` is a draggable list (the app's `ReorderableList`; SwiftUI's `List.ForEach`
-move), a `link` row's `actions` are its swipe actions (`SwipeableSettingsRow`; SwiftUI's
-`SwipeActions`), and a section's `selection` is the screen's select mode (the animated check
-circle on the app's rows; a check circle the iOS row draws, since the form never enters the
-list's edit mode). A section that is `unbounded` (Downloads, a series' chapters) is the screen's
+section with `onReorder` is a draggable list (the app's `ReorderableList`; Android's
+`material-reorder` column; SwiftUI's `List.ForEach` move), a `link` row's `actions` are its swipe
+actions (`SwipeableSettingsRow`; SwiftUI's `SwipeActions`; on Android its ⋮ menu), and a section's
+`selection` is the screen's select mode (the animated check circle on the app's rows; Material's
+checkbox on Android's; a check circle the iOS row draws, since the form never enters the list's
+edit mode). A section that is `unbounded` (Downloads, a series' chapters) is the screen's
 recycled list on the app's renderer, plain rows with the other sections around them, where a drag
 down the check circles sweeps; the iOS form is lazy already. A list's `focus` names a row to bring into view and mark for a moment, what the
 screen was opened to show (`use-focus-row.ts`). A `text` field is the system's text or secure field on iOS, a `stepper` its
@@ -1320,12 +1322,24 @@ already in force.
   React Native cancels a touch for JavaScript once a native scroll view has the drag, so a
   gesture that has to follow a finger over a scrolling list on Android cannot be built on touch
   events; the anchor every list already has reports it.
-- **Settings rows are Material's list, drawn in React Native** (`MATERIAL_LIST`, `settingsText`,
-  `settingsDivider` and `useSettingsDividerColor` in `settings/settings-row.tsx`): a list that
-  lays its rows out itself takes its row type and divider from there, so every card reads alike.
-  A choice is Material's dialog (`settings/material-choice-dialog`): radio buttons for a `select`,
-  checkboxes for a `multi`, which on Android is not the overlay's checklist. A switch is Material
-  3's drawn in React Native (`ThemedSwitch`): a Compose control is a host a row.
+- **A settings screen is Material's list in Compose** (`settings/settings-list.android.tsx`): ONE
+  island per screen, sized to its content inside the screen's React Native scroll view, so the
+  bar's tone, the pull, a tab's reselect and a focused row stay the scroller's. A group is
+  Expressive's segmented list (rows 2dp apart, the outer corners large, the inner small), its rows
+  Compose's list items, switches, sliders, text fields, badges and chips. React Native goes into a
+  row only for what Compose has no part for here: a `custom` field, a row's picture (`RowIcon`,
+  hosted at its own size: a hosted React Native root stretches to what it is offered) and
+  selectable text. A list of things takes Android's gestures, not iOS's: a row held and dragged
+  into order (`modules/material-reorder`, ours, since Compose has no reorderable list yet: move to
+  the official one when it ships), its actions behind a ⋮ where iOS swipes (each item the id the
+  swipe pill has, `swipe-action.<row>.<action>`, so `SettingsRowAction.symbol` is a table key),
+  and the select mode's checkboxes. A view under the list that claims a gesture (the held row)
+  asks its ancestors not to intercept it, and the pull is one of them (`cancel`). An `unbounded`
+  section is still the app's recycled list, drawn by `MATERIAL_LIST`'s rules (`settings-row.tsx`):
+  an island holds every row it draws. A choice is Material's dialog
+  (`settings/material-choice-dialog`): radio buttons for a `select`, checkboxes for a `multi`.
+  A Compose view of the app's own that composes its React children hands each its view: `Child(index)`
+  ties only the last child's scope to the children changing (`material-reorder`).
 - **Web does not move.** A base file keeps web's look; Android's goes in a `.android.tsx` sibling
   or behind the palette.
 

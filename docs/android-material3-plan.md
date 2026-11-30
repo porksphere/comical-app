@@ -239,33 +239,52 @@ button when the window has no room below it, as Material's menu does.
 
 ### 3. Settings screens (built)
 
-Built as the app's renderer drawn to Material's list, with Compose only where a row opens
-something: the plan's own fallback, taken for three reasons. Principle 2 says it (a list is React
-Native, drawn from Material tokens), and the `LazyColumn` this section first proposed contradicted
-it. A Compose list would take the screen's list out of React Native, and the bar's container tone
-and pull to refresh (phase 2) both read that list. And the spike could not time a hosted form's
-mount, which on a phone is the open question.
+Built in two passes. The first drew the app's renderer to Material's list, with Compose only where
+a row opens something; it read like Android's Settings but was not them, so the second moved the
+settings screens onto Compose (`settings/settings-list.android.tsx`), the way iOS's are a SwiftUI
+form. The first pass's rules still draw the one list Compose does not (below).
 
-- **Rows.** On Android (`MATERIAL_LIST` in `settings-row.tsx`) a row is `SettingsRowHeight` 64dp
-  (56 elsewhere), its label and description Material's body large and body medium
-  (`settingsText`), a section's title in the primary colour in title small, sentence case. The
-  rows of a card are parted by a 2dp gap the page shows through, full width, as Android 16's
-  Settings groups them, where web keeps an inset hairline: one style (`settingsDivider`) and one
-  colour (`useSettingsDividerColor`) for every list that lays its rows out itself (the reorderable
-  list, the recycled downloads list, the imports).
-- **Leading icon.** Material's 40dp leading avatar, a circle (`row-icon.tsx`).
-- **Switch.** Material 3's, drawn in React Native (`themed-switch.tsx`): a 52x32 track, the thumb
-  16dp and outlined while off, 24 while on, 28 under the finger. React Native's own is the
-  platform's older switch, and a Compose one would be a host a row.
+- **One island per screen, in React Native's scroller.** A screen's sections are one Compose
+  column inside a `MaterialHost` sized to its content, in the screen's own scroll view. The
+  principle this section first broke (the list is React Native) is kept where it mattered: the
+  bar's container tone, the pull, a tab's reselect and a focused row all read the scroller, so
+  they work unchanged. The question the spike could not answer, a hosted form's mount on a phone,
+  is one host per screen, mounted with it.
+- **Rows.** A group is Expressive's segmented list: rows 2dp apart on the page, the group's outer
+  corners large (`SettingsCardRadius`) and the corners between rows 4dp, each row Compose's list
+  item on the group's tone. A section's title is title small in the primary colour; its footer
+  body medium under the group. A toggle's whole row is the switch's target (`toggleable`), the
+  switch only showing its state. A `value` row sets the fact under its name, as About phone does.
+  A link row's value trails, Material's trailing supporting text; its picture is Material's 40dp
+  avatar (`RowIcon`), hosted from React Native at its own size, its count or dot Material's badge
+  on it. There is no chevron.
+- **Fields.** A `text` field is Material's filled text field on the row's tone, labelled by the
+  setting, with a reveal on a secret; a `stepper` the discrete slider phase 1 made it; `chips`
+  Material's suggestion chips; a `note` a block in the group; a `custom` field the screen's own
+  React Native, hosted in a row. Selectable text (a commit, a logged failure) is React Native's,
+  hosted, since Compose's selection container is not in `@expo/ui`.
 - **Choices.** A `select` row opens Material's list-preference dialog (radio buttons; a pick
   closes it) and a `multi` row its checkbox dialog (live, with Done), both Compose
-  (`settings/material-choice-dialog.android.tsx`), each option tagged
-  `<row>.option.<value>`. Their rows are a list preference's: the title over the value, no
-  chevron. A choice among bridges, whose options carry pictures, keeps the overlay sheet.
-
-Not done here: the text field is still the row's inline input, not Material's text field; the
-stepper is the Compose slider phase 1 left it as; the list screens' swipe and reorder are the
-app's, restyled only by the rows they hold.
+  (`settings/material-choice-dialog.android.tsx`), each option tagged `<row>.option.<value>`;
+  the list asks them beside its island, a dialog being an island of its own.
+- **Lists of things.** Bridges, Trackers, Registries and Custom pages take Android's list
+  gestures rather than iOS's. A row is held and dragged into order: Compose has no reorderable
+  list (foundation 1.14 and Material 3 1.6 have none; issuetracker b/181282427), so
+  `modules/material-reorder` is ours: a Compose column over the rows React hands it, the held row
+  lifted (fully rounded, raised) and placed from the finger in window coordinates, its
+  neighbours gliding aside, the screen scrolled when it nears an edge, the system's haptic ticks
+  as it passes each row, Move up and Move down for TalkBack. **When Compose ships a reorderable
+  list, this module goes and the column is that.** A row's actions are behind its ⋮, Material's
+  dropdown, where iOS swipes (each item carrying the swipe pill's id); the select mode leads each
+  row with Material's checkbox, a tap toggling it and a hold filling the range.
+- **The pull lets a held row go.** The list anchor reads the pull from raw touches; a view that
+  claims the gesture asks its ancestors not to intercept it, which the anchor hears and turns
+  into the pull's `cancel`.
+- **What stays React Native.** A section that is `unbounded` (Downloads, a series' chapters) is
+  the app's recycled list: a Compose island holds every row it draws, and `@expo/ui`'s lazy list
+  reports no scroll for the bar. Its rows keep the first pass's rules (`MATERIAL_LIST`,
+  `settingsText`, `settingsDivider`, `useSettingsDividerColor` in `settings-row.tsx`), the
+  Material 3 switch drawn in React Native (`ThemedSwitch`), and its swipe.
 
 ### 4. Content
 
