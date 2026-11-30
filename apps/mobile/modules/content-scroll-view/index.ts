@@ -23,6 +23,9 @@ import type { ViewProps } from 'react-native';
 
 export type ContentScrollAnchorRef = { scrollToTop(): Promise<void> };
 
+/** A finger on the list at its top: down, moving, up, or taken by a view under it. */
+export type PullPhase = 'start' | 'move' | 'end' | 'cancel';
+
 export type ContentScrollAnchorProps = ViewProps & {
   active?: boolean;
   tabBar?: boolean;
@@ -30,7 +33,7 @@ export type ContentScrollAnchorProps = ViewProps & {
   onScrolledPast?: (event: { nativeEvent: { past: boolean; offset: number } }) => void;
   topEdge?: 'hidden' | 'soft' | 'hard' | 'automatic';
   tracksPull?: boolean;
-  onPullTouch?: (event: { nativeEvent: { phase: 'start' | 'move' | 'end'; y: number } }) => void;
+  onPullTouch?: (event: { nativeEvent: { phase: PullPhase; y: number } }) => void;
   ref?: Ref<ContentScrollAnchorRef>;
 };
 

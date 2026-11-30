@@ -2,6 +2,7 @@ import type { Image } from '@expo/ui/swift-ui';
 import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
+import type { MenuSymbol } from '@/components/icons/material-symbols';
 import type { SettingsOption } from '@/components/settings/select-row-shared';
 import { testId } from '@/lib/test-id';
 
@@ -197,12 +198,15 @@ export type SettingsIcon = {
   tint?: string;
 };
 
-/** One thing a swipe on a row reveals. The last is at the edge: the natural destructive slot. */
+/** One thing a swipe on a row reveals (on Android, its ⋮ menu holds). The last is at the edge: the
+ *  natural destructive slot. */
 export type SettingsRowAction = {
   /** Stable key; defaults to `label`. */
   key?: string;
   label: string;
-  symbol: SFSymbol;
+  /** The SF Symbol iOS's swipe draws; Android's menu draws its Material pair, so it is one the
+   *  table pairs (`icons/material-symbols.ts`). */
+  symbol: MenuSymbol;
   glyph: ComponentType<{ color: string; size?: number }>;
   /** Red (a delete, an uninstall); the rest take the accent. */
   destructive?: boolean;

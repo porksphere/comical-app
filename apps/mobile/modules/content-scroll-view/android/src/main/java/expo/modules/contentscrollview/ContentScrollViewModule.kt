@@ -73,6 +73,17 @@ class ContentScrollAnchorView(context: Context, appContext: AppContext) : ExpoVi
     return super.dispatchTouchEvent(ev)
   }
 
+  // A view under the list that claims the gesture (a row held to be dragged into order) asks its
+  // ancestors not to intercept it: the pull is one of them, and lets the finger go without
+  // refreshing.
+  override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+    if (disallowIntercept && tracksPull && touching) {
+      touching = false
+      onPullTouch(mapOf("phase" to "cancel", "y" to 0.0))
+    }
+    super.requestDisallowInterceptTouchEvent(disallowIntercept)
+  }
+
   private fun pull(phase: String, ev: MotionEvent) {
     onPullTouch(mapOf("phase" to phase, "y" to ev.rawY / resources.displayMetrics.density.toDouble()))
   }

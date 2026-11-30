@@ -55,6 +55,7 @@ import type * as RangeSliderAndroid from '@/components/settings/range-slider.and
 import type * as RangeSliderIos from '@/components/settings/range-slider.ios';
 import type * as RangeSliderWeb from '@/components/settings/range-slider.web';
 import type * as SettingsList from '@/components/settings/settings-list';
+import type * as SettingsListAndroid from '@/components/settings/settings-list.android';
 import type * as SettingsListIos from '@/components/settings/settings-list.ios';
 import type * as WebLoginSheet from '@/components/settings/web-login-sheet';
 import type * as WebLoginSheetWeb from '@/components/settings/web-login-sheet.web';
@@ -198,6 +199,7 @@ export type PlatformContracts = [
   Conforms<Drift<typeof RangeSlider, typeof RangeSliderIos>>,
   Conforms<Drift<typeof RangeSlider, typeof RangeSliderWeb>>,
   Conforms<Drift<typeof SettingsList, typeof SettingsListIos>>,
+  Conforms<Drift<typeof SettingsList, typeof SettingsListAndroid>>,
   Conforms<Drift<typeof WebLoginSheet, typeof WebLoginSheetWeb>>,
   Conforms<Drift<typeof WebCheckHost, typeof WebCheckHostWeb>>,
   Conforms<Drift<typeof SplashGate, typeof SplashGateWeb>>,
