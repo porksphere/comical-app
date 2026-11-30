@@ -5,9 +5,10 @@
  * restart): "an update exists" stays with the toast and the About row, since it asks for a
  * decision rather than reporting on one already taken.
  */
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { RefreshIcon } from '@/components/icons/ui-icons';
+import { Spinner } from '@/components/spinner';
 import { useAppUpdateAction } from '@/data/use-app-update';
 import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
@@ -28,7 +29,7 @@ export function SidebarUpdate() {
         accessibilityRole="progressbar"
         accessibilityLabel="Downloading update"
         style={styles.button}>
-        <ActivityIndicator size="small" color={theme.textSecondary} />
+        <Spinner size="small" color={theme.textSecondary} />
       </View>
     );
   }

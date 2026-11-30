@@ -1,6 +1,6 @@
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SeriesDetailsPage } from '@/components/series/details-page';
 import { SeriesReaderPage } from '@/components/series/reader-page';
@@ -8,6 +8,7 @@ import { type ReaderSequenceRun, type SeriesReaderParams } from '@/components/se
 import { SearchLayer } from '@/components/series/search-layer';
 import { type SeriesSplit } from '@/components/series/split-handoff';
 import { useNativePush, useViewport } from '@/components/series/viewport';
+import { Spinner } from '@/components/spinner';
 import { DIRECT_CHAPTER_ID } from '@/data/types';
 import { useReaderSequence, type ReaderSequenceParams } from '@/hooks/use-reader-sequence';
 import { traceJS } from '@/lib/gesture-trace';
@@ -210,7 +211,7 @@ function SeriesRoute({ split: routeSplit }: { split: SeriesSplit }) {
             // Cold deep link: the collection query hasn't answered yet (a warm cache resolves
             // synchronously and never shows this).
             <View style={styles.seqLoading}>
-              <ActivityIndicator color="#fff" />
+              <Spinner page color="#fff" />
             </View>
           )
         ) : split === 'reader' ? (

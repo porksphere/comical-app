@@ -1,6 +1,6 @@
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native';
 import { use, useMemo, useRef, type ReactNode, type RefObject } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import { Platform, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import type { LegacyPanGesture as PanGesture } from 'react-native-gesture-handler';
 
 import { ChipRow } from '@/components/chip';
@@ -26,6 +26,7 @@ import {
 import { settingsDivider, settingsRowFrame, SettingsRow, SettingsSection, settingsText, useSettingsDividerColor } from '@/components/settings/settings-row';
 import { SwipeableSettingsRow, swipeActionsOf } from '@/components/settings/swipeable-row';
 import { FOCUS_WASH, FocusRowContext, useFocusRow } from '@/components/settings/use-focus-row';
+import { Spinner } from '@/components/spinner';
 import { UpdateDot, UpdatePip } from '@/components/tab-badge';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, SettingsCardInset, SettingsRowHeight, Spacing } from '@/constants/theme';
@@ -352,7 +353,7 @@ function Field({ field, section, sweep }: { field: SettingsField; section: Setti
           leading={field.marked ? <UpdateDot /> : undefined}
           right={
             field.busy ? (
-              <ActivityIndicator size="small" />
+              <Spinner size="small" />
             ) : field.verb !== undefined ? (
               <ThemedText type="smallBold" style={{ color: tint }}>
                 {field.verb}
@@ -492,7 +493,7 @@ function LinkRowBody({ field, section, id, sweep }: LinkRowProps) {
     );
   }
   if (field.progress !== undefined) trailing.push(<CumulativeDownloadRadial key="progress" fraction={field.progress} size={20} strokeWidth={2.5} />);
-  if (field.busy) trailing.push(<ActivityIndicator key="busy" size="small" />);
+  if (field.busy) trailing.push(<Spinner key="busy" size="small" />);
   if (!field.icon && pip) trailing.push(<View key="pip">{pip}</View>);
   const common = {
     testID: id,
