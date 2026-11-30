@@ -6,7 +6,7 @@ React Native components, many of them drawn to look like iOS (frosted menus, the
 the app back, the spoked refresh spinner, Apple's system tints). This plan does for Android what
 that did for iOS, toward **Material 3 Expressive**, the current revision of Material 3 (Android 16).
 
-Phases 0 to 3 are built (each section says what moved to a later one); the rest is not. Versions checked against the pins in `apps/mobile/package.json`:
+Phases 0 to 4 are built (each section says what moved to a later one); the rest is not. Versions checked against the pins in `apps/mobile/package.json`:
 `@expo/ui` 58.0.23, `expo-router` 58.0.26, `react-native-screens` 5.0.0-beta.1.
 
 ## Where Android stands
@@ -286,16 +286,36 @@ form. The first pass's rules still draw the one list Compose does not (below).
   `settingsText`, `settingsDivider`, `useSettingsDividerColor` in `settings-row.tsx`), the
   Material 3 switch drawn in React Native (`ThemedSwitch`), and its swipe.
 
-### 4. Content
+### 4. Content (built)
 
-React Native views throughout; this is tokens, shape and motion.
+React Native views throughout, drawn from Material's tokens (`constants/material.ts`: `Shape`,
+`Motion`, `StateLayer`), with Compose where something waits or a menu is chosen from.
 
-- Cards, chips, badges, empty and retry states, the series page's buttons, skeletons.
-- `ActivityIndicator` (43 uses) tinted from the palette; full-page loads take `LoadingIndicator`.
-- `SettingsTint`'s Apple palette replaced on Android.
-- The series card's hold menu, per decision 3.
-- The series zoom is already a container transform and stays; its corner and easing take the
-  motion tokens. The reader's page chrome keeps its own dark ink.
+- **Spinners.** `Spinner` (`components/spinner.tsx`) is every spinner: on Android a control's wait
+  is the platform's spinner in the primary colour, and a screen's, sheet's or panel's wait
+  (`page`) is Expressive's `LoadingIndicator`, hosted only while it lasts. The list screens'
+  first load, the bridge and tracker settings, the tracker panel and the sign-in sheet take it.
+- **Buttons.** `MaterialButton` is Material's 40dp button in content (`filled`, `tonal`, `text`),
+  round at rest and squaring off under the finger, Expressive's shape morph on the spatial spring;
+  the retry state's Sign in, Verify and Retry are it. The series page's actions keep their
+  layout and the Read button its ink, and take Material's sizes and type (56dp Read, title
+  medium; 40dp bar buttons, label large), the tonal secondary container for the rest, the ripple
+  and the same press morph.
+- **Chips and badges.** Chips are Material's 32dp, the small corner and label large, each keeping
+  its tag group's colour. A cover's unread count and rank are Material's large badge in the
+  primary colour; a bridge's own badges keep the tones it chose.
+- **Skeletons** pulse on the highest container tone, so they take the wallpaper's tint.
+- **Settings tiles.** `SettingsTint`'s Apple colours become Material tonal pairs on Android
+  (`tonalTile`): the primary container of a palette seeded from each category's colour, the glyph
+  in its on-container tone, as Android's own Settings draw their categories.
+- **The card's hold menu** (decision 3). The popup lifts the cover as before, over the opaque
+  scrim, and its menu is Material's items on Material's menu container, drawn in place under the
+  cover (`MaterialMenuPanel`) so the popup's placement and resize still carry it. Each row draws
+  its Material Symbol leading. Android has no hold-and-drag through a menu, so a finger lifted over
+  a row chooses nothing; Save's collections take the menu's place rather than unfolding over it.
+- **The zoom keeps its springs.** Expressive's motion is springs too, and the zoom's are a port
+  tuned with the drag maths built on them (AGENTS.md's zoom section); its corner is the card's,
+  which keeps the book's shape.
 
 ### 5. The system
 
