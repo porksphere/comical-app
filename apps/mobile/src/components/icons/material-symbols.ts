@@ -2,7 +2,8 @@ import type { ImageSourcePropType } from 'react-native';
 
 /**
  * The Material Symbol Android draws for the SF Symbol a menu row or a select verb names
- * (`MenuRowSpec.symbol`, `SelectVerb.symbol`), so a row names its native glyph once and each
+ * (`MenuRowSpec.symbol`, `SelectVerb.symbol`,
+ * `SettingsRowAction.symbol`), so a row names its native glyph once and each
  * platform draws its own. Those fields are typed by this table's keys: a symbol with no pair here
  * fails the typecheck. Rounded, weight 400, 24dp, as the vector drawables Google publishes for
  * Android (assets/material-symbols, the `tint` attribute taken off), which the Jetpack Compose
@@ -10,6 +11,7 @@ import type { ImageSourcePropType } from 'react-native';
  * bundle carries the files.
  */
 const MATERIAL_SYMBOLS = {
+  checkmark: require('@/assets/material-symbols/check.xml'),
   'checkmark.circle': require('@/assets/material-symbols/check_circle.xml'),
   'xmark.circle': require('@/assets/material-symbols/cancel.xml'),
   xmark: require('@/assets/material-symbols/close.xml'),
@@ -23,6 +25,10 @@ const MATERIAL_SYMBOLS = {
   'person.crop.circle': require('@/assets/material-symbols/account_circle.xml'),
   play: require('@/assets/material-symbols/play_arrow.xml'),
   pause: require('@/assets/material-symbols/pause.xml'),
+  'pause.fill': require('@/assets/material-symbols/pause_fill.xml'),
+  'play.fill': require('@/assets/material-symbols/play_arrow_fill.xml'),
+  pencil: require('@/assets/material-symbols/edit.xml'),
+  'arrow.clockwise': require('@/assets/material-symbols/refresh.xml'),
   'arrow.up': require('@/assets/material-symbols/arrow_upward.xml'),
   'arrow.down.circle': require('@/assets/material-symbols/arrow_circle_down.xml'),
   'arrow.down.to.line': require('@/assets/material-symbols/download.xml'),

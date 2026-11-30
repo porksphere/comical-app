@@ -101,10 +101,16 @@ export function useTouchPullToRefresh(scrollY: SharedValue<number>, onRefresh: (
     }
   }, [pullY, onRefresh]);
 
+  const cancel = useCallback(() => {
+    if (!pulling.current) return;
+    pulling.current = false;
+    pullY.set(withTiming(0, { duration: 150 }));
+  }, [pullY]);
+
   const onTouchStart = useCallback((e: GestureResponderEvent) => start(e.nativeEvent.pageY), [start]);
   const onTouchMove = useCallback((e: GestureResponderEvent) => move(e.nativeEvent.pageY), [move]);
   // The pull as its three moments, for a source that is not a touch event (Android's list anchor).
-  const touch = useMemo(() => ({ start, move, end }), [start, move, end]);
+  const touch = useMemo(() => ({ start, move, end, cancel }), [start, move, end, cancel]);
 
   // Here the list translates by the pull itself, so the wrapper offset *is* `pullY` — exposed under
   // the same name the native hook uses (where the two differ) so the caller can treat them alike.

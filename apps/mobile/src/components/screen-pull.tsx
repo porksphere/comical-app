@@ -1,16 +1,20 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
-/** A pull's three moments, `y` the finger's place down the window in points. */
+import type { PullPhase } from '../../modules/content-scroll-view';
+
+/** A pull's moments, `y` the finger's place down the window in points. */
 export type PullTouch = {
   start: (y: number) => void;
   move: (y: number) => void;
   end: () => void;
+  /** Something under the finger took the gesture (a row held to be dragged): let go, no refresh. */
+  cancel: () => void;
 };
 
 type ScreenPull = {
   /** Takes the screen's pull, and gives back what takes it away again. */
   register: (pull: PullTouch) => () => void;
-  touch: (phase: 'start' | 'move' | 'end', y: number) => void;
+  touch: (phase: PullPhase, y: number) => void;
 };
 
 const ScreenPullContext = createContext<ScreenPull | null>(null);
@@ -28,11 +32,12 @@ export function ScreenPullProvider({ children }: { children: ReactNode }) {
       if (pull.current === next) pull.current = null;
     };
   }, []);
-  const touch = useCallback((phase: 'start' | 'move' | 'end', y: number) => {
+  const touch = useCallback((phase: PullPhase, y: number) => {
     const to = pull.current;
     if (!to) return;
     if (phase === 'start') to.start(y);
     else if (phase === 'move') to.move(y);
+    else if (phase === 'cancel') to.cancel();
     else to.end();
   }, []);
   const value = useMemo(() => ({ register, touch }), [register, touch]);
