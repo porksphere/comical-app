@@ -6,7 +6,6 @@ import {
   Column,
   DropdownMenu,
   DropdownMenuItem,
-  FlowRow,
   HorizontalDivider,
   Icon,
   IconButton,
@@ -14,7 +13,6 @@ import {
   RNHostView,
   Row,
   Slider,
-  SuggestionChip,
   Switch,
   Text,
   TextField,
@@ -41,6 +39,7 @@ import {
 import { Fragment, use, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
+import { ChipRow } from '@/components/chip';
 import { materialSymbol } from '@/components/icons/material-symbols';
 import { MaterialHost } from '@/components/material-host';
 import { ScreenScrollView } from '@/components/screen-scroll-marker';
@@ -60,7 +59,7 @@ import {
 } from '@/components/settings/settings-form';
 import { FOCUS_WASH, FocusRowContext, useFocusRow, washHex } from '@/components/settings/use-focus-row';
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, SettingsCardRadius } from '@/constants/theme';
+import { MaxContentWidth, SettingsCardRadius, Spacing } from '@/constants/theme';
 import { useReselectScrollToTop } from '@/hooks/use-scroll-to-top-on-reselect';
 import { useSettingsScrollPadding } from '@/hooks/use-settings-scroll-padding';
 import { useTheme } from '@/hooks/use-theme';
@@ -452,20 +451,14 @@ function Field({ field, section, shape, ask, onFocusLayout }: FieldProps) {
         </Segment>
       );
     case 'chips':
+      // The app's own chips, hosted, as the iOS form does: one chip, drawn once, everywhere.
       return (
         <Segment id={id} shape={shape}>
-          <FlowRow
-            horizontalArrangement={{ spacedBy: 8 }}
-            verticalArrangement={{ spacedBy: 0 }}
-            modifiers={[fillMaxWidth(), padding(ROW_INSET, 8, ROW_INSET, 8)]}>
-            {field.items.map((item) => (
-              <SuggestionChip key={item}>
-                <SuggestionChip.Label>
-                  <Text style={{ typography: 'labelLarge' }}>{item}</Text>
-                </SuggestionChip.Label>
-              </SuggestionChip>
-            ))}
-          </FlowRow>
+          <Hosted>
+            <View style={styles.chips}>
+              <ChipRow labels={[...field.items]} accent />
+            </View>
+          </Hosted>
         </Segment>
       );
     case 'custom':
@@ -851,6 +844,10 @@ const styles = StyleSheet.create({
   tile: {
     width: TILE,
     height: TILE,
+  },
+  chips: {
+    paddingVertical: Spacing.three,
+    paddingHorizontal: ROW_INSET,
   },
   content: {
     width: '100%',
