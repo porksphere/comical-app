@@ -1,7 +1,6 @@
 import { useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BackHandler,
   Platform,
   Pressable,
   StyleSheet,
@@ -54,6 +53,7 @@ import { useSeriesPaneWidth } from '@/lib/series-pane-context';
 import { holdSeriesBackdrop, seriesReaderDim } from '@/lib/series-backdrop';
 import { type ZoomRect } from '@/lib/series-zoom';
 import { ScreenStatusBar } from '@/lib/status-bar';
+import { addBackPress } from '@/lib/back-press';
 import { SeriesDetailsHost } from '@/components/series/details-host';
 import { PersistentBack } from '@/components/series/persistent-back';
 import {
@@ -533,7 +533,7 @@ export function SeriesDetailsPage({
   // registers later still, so it takes the event first (see SeriesSplit).
   useEffect(() => {
     if (Platform.OS !== 'android' || !isTop) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+    const sub = addBackPress(() => {
       closeLayer();
       return true;
     });

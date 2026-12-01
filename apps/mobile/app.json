@@ -29,7 +29,7 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": true
     },
     "web": {
       "output": "static",
@@ -42,7 +42,16 @@
         {
           "backgroundColor": "#0B0B0B",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 160
+          "imageWidth": 160,
+          "android": {
+            "backgroundColor": "#FFFFFF",
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 160,
+            "dark": {
+              "backgroundColor": "#0B0B0B",
+              "image": "./assets/images/splash-icon.png"
+            }
+          }
         }
       ],
       [

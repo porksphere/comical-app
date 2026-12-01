@@ -35,6 +35,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { SplashGate } from '@/components/splash-gate';
 import { barExtentLayout } from '@/components/bar-extent';
+import { useSystemBackAtRoot } from '@/lib/back-press';
 import { pushedScreen, useBarMaterial, useSettingsScreen } from '@/lib/native-bar';
 import { DemoBanner } from '@/components/demo-banner';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -148,6 +149,7 @@ function RootNavigation() {
   const barMaterial = useBarMaterial();
   const settingsScreen = useSettingsScreen();
   useWindowThemeColor(theme.background);
+  useSystemBackAtRoot();
   const filterSheet: ComponentProps<typeof Stack.Screen>['options'] = {
     headerShown: false,
     presentation: 'formSheet',
