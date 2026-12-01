@@ -1326,8 +1326,8 @@ already in force.
   island per screen, sized to its content inside the screen's React Native scroll view, so the
   bar's tone, the pull, a tab's reselect and a focused row stay the scroller's. A group is
   Expressive's segmented list (rows 2dp apart, the outer corners large, the inner small), its rows
-  Compose's list items, switches, sliders, text fields, badges and chips. React Native goes into a
-  row only for what Compose has no part for here: a `custom` field, a row's picture (`RowIcon`,
+  Compose's list items, switches, sliders, text fields and badges. React Native goes into a
+  row only for what Compose has no part for here: a `custom` field, the app's chips, a row's picture (`RowIcon`,
   hosted at its own size: a hosted React Native root stretches to what it is offered) and
   selectable text. A list of things takes Android's gestures, not iOS's: a row held and dragged
   into order (`modules/material-reorder`, ours, since Compose has no reorderable list yet: move to
@@ -1344,8 +1344,9 @@ already in force.
   `constants/material.ts`). A spinner is `Spinner`, never React Native's `ActivityIndicator`
   directly: Android's takes the primary colour, and a screen's wait (`page`) is Expressive's
   loading indicator. A button in content is `MaterialButton` on Android, round at rest and
-  squaring off under the finger; the series page's actions do the same. Chips are 32dp on the
-  small corner; a settings category's tile is its colour's Material tonal pair (`tonalTile`).
+  squaring off under the finger; the series page's actions do the same. Chips stay the app's
+  capsules in their group's colour; a settings category's tile is its colour's Material tonal
+  pair (`tonalTile`).
 - **The series card's hold menu is Material's items** (`MaterialMenuPanel`), drawn in place under
   the lifted cover by the popup that places them; a finger lifted over a row chooses nothing, and
   Save's collections take the menu's place.

@@ -260,7 +260,7 @@ form. The first pass's rules still draw the one list Compose does not (below).
   on it. There is no chevron.
 - **Fields.** A `text` field is Material's filled text field on the row's tone, labelled by the
   setting, with a reveal on a secret; a `stepper` the discrete slider phase 1 made it; `chips`
-  Material's suggestion chips; a `note` a block in the group; a `custom` field the screen's own
+  the app's own, hosted; a `note` a block in the group; a `custom` field the screen's own
   React Native, hosted in a row. Selectable text (a commit, a logged failure) is React Native's,
   hosted, since Compose's selection container is not in `@expo/ui`.
 - **Choices.** A `select` row opens Material's list-preference dialog (radio buttons; a pick
@@ -301,9 +301,12 @@ React Native views throughout, drawn from Material's tokens (`constants/material
   layout and the Read button its ink, and take Material's sizes and type (56dp Read, title
   medium; 40dp bar buttons, label large), the tonal secondary container for the rest, the ripple
   and the same press morph.
-- **Chips and badges.** Chips are Material's 32dp, the small corner and label large, each keeping
-  its tag group's colour. A cover's unread count and rank are Material's large badge in the
-  primary colour; a bridge's own badges keep the tones it chose.
+- **Badges.** A cover's unread count and rank are Material's large badge in the primary colour;
+  a bridge's own badges keep the tones it chose.
+- **Chips stay the app's capsules**, filled in their tag group's colour, on every platform for
+  now, the settings list's included (hosted, as the iOS form hosts them). Material's 32dp chips
+  on the small corner were built and taken back out: an official chip is outlined and unfilled,
+  which loses the group colour that tells a genre from an artist.
 - **Skeletons** pulse on the highest container tone, so they take the wallpaper's tint.
 - **Settings tiles.** `SettingsTint`'s Apple colours become Material tonal pairs on Android
   (`tonalTile`): the primary container of a palette seeded from each category's colour, the glyph
