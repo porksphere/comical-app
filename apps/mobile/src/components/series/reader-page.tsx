@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Stack, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  BackHandler,
   Platform,
   StyleSheet,
   View,
@@ -61,6 +60,7 @@ import { useDrillRelatedSeries } from '@/lib/series-nav';
 import { useSeriesPaneShowsTop } from '@/lib/series-pane';
 import { holdSeriesBackdrop, seriesReaderDim } from '@/lib/series-backdrop';
 import { useDimWindowControls, useWindowThemeColor, watchWindowTopEdge } from '@/lib/window-controls';
+import { addBackPress } from '@/lib/back-press';
 import { DetailsHint } from '@/components/series/details-hint';
 import { PersistentBack } from '@/components/series/persistent-back';
 import {
@@ -1036,7 +1036,7 @@ export function SeriesReaderPage({
   // leave. (Android-only API — react-native-web's BackHandler stub rejects addEventListener.)
   useEffect(() => {
     if (Platform.OS !== 'android' || !isTop) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+    const sub = addBackPress(() => {
       if (sequence) closeLayer();
       else leaveReaderForDetails();
       return true;

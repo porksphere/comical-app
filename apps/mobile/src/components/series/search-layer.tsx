@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   makeMutable,
@@ -26,6 +26,7 @@ import { trace, traceGate, traceThrottled, useGestureTraceEnabled } from '@/lib/
 import { releaseCommitted } from '@/lib/gesture-release';
 import { IOS_CARD_SHADOW, IOS_CARD_SPRING } from '@/lib/ios-card-pop';
 import { useSeriesPaneWidth } from '@/lib/series-pane-context';
+import { addBackPress } from '@/lib/back-press';
 import SearchScreen from '@/app/search';
 import { DISMISS_COMMIT_FRACTION } from '@/components/series/page-motion';
 import { useViewport } from '@/components/series/viewport';
@@ -114,7 +115,7 @@ export function SearchLayer({
   }, [slideOut, inPane, edgeCommitting, onPopLayer]);
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+    const sub = addBackPress(() => {
       closeLayer();
       return true;
     });

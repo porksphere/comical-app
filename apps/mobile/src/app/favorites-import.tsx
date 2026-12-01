@@ -29,7 +29,7 @@ import { LegendList, type LegendListRef } from '@legendapp/list/react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Holdable } from '@/components/context-menu';
@@ -44,6 +44,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { showToast } from '@/components/toast';
 import { TopBar } from '@/components/top-bar';
+import { Spinner } from '@/components/spinner';
 import { SettingsRowHeight, Spacing } from '@/constants/theme';
 import type { FavoritesImportCandidate, FavoritesImportItem } from '@/data/api';
 import { favoritesImportPreviewQuery, queryKeys } from '@/data/queries';
@@ -275,7 +276,7 @@ export default function FavoritesImportScreen() {
           ListEmptyComponent={
             isLoading ? (
               <View style={styles.state}>
-                <ActivityIndicator size="small" />
+                <Spinner size="small" />
                 <ThemedText type="small" themeColor="textSecondary">
                   Loading favorites…
                 </ThemedText>

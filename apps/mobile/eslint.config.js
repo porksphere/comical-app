@@ -33,6 +33,32 @@ module.exports = defineConfig([
     },
   },
   {
+    // Android hands back to the system only while none of the app's listeners is up (predictive
+    // back's home preview), so every listener has to be counted: src/lib/back-press.ts.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/back-press.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "MemberExpression[object.name='BackHandler'][property.name='addEventListener']",
+          message: "Listen for back with addBackPress (src/lib/back-press.ts), which counts the app's listeners.",
+        },
+      ],
+    },
+  },
+  {
+    // One spinner, drawn from the palette on Android (src/components/spinner.tsx).
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/spinner.tsx", "src/components/spinner.android.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: [{ name: "react-native", importNames: ["ActivityIndicator"], message: "Use Spinner (src/components/spinner.tsx)." }] },
+      ],
+    },
+  },
+  {
     ignores: ["dist/*", "eslint-rules/**"],
   }
 ]);
