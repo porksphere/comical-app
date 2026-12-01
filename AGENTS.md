@@ -1342,7 +1342,7 @@ already in force.
   ties only the last child's scope to the children changing (`material-reorder`).
 - **Content is drawn from Material's tokens** (`Shape`, `Motion`, `StateLayer` in
   `constants/material.ts`). A spinner is `Spinner`, never React Native's `ActivityIndicator`
-  directly: Android's takes the primary colour, and a screen's wait (`page`) is Expressive's
+  directly (the lint holds it): Android's takes the primary colour, and a screen's wait (`page`) is Expressive's
   loading indicator. A button in content is `MaterialButton` on Android, round at rest and
   squaring off under the finger; the series page's actions do the same. Chips stay the app's
   capsules in their group's colour; a settings category's tile is its colour's Material tonal
@@ -1350,6 +1350,17 @@ already in force.
 - **The series card's hold menu is Material's items** (`MaterialMenuPanel`), drawn in place under
   the lifted cover by the popup that places them; a finger lifted over a row chooses nothing, and
   Save's collections take the menu's place.
+- **Back is the system's while it would only leave the app** (`lib/back-press.ts`,
+  `modules/system-back`). Predictive back is on, which on Android 13 to 15 works only because the
+  module registers React Native's back callback there (React Native does it itself only from 16;
+  without it every back press left the app). Android previews the home screen behind the
+  app only while no back callback is enabled; React Native keeps its own enabled for the
+  activity's life, so the root hook (`useSystemBackAtRoot`) switches it off whenever no navigator
+  can go back and none of the app's back listeners is up, and on again the moment either changes.
+  Every listener of the app's own goes through `addBackPress`, which counts them (the lint forbids
+  `BackHandler.addEventListener` elsewhere): an uncounted one would be skipped, and back would
+  leave the app instead of closing what it was meant to. Screens still never preview each other:
+  the stack expo-router renders has no predictive back of its own.
 - **Web does not move.** A base file keeps web's look; Android's goes in a `.android.tsx` sibling
   or behind the palette.
 

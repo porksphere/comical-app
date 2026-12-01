@@ -29,10 +29,11 @@ comical/
 The business-logic core is **TypeScript**, so it runs directly in the RN JS runtime with
 no native bridge — the single biggest reason RN wins here over native (SwiftUI + Compose)
 or Flutter, which would force re-implementing or wrapping the core twice. Native-stack gives
-native headers/large titles. The bottom tab bar itself
-(`src/components/app-tabs.tsx`) is a custom-rendered component rather than `expo-router`'s
-`NativeTabs` — that was tried (including iOS 26's `tabBarMinimizeBehavior`) and reverted; see
-git history / `AGENTS.md` for why.
+native headers/large titles. The tab bar is one per platform: iOS's is the system's,
+`expo-router`'s `NativeTabs` over a `UITabBarController` (`src/components/app-tabs.ios.tsx`);
+Android's is Material 3 Expressive's navigation bar and rail from Compose
+(`modules/material-navigation`), drawn inside the custom shell (`src/components/app-tabs.tsx`)
+that web also uses. See `AGENTS.md` for why each is what it is.
 
 ## On-device runtime (`@comical/host-rn`)
 
@@ -193,8 +194,7 @@ script injected before the page's own runs, so a value left from an earlier visi
 
 ## Web vs. native chrome
 
-Web uses a top nav bar instead of the native Liquid Glass tab bar (see the `.web.tsx` splits in
-the codebase); the screens are shared, only the nav chrome adapts. The web bundle uses the same
-`app-tabs.tsx` bar as native (responsive: bottom bar on narrow viewports, a top-right icon row on
-wide ones). `experiments.baseUrl` (`/comical-app`, for GitHub Pages) applies to the static export
+The screens are shared; only the nav chrome adapts. Web draws the custom shell's own bar
+(`app-tabs.tsx`: a bottom bar on narrow viewports, a sidebar or rail on wide ones), where Android
+draws Material's navigation bar and rail inside the same shell and iOS the system's tab bar. `experiments.baseUrl` (`/comical-app`, for GitHub Pages) applies to the static export
 but not the local dev server, which serves at the root.
