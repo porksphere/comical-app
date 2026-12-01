@@ -131,7 +131,8 @@ while under 250dp tall, List beyond that.
   cover, the title over `detail`, and the row's age at the trailing edge. Each row is a tap target.
 
 In Feature and Strip, a row with a `badge` wears it at its cover's top trailing corner: the app's
-unread pill (`UnreadBadge` in `components/card-badge.tsx`), `#2563eb` with the count in white. In
+unread pill (`UnreadBadge` in `components/card-badge.tsx`), as the app draws it on each platform:
+`#2563eb` with the count in white on iOS, the theme's primary with its on-primary count on Android. In
 Strip it hangs off the corner, half out of the cover, with a thin ring in the widget's background
 colour, as an Activity row's does in the app. In Feature the cover is the whole widget, so the pill
 sits inside its corner. The List draws none.
@@ -142,7 +143,9 @@ In every layout:
 - A row with `progress` draws a thin bar along the bottom edge of its cover (in Feature, under
   the text).
 - The empty state is the widget's name over its empty message, centred.
-- Outside Feature, colours are the system's own for a widget in light and dark.
+- Outside Feature, colours are the system's own for a widget in light and dark. In Feature the
+  words are white over the cover's scrim; a Feature without a cover takes the system's colours
+  too, its words on the surface variant.
 
 NSFW is handled before the feed is written: rows of an NSFW bridge are left out unless the stored
 setting shows them. A session override never applies, since it ends as the app is left and the
@@ -172,8 +175,10 @@ manifest declares the two receivers and is merged into the app's, so there is no
 - **Covers:** decoded down to about the size drawn, and the same bitmap is used wherever a cover
   appears. `RemoteViews` carries bitmaps to the launcher by value and rejects an update whose
   bitmaps are too large in total.
-- **Colours** are the system's dynamic ones (`GlanceTheme`), and the launcher rounds the widget
-  itself on Android 12 and later. Earlier versions draw it and its covers square.
+- **Colours** are the system's dynamic ones (`GlanceTheme`), the wallpaper's on Android 12 and
+  later, the unread pill included; only the words over a cover's scrim are fixed, in white. The
+  launcher rounds the widget itself on Android 12 and later. Earlier versions draw it and its
+  covers square.
 - **Taps** start an `ACTION_VIEW` intent on the row's `url`, which the app's own `comical` scheme
   receives.
 
