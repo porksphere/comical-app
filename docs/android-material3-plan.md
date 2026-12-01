@@ -6,7 +6,7 @@ React Native components, many of them drawn to look like iOS (frosted menus, the
 the app back, the spoked refresh spinner, Apple's system tints). This plan does for Android what
 that did for iOS, toward **Material 3 Expressive**, the current revision of Material 3 (Android 16).
 
-Phases 0 to 4 are built (each section says what moved to a later one); the rest is not. Versions checked against the pins in `apps/mobile/package.json`:
+Phases 0 to 5 are built (each section says what moved to a later one). Versions checked against the pins in `apps/mobile/package.json`:
 `@expo/ui` 58.0.23, `expo-router` 58.0.26, `react-native-screens` 5.0.0-beta.1.
 
 ## Where Android stands
@@ -320,19 +320,38 @@ React Native views throughout, drawn from Material's tokens (`constants/material
   tuned with the drag maths built on them (AGENTS.md's zoom section); its corner is the card's,
   which keeps the book's shape.
 
-### 5. The system
+### 5. The system (built)
 
-- Predictive back turned on (decision 4). What it buys here: the home screen showing behind the
-  app as a swipe back is about to leave it, and Compose's sheets, menus and dialogs following the
-  finger. It does not preview one screen behind another: the stack expo-router renders has no
-  support for that (Stack v5 does). What has to be checked: the opt-in changes how back reaches
-  the app, and the popups, the series layers, the reader and the search layer each handle back
-  themselves through `BackHandler`, in a set order.
-- The Glance widgets: the hard-coded colours (`#1A1A1A`, `#2563EB`) become theme roles, in
-  `docs/WIDGETS.md` first.
-- Splash background by theme.
-- AGENTS.md gains the Android section these rules add up to; `docs/ARCHITECTURE.md`'s line that
-  the tab bar is one component on every platform is corrected.
+- **Predictive back is on** (decision 4; `predictiveBackGestureEnabled`, which writes
+  `enableOnBackInvokedCallback`), and it is why the flag was off. React Native registers its back
+  callback with the activity's dispatcher only on Android 16 and later (a target of 36 on a device
+  of 36); before that it relies on `onBackPressed()`, which Android 13 to 15 stop calling once an
+  app opts in. With the flag alone, every back press on those versions skipped the app and left
+  it, from any screen (seen on the Android 14 emulator). `modules/system-back` registers React
+  Native's own callback there, the way 16 does it, as the activity comes to the front; React
+  Native's exit switches it off before leaving, so nothing loops. Popups, the series layers, the
+  reader and the search layer then take back in the order they always did (the latest listener
+  first). Compose's sheets, menus and dialogs are windows of their own and follow the finger on a
+  back swipe.
+- **The home preview.** Android shows the home screen behind the app as a back swipe would leave
+  it only while no back callback is enabled, and React Native keeps its own enabled for the
+  activity's life. So `useSystemBackAtRoot` (`lib/back-press.ts`) hands back to the system,
+  through the local module `modules/system-back`, whenever it would only leave the app: no
+  navigator can go back and none of the app's listeners is up. The app's listeners all go through
+  `addBackPress`, which counts them, and the lint forbids any other; expo-router's own listener
+  takes back exactly when a navigator can go back, so between them that is every listener there
+  is. React Native's callback is private to `ReactActivity`, so the module reaches it by its field
+  (kept through minification); where it is not found, back stays React Native's and the
+  Diagnostics log says so once. Screens still do not preview one another: the stack expo-router
+  renders has no predictive back (react-native-screens' Stack v5 does).
+- **Widgets.** The unread pill is the theme's primary with its on-primary count, as the app's is
+  on Android; a Feature widget with no cover takes the system's colours, its words on the surface
+  variant. Only the words over a cover's scrim stay white (`docs/WIDGETS.md`).
+- **Splash** by theme: white in light, the near-black it had in dark (`expo-splash-screen`'s
+  `android` and `dark`). It cannot follow the wallpaper: Android reads it from resources before
+  the app runs.
+- **Docs.** AGENTS.md's Android section holds these rules; `docs/ARCHITECTURE.md` says the tab bar
+  is one per platform.
 
 ## Risks
 
