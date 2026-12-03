@@ -1,0 +1,46 @@
+# Android puts a search's filters in a bottom sheet (app/filter-sheet), opened from the filter
+# button beside the field: a tag-chip search (which runs against the series' own bridge) shows the
+# bridge's filter rows there, and a several-of-a-list row swaps the sheet to its checklist, the
+# system back returning to the filters. iOS's sheet is the system's, whose rows carry no test ids.
+appId: com.porksphere.comical
+---
+- launchApp
+- tapOn:
+    id: "tab.browse"
+- tapOn:
+    id: "series-card[.].*"
+- assertVisible:
+    id: "series-page.details-card"
+- scrollUntilVisible:
+    element:
+      id: "series.tag.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "series.tag.*"
+- extendedWaitUntil:
+    visible:
+      id: "search.filters"
+    timeout: 15000
+- assertVisible:
+    id: "filter.sort"
+- tapOn:
+    id: "search.filters"
+- extendedWaitUntil:
+    visible:
+      id: "filter.genre"
+    timeout: 10000
+- tapOn:
+    id: "filter.genre"
+- extendedWaitUntil:
+    visible:
+      id: "filter.genre.option.*"
+    timeout: 10000
+- back
+- assertVisible:
+    id: "filter.genre"
+- tapOn:
+    id: "filter-sheet.done"
+- back
+- assertVisible:
+    id: "series-page.details-card"

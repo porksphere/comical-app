@@ -4,6 +4,7 @@ export const ROOT_TAB_PATHS = {
   browse: '/',
   library: '/library',
   recent: '/recent',
+  find: '/find',
   settings: '/settings',
 } as const;
 
