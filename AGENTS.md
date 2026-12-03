@@ -1303,9 +1303,11 @@ already in force.
   view given the window's width.
 - **The tab bar and rail are Compose's** (`modules/material-navigation`, `material-nav.android.tsx`):
   Expressive's short navigation bar and wide rail, which `@expo/ui` does not ship. The shell still
-  owns the routes, the slide and the reselect. A Compose view of the app's own is measured at
-  exactly its host's size, and a Material container hands that minimum on to its children: wrap
-  the content in a `Box` or every item is as wide as the screen. A local module with a Compose
+  owns the routes, the slide and the reselect. Its symbols are keyed by tab name
+  (`icons/material-nav-icons.ts`), so a new tab needs its Material Symbol or the typecheck fails.
+  A Compose view of the app's own is measured at exactly its host's size, and a Material container
+  hands that minimum on to its children: wrap the content in a `Box` or every item is as wide as
+  the screen. A local module with a Compose
   view applies `expo-module-gradle-plugin`, and repeats `@expo/ui`'s Compose versions
   (`check:android-compose-deps`).
 - **A top bar is Material's, drawn in React Native** (`BarSurface`, `MATERIAL_BARS`): no rule, the

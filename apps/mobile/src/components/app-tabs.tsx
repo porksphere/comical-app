@@ -79,7 +79,7 @@ import {
   tabBarHideOffset,
   tabBarProgress,
 } from '@/lib/tab-bar-slide';
-import { ROOT_TAB_PATHS } from '@/lib/root-tabs';
+import { ROOT_TAB_PATHS, type TabName } from '@/lib/root-tabs';
 import { useWindowControlsInset } from '@/lib/window-controls';
 import { isTabBarPinned, subscribeTabBarPinned } from '@/lib/tab-bar-visibility';
 
@@ -91,7 +91,7 @@ import { isTabBarPinned, subscribeTabBarPinned } from '@/lib/tab-bar-visibility'
  *  collections for Library, its two views for Recent. Rendered in the SIDEBAR ONLY, as the rows
  *  under the destination's own heading. */
 const TABS: {
-  name: string;
+  name: TabName;
   href: string;
   label: string;
   Icon: LucideIcon;
@@ -564,7 +564,7 @@ export default function AppTabs() {
                 // The rail's own surface carried up under the status bar, which the rail stands below.
                 <View style={[styles.materialRail, { paddingTop: insets.top, backgroundColor: theme.background }]}>
                   <View style={styles.materialRail}>
-                    <MaterialNav rail tabs={TABS} onPress={pressMaterialTab} onSearch={openSearch} />
+                    <MaterialNav rail tabs={TABS} onPress={pressMaterialTab} />
                   </View>
                 </View>
               ) : (

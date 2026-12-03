@@ -27,10 +27,7 @@ export type MaterialNavigationProps = {
   selected: string;
   /** The rail down a side, in place of the bar along the bottom. */
   rail?: boolean;
-  /** The rail's header: an icon button above its items. Not drawn on the bar. */
-  action?: { label: string; icon: string; testTag?: string };
   onSelect: (event: { nativeEvent: { key: string } }) => void;
-  onAction?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 

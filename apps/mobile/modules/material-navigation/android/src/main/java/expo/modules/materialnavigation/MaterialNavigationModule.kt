@@ -10,7 +10,6 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
@@ -48,18 +47,10 @@ class NavigationItem : Record {
   @Field val testTag: String? = null
 }
 
-/** The rail's header action: an icon button above its items. */
-class NavigationAction : Record {
-  @Field val label: String = ""
-  @Field val icon: String = ""
-  @Field val testTag: String? = null
-}
-
 data class MaterialNavigationProps(
   val items: List<NavigationItem> = emptyList(),
   val selected: String = "",
-  val rail: Boolean = false,
-  val action: NavigationAction? = null
+  val rail: Boolean = false
 ) : ComposeProps
 
 class SelectEvent(@Field val key: String = "") : Record
@@ -75,7 +66,6 @@ class MaterialNavigationModule : Module() {
 
     View<MaterialNavigationProps>("MaterialNavigationView") {
       val onSelect by Event<SelectEvent>()
-      val onAction by Event<Unit>()
 
       Content { props ->
         // The host measures its content at exactly its own size, and the bar hands its minimum
@@ -85,17 +75,7 @@ class MaterialNavigationModule : Module() {
           // The window's insets are the page's to handle: it stands the bar on the bottom inset
           // and the rail under the status bar itself.
           if (props.rail) {
-            val action = props.action
-            WideNavigationRail(
-              windowInsets = WindowInsets(0, 0, 0, 0),
-              header = action?.let {
-                {
-                  IconButton(onClick = { onAction(Unit) }, modifier = tagged(it.testTag)) {
-                    Icon(remember(it.icon) { symbol(it.icon) }, contentDescription = it.label)
-                  }
-                }
-              }
-            ) {
+            WideNavigationRail(windowInsets = WindowInsets(0, 0, 0, 0)) {
               props.items.forEach { item ->
                 key(item.key) {
                   val selected = item.key == props.selected
@@ -132,10 +112,8 @@ class MaterialNavigationModule : Module() {
   }
 }
 
-private fun NavigationItem.tagged(): Modifier = tagged(testTag)
-
-private fun tagged(tag: String?): Modifier =
-  tag?.let { Modifier.semantics { testTagsAsResourceId = true }.testTag(it) } ?: Modifier
+private fun NavigationItem.tagged(): Modifier =
+  testTag?.let { Modifier.semantics { testTagsAsResourceId = true }.testTag(it) } ?: Modifier
 
 @Composable
 private fun ItemIcon(item: NavigationItem, selected: Boolean) {
