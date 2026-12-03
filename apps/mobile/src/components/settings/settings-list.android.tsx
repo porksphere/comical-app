@@ -359,7 +359,10 @@ function Field({ field, section, shape, ask, onFocusLayout }: FieldProps) {
         />
       );
     case 'check': {
-      const mark = field.mark === 'checked' ? CHECK : field.mark === 'excluded' ? EXCLUDED : undefined;
+      // Always mounted, tinted away while unmarked: a trailing slot added once the row has
+      // composed is never drawn.
+      const tint = field.mark === 'checked' ? theme.accent : field.mark === 'excluded' ? theme.danger : TRANSPARENT;
+      const source = field.mark === 'excluded' ? EXCLUDED : CHECK;
       return (
         <Item
           id={id}
@@ -372,7 +375,7 @@ function Field({ field, section, shape, ask, onFocusLayout }: FieldProps) {
           }}
           headline={field.label}
           supporting={field.description}
-          trailing={mark ? <Icon source={mark} size={24} tint={field.mark === 'checked' ? theme.accent : theme.danger} /> : undefined}
+          trailing={source ? <Icon source={source} size={24} tint={tint} /> : undefined}
         />
       );
     }
@@ -517,6 +520,9 @@ function Item({
     : [];
   return (
     <ListItem
+      // Built again when a slot comes or goes (a badge appearing, a spinner while busy): a slot an
+      // item gains once it has composed is not drawn.
+      key={`${supporting ? 's' : ''}${leading ? 'l' : ''}${trailing ? 't' : ''}`}
       colors={{ containerColor: wash ? washHex(theme.accent, theme.backgroundElement, FOCUS_WASH) : theme.backgroundElement }}
       modifiers={[fillMaxWidth(), ...cut(shape), ...target, ...extra, testTag(id), ...(disabled ? [alpha(DISABLED)] : [])]}>
       <ListItem.HeadlineContent>
