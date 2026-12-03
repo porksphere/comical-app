@@ -385,7 +385,11 @@ bar's search field over a tag search or a long list). A new filter kind is added
 is its own view controller and the app-root overlays render behind it, so it runs a stack of its
 own and pushes each checklist as a screen; the Search screen hands it its filters through
 `data/filter-sheet.ts` (a one-slot module store, like `search-intent.ts`), since a root-stack modal
-cannot reach the screen's state by context. Search and results share the tab's one UINavigationBar with the screen under
+cannot reach the screen's state by context. Android takes the same fields as a Material bottom
+sheet (`app/filter-sheet`, the same `formSheet` presentation, opened from a filter button beside
+the field), drawn by the app's settings renderer; an Android sheet can't hold a stack, so there a
+checklist takes the sheet's place, the back arrow and the system back returning to the filters.
+The web keeps the shutter of chips under the field. Search and results share the tab's one UINavigationBar with the screen under
 them, so their push animates the bar natively, as does an in-tab series page's. The tab copies
 live under each tab's `in-tab/` on purpose: expo-router resolves a plain `/series` to whichever
 matching route shares the most groups with the current one, so a copy at `<tab>/series` captures
@@ -401,10 +405,17 @@ the modal itself the search layer vanished on open and every open mounted the pa
 
 `apps/mobile/src/components/app-tabs.tsx` is the Android + web shell (`expo-router/ui`'s headless
 `Tabs`/`TabList`/`TabTrigger`, plain `Pressable`s): the sliding bottom bar on phones, the side
-navigation on wider windows, and the web-only panes.
+navigation on wider windows, and the web-only panes. Its bar and its rail carry a Search tab as
+iOS's does (route `find`, the Search screen's `tab` mode), the way the Play Store's and Google
+Photos' bars have one: the source cards before anything is typed, the picked source's picture
+beside the field opening the sources (`Selector`'s `thumbOnly`), the bottom bar sliding away with
+its list, and a re-tap going to the top and the field, as the Play Store's does. The labelled
+sidebar lists only destinations with a scope, so it keeps a Search entry of its own (on the web,
+the shell's field). Browse carries no search control of its own anywhere but beside the desktop's
+sidebar, where its button opens a bridge's own search with its filters.
 
 History and New chapters (the activity feed) share ONE tab, Recent (`app/(tabs)/recent`), so a
-phone's bar has room for Settings and, on iOS, the search tab. Recent, not Reading: a Library
+phone's bar has room for Settings and the Search tab. Recent, not Reading: a Library
 collection called Reading is common, and the sidebar showed the two one above the other. Which
 list it shows is a persisted scope of the tab (`hooks/use-recent-view.ts`), the way a bridge is Browse's: the views are
 `components/recent/history-view.tsx` and `activity-view.tsx`, each a hook handing its rows and its

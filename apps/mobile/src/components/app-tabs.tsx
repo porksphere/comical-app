@@ -134,6 +134,10 @@ const TABS: {
     Scope: SidebarRecent,
     selectDefault: () => setRecentView('history'),
   },
+  // The Search screen as a tab of its own, as iOS's system search tab is and as the Play Store's
+  // and Google Photos' bars have one: in the bar and the rail. The labelled sidebar lists only
+  // destinations with a scope, so it keeps its own Search entry (or, on the web, the shell's field).
+  { name: 'find', href: ROOT_TAB_PATHS.find, label: 'Search', Icon: Search },
   { name: 'settings', href: ROOT_TAB_PATHS.settings, label: 'Settings', Icon: Settings },
 ];
 
@@ -467,25 +471,15 @@ export default function AppTabs() {
     if (!railSearch) clearSidebarSearches();
   }, [railSearch]);
   useKeyboardShortcut('search', () => {
+    // Where the Search tab is shown (the bar, the rail), the shortcut is that tab.
+    if ((isMobile || rail) && activeTab) return router.navigate(ROOT_TAB_PATHS.find as never);
     if (!railSearch || !activeTab) return openSearch();
     closeSettingsModal();
     focusSidebarSearch();
   });
   const sidebarChildren = useMemo(() => {
     const row = (name: string) => triggers[TABS.findIndex((tab) => tab.name === name)];
-    if (rail) {
-      return [
-        <SidebarRailItem
-          key="search"
-          testID="sidebar.search"
-          Icon={Search}
-          label="Search"
-          accessibilityRole="button"
-          onPress={openSearch}
-        />,
-        ...triggers,
-      ];
-    }
+    if (rail) return triggers;
     // A FLAT array with keys, not Fragments, built here rather than inside `AppSidebar` because only
     // this file knows the tab table the groups hang off. Which groups are OPEN is independent of
     // which tab is active, so more than one shows at once — a group is always rendered and
@@ -504,7 +498,7 @@ export default function AppTabs() {
         ];
       }),
     ];
-  }, [triggers, activeTab, rail, openSearch]);
+  }, [triggers, activeTab, rail]);
 
   const sidebarActions: SidebarAction[] = [
     // The web's search is the shell's field in the bar; a device opens the Search screen from here.

@@ -20,8 +20,7 @@ import { BridgeThumb } from '@/components/bridge-thumb';
 import { GlassCapsule, SHELL_SEARCH_RESERVE } from '@/components/glass-surface';
 import { GridSkeleton } from '@/components/grid-skeleton';
 import { ContentFeed } from '@/components/content-feed';
-import { FilterIcon, SearchIcon } from '@/components/icons/ui-icons';
-import { SearchPill } from '@/components/search-pill';
+import { FilterIcon } from '@/components/icons/ui-icons';
 import { RetryBlock } from '@/components/retry-block';
 import { SeriesGrid } from '@/components/series-grid';
 import { BridgeThumbSize, Selector } from '@/components/selector';
@@ -72,7 +71,7 @@ import { useHomeHero, useHomeHeroEntries } from '@/hooks/use-home-hero';
 import { useHideTabBarOnScroll } from '@/hooks/use-hide-tab-bar-on-scroll';
 import { NATIVE_HEADER, useTopChromeHeight } from '@/hooks/use-native-header';
 import { useWindowSize } from '@/hooks/use-window-size';
-import { useIsLargeScreen, useTopBarHeight } from '@/hooks/use-responsive';
+import { useTopBarHeight } from '@/hooks/use-responsive';
 import { useSlidingBar } from '@/hooks/use-sliding-bar';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useRevealDim } from '@/hooks/use-reveal-dim';
@@ -604,9 +603,8 @@ export default function BrowseScreen() {
   const glass = useGlassChrome();
   // Match the bridge dropdown's thumbnail size so the bar reads at the same scale.
   const thumbSize = BridgeThumbSize;
-  // Desktop shows an always-visible search pill in the top bar; mobile shows just a search icon.
-  // Both open the pushed Search screen (search field in its own top bar, filters + results below).
-  const isLargeScreen = useIsLargeScreen();
+  // Search is a tab of its own (the bar, the rail) or the sidebar's; beside the desktop's sidebar
+  // this bar keeps only a bridge's own search, with its filters (below).
   // Asked of the layout, not derived from width: only this subtree has the rail, and the answer has
   // to be the same latch that decided to render it (see `navInsetFor`).
   const railNav = useHasSidebar();
@@ -778,43 +776,7 @@ export default function BrowseScreen() {
               </GlassCapsule>
             </Pressable>
           )
-        ) : isLargeScreen && railNav ? (
-          // Wide: the shared trailing control every content tab uses (see `search-pill`). No right
-          // margin — the icon nav the centred version reserved room for doesn't exist at this width.
-          <View style={styles.searchPillTrailing}>
-            <SearchPill testID="browse.search-pill" onPress={openSearch} />
-          </View>
-        ) : isLargeScreen ? (
-          // Desktop below the rail breakpoint: unchanged — a centred pill, with the right margin
-          // still reserving room for the top-right icon nav.
-          <View style={styles.searchPillWrap}>
-            <Pressable
-              testID="browse.search-pill"
-              onPress={openSearch}
-              accessibilityRole="button"
-              accessibilityLabel="Search"
-              style={styles.searchPill}>
-              <ThemedView type="backgroundElement" style={styles.searchPillInner}>
-                <SearchIcon color={theme.textSecondary} size={16} />
-                <ThemedText type="small" themeColor="textSecondary">
-                  Search…
-                </ThemedText>
-              </ThemedView>
-            </Pressable>
-          </View>
-        ) : (
-          // Mobile: just the lucide search icon, pushed to the trailing edge, until you're on the
-          // Search screen (where the real field appears in its top bar).
-          <Pressable
-            testID="browse.search-icon"
-            onPress={openSearch}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Search"
-            style={styles.searchIconButton}>
-            <SearchIcon color={theme.text} size={22} />
-          </Pressable>
-        )}
+        ) : null}
       </Animated.View>
     </BarSurface>
   );
@@ -1117,36 +1079,9 @@ const styles = StyleSheet.create({
   // NO `flex: 1` — pinned to `cardWidth` at the call site, so a short last row ends rather than
   // stretching its cards (which is what the old spacer views existed to prevent).
   cell: {},
-  // Desktop search pill: takes the middle of the selector row (flex), capped so it reads as a
-  // search bar, with a right margin reserving space for the desktop tab-icon nav (app-tabs).
-  // No margin: the top-right icon row this used to clear no longer exists at any width, so the pill
-  // simply centres.
-  // only ~14px of clearance (measured), which is how a near-identical overlap surfaced on the
-  // Library screen's own trailing icons once they needed the same reservation (see
-  // tab-title-bar.tsx's `rightDesktop`).
-  searchPillWrap: {
-    flex: 1,
-    alignItems: 'center',
-  },
+  // The desktop bar's bridge-search button, at the row's end.
   searchPillTrailing: {
     flex: 1,
     alignItems: 'flex-end',
-  },
-  searchPill: {
-    width: '100%',
-    maxWidth: 420,
-  },
-  searchPillInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    height: 40,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  // Mobile search icon: pushed to the trailing edge of the selector row.
-  searchIconButton: {
-    marginLeft: 'auto',
-    padding: Spacing.one,
   },
 });

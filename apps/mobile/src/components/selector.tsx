@@ -43,6 +43,9 @@ type SelectorProps = {
   labels?: Record<string, string>;
   /** Visual size of the trigger text. */
   size?: 'title' | 'subtitle' | 'small';
+  /** The trigger as the chosen option's picture alone, for a bar with no room for a word: the search
+   *  tab's source, beside its field. */
+  thumbOnly?: boolean;
   /** Automation selector for the trigger; each option derives `${testID}.option.<value>` (see src/lib/test-id.ts). */
   testID: string;
 };
@@ -80,7 +83,7 @@ export function SelectorCaret({ size = 'subtitle', font }: { size?: SelectorProp
 }
 
 /** Tappable label that opens a single-select bottom-sheet menu (via the overlay system). */
-export function Selector({ title, value, options, onChange, thumbnails, all, labels, size = 'title', testID }: SelectorProps) {
+export function Selector({ title, value, options, onChange, thumbnails, all, labels, size = 'title', thumbOnly, testID }: SelectorProps) {
   const { ref, openAt } = useAnchoredOverlay();
   const theme = useTheme();
   const { hovered, handlers } = useHover();
@@ -93,6 +96,8 @@ export function Selector({ title, value, options, onChange, thumbnails, all, lab
       testID={testID}
       ref={ref}
       {...handlers}
+      accessibilityRole="button"
+      accessibilityLabel={thumbOnly ? `${title}, ${shown}` : undefined}
       style={[styles.trigger, hovered && { backgroundColor: glass ? theme.glassHover : theme.backgroundSelected }]}
       onPress={() =>
         openAt(
@@ -115,13 +120,25 @@ export function Selector({ title, value, options, onChange, thumbnails, all, lab
           { popover: options.length <= MENU_MAX_ROWS },
         )
       }>
-      <ThemedText
-        type={size}
-        numberOfLines={1}
-        style={[styles.triggerLabel, size === 'subtitle' && subtitle.label]}>
-        {shown}
-      </ThemedText>
-      <SelectorCaret size={size} font={font} />
+      {thumbOnly ? (
+        <BridgeThumb
+          uri={thumbnails?.[value]}
+          label={shown}
+          all={all !== undefined && value === all}
+          size={BridgeThumbSize}
+          style={styles.optionThumb}
+        />
+      ) : (
+        <>
+          <ThemedText
+            type={size}
+            numberOfLines={1}
+            style={[styles.triggerLabel, size === 'subtitle' && subtitle.label]}>
+            {shown}
+          </ThemedText>
+          <SelectorCaret size={size} font={font} />
+        </>
+      )}
     </Pressable>
   );
 }
