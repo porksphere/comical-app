@@ -1,7 +1,8 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { OptionMenu, OptionRow } from '@/components/overlay/option-menu';
+import { MATERIAL_OPTION_MENUS, MaterialOptionMenu } from '@/components/overlay/material-option-menu';
+import { OptionMenu, OptionMenuButton, OptionRow } from '@/components/overlay/option-menu';
 import { OptionList, useAnchoredOverlay, useOverlay, useOverlayPresentation } from '@/components/overlay/overlay';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -103,24 +104,43 @@ export function SortControl({
   onSortChange: (sort: SortState) => void;
   showLabel?: boolean;
 }) {
+  const theme = useTheme();
   const currentSortLabel = sortOptions.find((o) => o.key === sort?.key)?.label ?? sortOptions[0]?.label ?? '';
-  return (
-    <SortButton
-      label={currentSortLabel}
-      showLabel={showLabel}
-      render={() => (
-        <SortMenu
-          title="Sort by"
-          options={sortOptions.map((o) => o.label)}
-          selected={currentSortLabel}
-          onSelect={(label) => {
-            const opt = sortOptions.find((o) => o.label === label);
-            if (opt) onSortChange({ key: opt.key, ascending: true });
-          }}
-        />
-      )}
-    />
+  const select = (label: string) => {
+    const opt = sortOptions.find((o) => o.label === label);
+    if (opt) onSortChange({ key: opt.key, ascending: true });
+  };
+  const menu = () => (
+    <SortMenu title="Sort by" options={sortOptions.map((o) => o.label)} selected={currentSortLabel} onSelect={select} />
   );
+  // Android's bar: an icon button hanging Material's dropdown, as the Library's sort is.
+  if (MATERIAL_OPTION_MENUS && !showLabel) {
+    return (
+      <OptionMenuButton
+        testID="filter.sort"
+        accessibilityLabel="Sort"
+        icon={<SortIcon color={theme.text} size={22} />}
+        render={menu}
+        material={(state) => (
+          <MaterialOptionMenu
+            {...state}
+            sections={[
+              {
+                label: 'Sort by',
+                rows: sortOptions.map((o) => ({
+                  testID: testId('filter.sort.option', o.label),
+                  label: o.label,
+                  selected: o.label === currentSortLabel,
+                  onPress: () => select(o.label),
+                })),
+              },
+            ]}
+          />
+        )}
+      />
+    );
+  }
+  return <SortButton label={currentSortLabel} showLabel={showLabel} render={menu} />;
 }
 
 /** Sort control — shares the filter rows' height/radius/background. Shows the
