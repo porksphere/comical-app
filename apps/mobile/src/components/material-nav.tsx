@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 
+import type { TabName } from '@/lib/root-tabs';
+
 export type MaterialNavTab = {
-  name: string;
+  name: TabName;
   label: string;
   /** The tab's screen does not scale back under a series page (lib/series-backdrop). */
   noRecede?: boolean;
@@ -13,8 +15,6 @@ export type MaterialNavProps = {
   rail?: boolean;
   /** Before the tab is switched to, or pressed again while it is the one showing. */
   onPress: (name: string, focused: boolean) => void;
-  /** The rail's search, above its tabs (the bar has none: Browse's own bar holds it there). */
-  onSearch?: () => void;
 };
 
 /** Whether the tabs' navigation is Material's (material-nav.android): its bar, and its rail where
