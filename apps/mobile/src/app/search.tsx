@@ -2,13 +2,17 @@ import type { LegendListRef } from '@legendapp/list/react-native';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Stack, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { LegacyComposedGesture as ComposedGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SearchBarCommands } from 'react-native-screens';
 
 import { FilterBar, SortControl } from '@/components/filters/filter-demo';
+import { FiltersIcon } from '@/components/filters/filter-icons';
+import { Selector } from '@/components/selector';
+import { useHideTabBarOnScroll } from '@/hooks/use-hide-tab-bar-on-scroll';
+import { useReselectScrollToTop } from '@/hooks/use-scroll-to-top-on-reselect';
 import { resolveMetaIntent, resolveTagIntent, type MetaIntent, type TagIntent } from '@/components/filters/filter-intents';
 import { filterValueToApi } from '@/components/filters/filter-types';
 import { SHELL_SEARCH_RESERVE } from '@/components/glass-surface';
@@ -27,7 +31,7 @@ import { useSearchSourceMenu } from '@/components/search-source-menu';
 import { SearchSources } from '@/components/search-sources';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BarContentGap, MaxTopLevelWidth, Spacing, TopLevelGutter, topLevelCenterInset } from '@/constants/theme';
+import { BarContentGap, BottomTabInset, MaxTopLevelWidth, Spacing, TopLevelGutter, topLevelCenterInset } from '@/constants/theme';
 import { useComicalExcludedIds } from '@/data/comical-home';
 import type { ContentRow } from '@/data/content-rows';
 import { useDedupedPages } from '@/data/grid-pages';
@@ -120,10 +124,10 @@ export type SearchEmbedded = {
 export type SearchDocked = { query: string; typed: string; onClose: () => void };
 
 /**
- * `tab`: iOS's search tab (`app-tabs.ios`), the screen as the root of a tab rather than a page
- * pushed over one. It starts on every bridge and has nothing to go back to, so the system field
- * sits in the tab bar and its cancel clears it, and a menu in the bar chooses what to search: every
- * bridge, or one source with its filters.
+ * `tab`: the Search tab (`app-tabs.ios`, and `app-tabs` off iOS), the screen as the root of a tab
+ * rather than a page pushed over one. It starts on every bridge and has nothing to go back to, so
+ * the field's cancel clears it, and the bar chooses what to search — a menu in iOS's, the source's
+ * picture beside the field elsewhere: every bridge, or one source with its filters.
  */
 export default function SearchScreen({
   embedded,
@@ -424,9 +428,11 @@ export default function SearchScreen({
   }, [filterDefs, resolvedValues]);
 
   const hasFilters = filterDefs.length > 0;
-  // The shutter is the custom bars' home for the filters; under the system bar they live in the
-  // sheet instead, so the shutter's height drops out of every offset below.
-  const hasFilterBar = hasFilters && !nativeBar;
+  // The shutter is the web's home for the filters; under the system bar and on Android they live in
+  // a sheet instead (iOS's form sheet, Android's bottom sheet), so the shutter's height drops out of
+  // every offset below.
+  const filterSheet = nativeBar || Platform.OS === 'android';
+  const hasFilterBar = hasFilters && !filterSheet;
   // The filter bar is exactly the top bar's height, so the two read as one stacked unit. No floor is
   // needed here any more: `TopBarHeight` is itself derived as CONTROL_HEIGHT + BarVerticalPad * 2
   // (see constants/theme.ts), so the bar can never be too short to hold its own 44pt chips without
@@ -443,7 +449,8 @@ export default function SearchScreen({
   // the bar's height. So there the padding is only what sits inside the bars.
   const systemInsets = tab && nativeBar;
   const listTop = (systemInsets ? 0 : topBarTotal) + filtersBarH + BarContentGap;
-  const listBottom = (systemInsets ? 0 : insets.bottom) + Spacing.five;
+  // A tab off iOS stands over the app's own bottom bar.
+  const listBottom = (systemInsets ? 0 : insets.bottom) + (tab && !nativeBar ? BottomTabInset : 0) + Spacing.five;
 
   // The filters sheet reads this screen's filters through data/filter-sheet.ts (it cannot reach
   // them any other way — see there). Republished on every change while this screen owns the
@@ -460,13 +467,13 @@ export default function SearchScreen({
     [filterDefs, resolvedValues, setFilterValue, setFilterValues],
   );
   useEffect(() => {
-    if (nativeBar) updateFilterSheetSession(sheetOwner, filterSession);
-  }, [nativeBar, sheetOwner, filterSession]);
+    if (filterSheet) updateFilterSheetSession(sheetOwner, filterSession);
+  }, [filterSheet, sheetOwner, filterSession]);
   useEffect(() => () => closeFilterSheetSession(sheetOwner), [sheetOwner]);
   const openFilters = () => {
     hapticImpactLight();
     openFilterSheetSession(sheetOwner, filterSession);
-    router.push('/search-filters');
+    router.push(nativeBar ? '/search-filters' : '/filter-sheet');
   };
 
   // A search runs once there's a query, or a committed filter/sort. Until then the page is a blank
@@ -533,6 +540,7 @@ export default function SearchScreen({
   // drift); a new search (`scopeKey` change) snaps it back open and the list to the top.
   const {
     scrollY,
+    maxScrollY,
     offset: filtersOffsetY,
     barStyle: filtersStyle,
     contentStyle: filtersFadeStyle,
@@ -581,6 +589,12 @@ export default function SearchScreen({
   // shift) lives in the shared hook — same one the Browse grid uses. Refetches the CURRENT search;
   // guarded on `scope` because the blank landing has nothing to refresh, and refetching a disabled
   // query would resolve instantly and just flash the spinner.
+  // Off iOS the tab is the app's own bar's: re-tapping it goes to the top and to the field, as the
+  // Play Store's does, and the bar slides away with the list as every tab's does (`TabBarFollow`).
+  useReselectScrollToTop(tab && !nativeBar ? 'find' : undefined, () => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    setFocusRequest((n) => n + 1);
+  });
   const pull = usePullToRefresh(scrollY, () =>
     isComical ? comicalSearch.refetch() : scope ? resultsQuery.refetch() : Promise.resolve(),
   );
@@ -619,6 +633,7 @@ export default function SearchScreen({
   // items, stood under the bar where no other tab's does, and stays as a trial (Settings →
   // Developer). The scope menu leads the items.
   const sources = visibleBridges.filter((b) => b.id !== COMICAL_BRIDGE_ID);
+  const sourceLabels = Object.fromEntries([[COMICAL_BRIDGE_ID, 'Everything'], ...sources.map((b) => [b.id, b.name])]);
   const sourceMenu = useSearchSourceMenu({
     enabled: tab && nativeBar,
     sources,
@@ -787,6 +802,7 @@ export default function SearchScreen({
     // regardless of what's under the finger (iOS sources its pull from the native bounce instead).
     <ThemedView style={styles.container} {...pull.touchHandlers}>
       {nativeItems}
+      {tab && !nativeBar && <TabBarFollow scrollY={scrollY} maxScrollY={maxScrollY} />}
       {/* Overlaid top bar: back button + search field (autofocused after the push settles) + sort.
           Opaque, like every other bar (BarSurface): the results scroll behind it. */}
       {!nativeBar && (
@@ -816,14 +832,31 @@ export default function SearchScreen({
             </>
           ) : (
             <>
-          {!desktop && <View style={styles.backSlot} />}
+          {tab ? (
+            <View style={styles.sourceSlot}>
+              <Selector
+                testID="search.source"
+                title="Search"
+                value={bridgeId ?? COMICAL_BRIDGE_ID}
+                options={[COMICAL_BRIDGE_ID, ...sources.map((b) => b.id)]}
+                onChange={setBridge}
+                thumbnails={bridgeThumbnails}
+                all={COMICAL_BRIDGE_ID}
+                labels={sourceLabels}
+                thumbOnly
+              />
+            </View>
+          ) : (
+            !desktop && <View style={styles.backSlot} />
+          )}
           <View style={[styles.searchWrap, desktop && { marginLeft: fieldIndent }]}>
             <SearchField
               // Remounted per open request: the field holds unsubmitted text of its own, which a
               // committed query that was already empty has no way to clear.
-              key={focusRequest}
+              key={tab ? undefined : focusRequest}
               testID="search.field"
               value={query}
+              placeholder={!isComical && currentBridge ? `Search ${currentBridge.name}` : EVERYTHING_PLACEHOLDER}
               onSubmit={submit}
               onClear={() => setQuery('')}
               onChangeText={setTyped}
@@ -831,6 +864,22 @@ export default function SearchScreen({
               focusRequest={focusRequest}
             />
           </View>
+          {filterSheet && hasFilters && (
+            <Pressable
+              testID="search.filters"
+              onPress={openFilters}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} set` : 'Filters'}
+              style={styles.filtersButton}>
+              <FiltersIcon color={activeFilterCount > 0 ? theme.accent : theme.text} size={20} />
+              {activeFilterCount > 0 && (
+                <ThemedText type="small" style={[styles.filtersCount, { color: theme.accent }]}>
+                  {activeFilterCount}
+                </ThemedText>
+              )}
+            </Pressable>
+          )}
           {sortOptions.length > 0 && (
             <SortControl sortOptions={sortOptions} sort={sortValue} onSortChange={setSortValue} />
           )}
@@ -839,7 +888,7 @@ export default function SearchScreen({
         </View>
         {/* Outside the capped row, at the window edge like TopBar's: inside it, a window wider than
             MaxTopLevelWidth carried the chevron in to the column, away from every other screen's. */}
-        {!docked && (
+        {!docked && !tab && (
           <Pressable
             testID="search.back"
             onPress={goBack}
@@ -921,6 +970,13 @@ export default function SearchScreen({
  *  More") rather than saying "Search" over a field that is plainly one. */
 const EVERYTHING_PLACEHOLDER = 'Manga, Manhwa, Comics and More';
 
+/** The app's bottom bar following the search tab's list, as it follows every tab's: its own
+ *  component, mounted only on that tab, since a pushed search stands over the tabs and their bar. */
+function TabBarFollow({ scrollY, maxScrollY }: { scrollY: SharedValue<number>; maxScrollY: SharedValue<number> }) {
+  useHideTabBarOnScroll({ scrollY, maxScrollY });
+  return null;
+}
+
 const styles = StyleSheet.create({
   gridBleed: {
     marginHorizontal: -TopLevelGutter,
@@ -957,6 +1013,19 @@ const styles = StyleSheet.create({
   // Holds the field clear of the edge chevron off-desktop.
   backSlot: {
     width: BackSlotWidth,
+  },
+  filtersButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: Spacing.two,
+    height: 44,
+  },
+  filtersCount: {
+    fontWeight: '700',
+  },
+  sourceSlot: {
+    marginLeft: TopLevelGutter - Spacing.two,
   },
   edgeBack: {
     position: 'absolute',
