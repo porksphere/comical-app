@@ -13,6 +13,10 @@ what the app shows under Settings → About → What's new. Keep the `## X.Y.Z �
 the extractor matches on the version field, and a section it can't find silently degrades to the
 release's title.
 
+## 0.11.1 — 2026-12-03
+
+- Android: a Search tab, and the filters in a bottom sheet (1fe535d1)
+
 ## 0.11.0 — 2026-12-03
 
 - Recent's switch says "New (N)"; the Search tab's title holds too (f454bd20)
