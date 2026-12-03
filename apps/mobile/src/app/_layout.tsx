@@ -36,6 +36,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SplashGate } from '@/components/splash-gate';
 import { barExtentLayout } from '@/components/bar-extent';
 import { useSystemBackAtRoot } from '@/lib/back-press';
+import { Shape } from '@/constants/material';
 import { pushedScreen, useBarMaterial, useSettingsScreen } from '@/lib/native-bar';
 import { DemoBanner } from '@/components/demo-banner';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -155,6 +156,8 @@ function RootNavigation() {
     presentation: 'formSheet',
     sheetAllowedDetents: [0.6, 1],
     sheetGrabberVisible: true,
+    // Material's extra-large corner. Android's sheet draws no grabber: app/filter-sheet draws it.
+    sheetCornerRadius: Platform.OS === 'android' ? Shape.extraLarge : undefined,
     contentStyle: { backgroundColor: theme.backgroundPanel },
   };
   const overlaySheet: ComponentProps<typeof Stack.Screen>['options'] = {

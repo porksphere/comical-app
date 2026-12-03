@@ -36,6 +36,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ContinuousCorner, RowHeight, Spacing } from '@/constants/theme';
 import { useHover } from '@/hooks/use-hover';
 import { useMenuMount } from '@/hooks/use-menu-mount';
+import { useRipple } from '@/hooks/use-ripple';
 import { usePointerFine } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { useTitleFontFor } from '@/lib/title-font';
@@ -124,6 +125,7 @@ export function OptionMenuButton({
   const theme = useTheme();
   const { hovered, handlers } = useHover();
   const menu = useMenuMount();
+  const ripple = useRipple({ borderless: true, radius: 20 });
   const dropdown = MATERIAL_OPTION_MENUS ? material : undefined;
   return (
     <Pressable
@@ -131,6 +133,7 @@ export function OptionMenuButton({
       ref={ref}
       {...handlers}
       hitSlop={8}
+      android_ripple={ripple}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={[styles.menuButton, hovered && { backgroundColor: theme.backgroundSelected }]}

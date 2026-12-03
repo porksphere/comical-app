@@ -19,8 +19,8 @@ import { SHELL_SEARCH_RESERVE } from '@/components/glass-surface';
 import { ContentFeed } from '@/components/content-feed';
 import { GridSkeleton } from '@/components/grid-skeleton';
 import { ChevronLeftIcon } from '@/components/icons/chevron-left';
-import { ClearIcon } from '@/components/icons/ui-icons';
-import { BarSurface } from '@/components/bar-surface';
+import { ArrowLeftIcon, ClearIcon } from '@/components/icons/ui-icons';
+import { BarSurface, MATERIAL_BARS } from '@/components/bar-surface';
 import { PullIndicator } from '@/components/pull-indicator';
 import { SeriesGrid } from '@/components/series-grid';
 import { RetryBlock } from '@/components/retry-block';
@@ -138,7 +138,7 @@ export default function SearchScreen({
   const ds = useDataSource();
   const mock = useMockActive();
   const theme = useTheme();
-  const backRipple = useRipple({ borderless: true });
+  const barRipple = useRipple({ borderless: true, radius: 20 });
   const router = useRouter();
   const openLink = useOpenLink();
   const insets = useSafeAreaInsets();
@@ -871,10 +871,11 @@ export default function SearchScreen({
               testID="search.filters"
               onPress={openFilters}
               hitSlop={8}
+              android_ripple={barRipple}
               accessibilityRole="button"
               accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} set` : 'Filters'}
               style={styles.filtersButton}>
-              <FiltersIcon color={activeFilterCount > 0 ? theme.accent : theme.text} size={20} />
+              <FiltersIcon color={activeFilterCount > 0 ? theme.accent : theme.text} size={22} />
               {activeFilterCount > 0 && (
                 <ThemedText type="small" style={[styles.filtersCount, { color: theme.accent }]}>
                   {activeFilterCount}
@@ -895,11 +896,11 @@ export default function SearchScreen({
             testID="search.back"
             onPress={goBack}
             hitSlop={12}
-            android_ripple={backRipple}
+            android_ripple={barRipple}
             accessibilityRole="button"
             accessibilityLabel="Go back"
             style={[styles.edgeBack, { height: barHeight }]}>
-            <ChevronLeftIcon color={theme.text} />
+            {MATERIAL_BARS ? <ArrowLeftIcon color={theme.text} size={24} /> : <ChevronLeftIcon color={theme.text} />}
           </Pressable>
         )}
       </BarSurface>

@@ -10,6 +10,7 @@ import { ContinuousCorner, Spacing } from '@/constants/theme';
 import { useGlassChrome } from '@/hooks/use-glass-chrome';
 import { useHover } from '@/hooks/use-hover';
 import { useMenuMount } from '@/hooks/use-menu-mount';
+import { useRipple } from '@/hooks/use-ripple';
 import { useCompactType, usePointerFine } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 import { testId } from '@/lib/test-id';
@@ -94,6 +95,7 @@ export function Selector({ title, value, options, onChange, thumbnails, all, lab
   const subtitle = useSubtitleSelectorStyle(shown);
   const font = size === 'subtitle' ? subtitle.font : undefined;
   const menu = useMenuMount();
+  const ripple = useRipple(thumbOnly ? { borderless: true, radius: 20 } : undefined);
   const short = options.length <= MENU_MAX_ROWS;
   return (
     <Pressable
@@ -102,6 +104,7 @@ export function Selector({ title, value, options, onChange, thumbnails, all, lab
       {...handlers}
       accessibilityRole="button"
       accessibilityLabel={thumbOnly ? `${title}, ${shown}` : undefined}
+      android_ripple={ripple}
       style={[styles.trigger, hovered && { backgroundColor: glass ? theme.glassHover : theme.backgroundSelected }]}
       onPress={() =>
         MATERIAL_OPTION_MENUS && short ? menu.show() :
