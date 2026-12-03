@@ -94,8 +94,7 @@ limited to icon-only controls. Confirmed cases so far: the tab bar (`app-tabs.ts
 Settings' category rows, `series.cover` (app/series.tsx — note its label is the dynamic
 `primaryLabel`, not a fixed string, so it can't be selected by label text at all; anchor on
 `series.action.read`/`ActionButton` instead, which has no competing label), `reader.toolbar.back`
-(label `"Close reader"`), `browse.search-icon`/`browse.search-pill` (both label `"Search"` — same
-text either way, so one selector covers whichever layout renders), and `search.field.clear` (label
+(label `"Close reader"`), `tab.find` (the Search tab, label `"Search"`), and `search.field.clear` (label
 `"Clear search"`). `mobile/*.yaml` selects all of these by testID (Android/iOS have no aria-label
 involved); the `web/*.yaml` copies for the same flows select by the label text instead — see
 `browse-to-reader.yaml`/`search.yaml` for worked examples, and `web/smoke.yaml` for the tab
@@ -227,7 +226,7 @@ Add `~/.maestro/bin` to `PATH`, then `maestro --version`. On Windows use Git Bas
 ## Selector conventions (from `src/lib/test-id.ts`)
 
 Dot-namespaced `area.element[.qualifier]`; list items suffix a stable domain id:
-`tab.<route>`, `browse.search-icon`, `series-card.<seriesId>`, `series.cover`,
+`tab.<route>`, `search.filters`, `series-card.<seriesId>`, `series.cover`,
 `series.chapter.<key>`, `reader.toolbar.back`, `settings.category.general`. Maestro treats `id:`
 as a regex, so `series-card\\..*` matches the first card. Grep `src/` for `testID`/`testId(` to
 find more.

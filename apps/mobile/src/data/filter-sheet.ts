@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { FilterDef, FilterValue } from '@/components/filters/filter-types';
 
 /**
- * The search filters, handed to the `/search-filters` form sheet on iOS.
+ * The search filters, handed to the `/search-filters` form sheet on iOS and `/filter-sheet` on Android.
  *
  * The sheet is a system-presented modal in the ROOT stack: it cannot reach the Search screen's
  * state through context, and it cannot use the root overlays either — a native sheet is its own

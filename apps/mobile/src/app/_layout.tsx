@@ -199,6 +199,8 @@ function RootNavigation() {
               A sheet is its own view controller, above the app-root overlay hosts, so it hosts a
               stack of its own and pushes the editors as screens — see app/search-filters. */}
           <Stack.Screen name="search-filters" options={filterSheet} />
+          {/* Android's: a Material bottom sheet, one screen, since its sheets hold no stack. */}
+          <Stack.Screen name="filter-sheet" options={filterSheet} />
           {/* Each item of the overlay stack, as a system sheet sized to its content (iOS; the
               provider draws its own sheets everywhere else) — see lib/native-overlay-sheets. */}
           <Stack.Screen name="overlay-sheet" options={overlaySheet} />
