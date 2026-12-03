@@ -181,10 +181,11 @@ drag down from the top of a sheet's list takes the sheet with it.
   palette every other island has. `material-nav.android.tsx` is the view the shell puts where its
   own bar and rail were; it switches tabs through `useTabTrigger`, and the slide on scroll, the
   reselect scroll-to-top, the badges and the `tab.<name>` ids are the shell's as before.
-  `BottomTabInset` is the bar's 64dp. The tabs are main's four, Browse, Library, Recent and
-  Settings (Recent holds History and New chapters, and carries the unread count). The rail's
-  header holds Search (`sidebar.search`), as the app's own icon rail leads with it; the bar has
-  none, since Browse's own bar holds the search there. From `SidebarBreakpoint` a window gets the
+  `BottomTabInset` is the bar's 64dp. The tabs are main's five, Browse, Library, Recent, Search
+  and Settings (Recent holds History and New chapters, and carries the unread count; Search is the
+  Search screen's `tab` mode, route `find`), in the bar and the rail alike, so the rail has no
+  header. The icon table is keyed by tab name (`TabName`), so a tab without its symbol fails the
+  typecheck. From `SidebarBreakpoint` a window gets the
   app's labelled sidebar, as on the web: its rows are the tabs' scopes, which Material's rail has
   no place for (its expanded form is a later question). The icons are Material Symbols as path data
   (`icons/material-nav-icons.ts`), outlined and filled, since the module draws vectors and not
@@ -202,7 +203,12 @@ drag down from the top of a sheet's list takes the sheet with it.
   at the start in title-large, 48dp buttons with ripples. The tabs' titles keep the title
   typeface. The bars keep their heights (60dp on a phone, where Material's is 64).
 - **Search.** `search-field` on Android is Material's search bar in shape and tone (a step above
-  the bar, no focus outline); the field stays a React Native `TextInput`.
+  the bar, no focus outline); the field stays a React Native `TextInput`. Beside it on the Search
+  tab, the source's picture, the filter button and the sort are icon buttons with ripples, the
+  source and the sort hanging Material's dropdown, and a pushed search leads with the arrow. The filters are main's bottom sheet (`app/filter-sheet`, the
+  system's sheet on Android, in `surfaceContainerLow`): its header is the small top app bar's
+  shape, the arrow while a checklist has the sheet, the title at the start in title-large, Reset a
+  text button and Done a filled one, and its fields are the settings list's Compose renderer.
 - **Bar menus.** The sort and filter buttons and the Browse and Library title selectors hang
   Material's dropdown (`overlay/material-option-menu.android.tsx`, over `MaterialMenu`) when the
   list is short; a long one is still the Material sheet from phase 1. The dropdown's rows are
