@@ -306,7 +306,8 @@ React Native views throughout, drawn from Material's tokens (`constants/material
   the retry state's Sign in, Verify and Retry are it. The series page's actions keep their
   layout and the Read button its ink, and take Material's sizes and type (56dp Read, title
   medium; 40dp bar buttons, label large), the tonal secondary container for the rest, the ripple
-  and the same press morph.
+  and the same press morph. The Home poster's Resume and details buttons press the same way
+  (`HeroButton`), Resume in ink, details tonal, at the 48dp the poster's height is given for.
 - **Badges.** A cover's unread count and rank are Material's large badge in the primary colour;
   a bridge's own badges keep the tones it chose.
 - **Chips stay the app's capsules**, filled in their tag group's colour, on every platform for
