@@ -1316,6 +1316,19 @@ already in force.
   half), so a new screen's list goes through it on Android as it does on iOS. A bar that gives its
   surface up for a while (Browse's over a flat hero) hands `BarSurface` how much of it is left as
   `surface`, rather than a background in `style`, which would paint over the Material tone.
+- **Library's top bar is the native one** (a trial before the other tabs follow): its tab is a
+  stack of our own (`components/material-stack.tsx`) over react-native-screens' Stack v5, since
+  expo-router's hands the bar only a title, each screen under Material's `MaterialToolbar` in an
+  `AppBarLayout`, which scrolls away with the list (enter-always, snap) and lifts to the container
+  tone by itself. A screen hands it its leading and trailing slots (`useMaterialHeader`; Library's
+  is `library-material-header.tsx`: the title with the hold, then the controls and the view's mark
+  with its menu), React Native views the bar lays out natively, rendered outside the screen's tree,
+  so only app-wide context reaches them. The content starts below the bar
+  (`useTopChromeHeight` is 0 under it), the list is handed to the bar by `ScreenScrollMarker`
+  (react-native-screens' `ScrollViewMarker`), and it scrolls the bar only through nested scrolling
+  (`nestedScrollEnabled` in `RecyclerList`). A list sent to its top in code leaves the bar away, so
+  a re-tap takes the bar's scroll away for a moment (`MaterialBar.expand`). The bar's own menu
+  (`toolbarMenu`) is not used: its popups are baseline Material, not the app's palette.
 - **A bar control's short menu is Material's dropdown.** Give `OptionMenuButton` a `material`
   renderer, or hang a `MaterialOptionMenu` under `useMenuMount` (`selector.tsx`), beside the
   overlay menu web draws. A slot added to a Compose item after it has composed is never drawn:
