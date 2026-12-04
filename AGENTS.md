@@ -1346,7 +1346,7 @@ already in force.
   `constants/material.ts`). A spinner is `Spinner`, never React Native's `ActivityIndicator`
   directly (the lint holds it): Android's takes the primary colour, and a screen's wait (`page`) is Expressive's
   loading indicator. A button in content is `MaterialButton` on Android, round at rest and
-  squaring off under the finger; the series page's actions do the same. Chips stay the app's
+  squaring off under the finger; the series page's actions and the Home poster's do the same. Chips stay the app's
   capsules in their group's colour; a settings category's tile is its colour's Material tonal
   pair (`tonalTile`).
 - **The series card's hold menu is Material's items** (`MaterialMenuPanel`), drawn in place under
