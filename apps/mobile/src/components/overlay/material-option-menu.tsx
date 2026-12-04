@@ -1,7 +1,10 @@
+import type { MenuSymbol } from '@/components/icons/material-symbols';
+
 export type MaterialOptionRow = {
   testID: string;
   label: string;
   selected?: boolean;
+  symbol?: MenuSymbol;
   onPress: () => void;
 };
 

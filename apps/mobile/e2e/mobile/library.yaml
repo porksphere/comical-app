@@ -1,4 +1,5 @@
-# Library tab: inline filter, sort, and collection-scope navigation (Manage Collections + back).
+# Library tab: inline filter, the ⋮ menu's sort and filter, and collection-scope navigation
+# (Manage Collections + back).
 appId: com.porksphere.comical
 ---
 - launchApp
@@ -23,6 +24,8 @@ appId: com.porksphere.comical
 
 # Sort
 - tapOn:
+    id: "library.arrange"
+- tapOn:
     id: "library.sort"
 - tapOn:
     id: "library.sort.title"
@@ -32,11 +35,15 @@ appId: com.porksphere.comical
 # Group by source: the grid gains section headers (client-side, over the chosen sort). "Komga"
 # is a seeded mock bridge, so its header is deterministically present. Back to ungrouped after.
 - tapOn:
+    id: "library.arrange"
+- tapOn:
     id: "library.sort"
 - tapOn:
     id: "library.group.bridge"
 - assertVisible:
     text: "Komga"
+- tapOn:
+    id: "library.arrange"
 - tapOn:
     id: "library.sort"
 - tapOn:
@@ -44,8 +51,10 @@ appId: com.porksphere.comical
 - assertVisible:
     id: "series-card\\..*"
 
-# Filter by read state (the seeded library has series behind on unread chapters). Its own button
-# beside the sort, and multi-select: the menu stays open, and a second state widens the filter.
+# Filter by read state (the seeded library has series behind on unread chapters). The ⋮ menu's
+# other page, and multi-select: the menu stays open, and a second state widens the filter.
+- tapOn:
+    id: "library.arrange"
 - tapOn:
     id: "library.filter"
 - tapOn:
@@ -80,10 +89,8 @@ appId: com.porksphere.comical
 - assertVisible:
     id: "series-card\\..*"
 
-# Nothing closes it on a pick, so close it: on a phone the backdrop is over the bar, and the tap
-# lands on that.
-- tapOn:
-    id: "library.filter"
+# Nothing closes it on a pick, so close it.
+- back
 
 # Collection scope -> Manage Collections -> back
 - tapOn:

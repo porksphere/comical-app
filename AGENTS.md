@@ -1321,8 +1321,10 @@ already in force.
   expo-router's hands the bar only a title, each screen under Material's `MaterialToolbar` in an
   `AppBarLayout`, which scrolls away with the list (enter-always, snap) and lifts to the container
   tone by itself. A screen hands it its leading and trailing slots (`useMaterialHeader`; Library's
-  is `library-material-header.tsx`: the title with the hold, then the controls and the view's mark
-  with its menu), React Native views the bar lays out natively, rendered outside the screen's tree,
+  is `library-material-header.tsx`: the title with the hold, then the iOS bar's three controls, the
+  search, one ⋮ menu whose Filter and Sort open their rows in its place, and the view's mark with
+  its menu, last, where Material puts an account's picture), React Native views the bar lays out
+  natively, rendered outside the screen's tree,
   so only app-wide context reaches them. The content starts below the bar
   (`useTopChromeHeight` is 0 under it), the list is handed to the bar by `ScreenScrollMarker`
   (react-native-screens' `ScrollViewMarker`), and it scrolls the bar only through nested scrolling

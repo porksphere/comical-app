@@ -31,10 +31,11 @@
 #     item's derived coordinate id, so the regex form is what's selectable.
 #   - collected.tile-menu.open / .series / .collect   a held chapter or page tile's menu
 #     (collected-item-menu.tsx). A series tile opens the series card's menu instead.
-#   - collected.sort / .sort.* / .dir.* / .group.*   the saved-pages ordering menu
-#     (collected-sort-button.tsx). Sort and direction are SEPARATE server params, and grouping is
-#     client-side over the result — hence three sections rather than one fused list. The menu stays
-#     open on sort/dir and closes on a grouping pick, which is why the steps below re-open it.
+#   - library.arrange, then collected.sort / .sort.* / .dir.* / .group.*   the Library bar's ⋮
+#     menu and its Sort page, the saved-pages ordering (collected-sort-button.tsx, drawn by
+#     library-material-header.tsx). Sort and direction are SEPARATE server params, and grouping is
+#     client-side over the result — hence three sections rather than one fused list. Every pick
+#     closes the menu, which is why the steps below re-open it.
 #
 # The chrome AUTO-HIDES after 3s (CHROME_HIDE_MS in components/series/reader-page.tsx), so every step that needs
 # the toolbar re-taps reader.control.toggle-chrome first rather than assuming it is still up. Same
@@ -147,6 +148,8 @@ appId: com.porksphere.comical
 # "Series" inserts section headers without losing the chosen sort — the tiles must survive it.
 # Every pick closes the menu, so each one reopens it.
 - tapOn:
+    id: "library.arrange"
+- tapOn:
     id: "collected.sort"
 - tapOn:
     id: "collected.group.series"
@@ -155,11 +158,15 @@ appId: com.porksphere.comical
 
 # Back to ungrouped, and flip the direction, to prove both axes are live and independent.
 - tapOn:
+    id: "library.arrange"
+- tapOn:
     id: "collected.sort"
 - tapOn:
     id: "collected.dir.asc"
 - assertNotVisible:
     id: "collected.group.none"
+- tapOn:
+    id: "library.arrange"
 - tapOn:
     id: "collected.sort"
 - tapOn:

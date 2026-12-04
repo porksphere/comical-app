@@ -63,7 +63,20 @@ export function LibraryFilterButton({ withShow, present }: { withShow?: boolean;
 
 /** The filter as Android's dropdown: the same rows, read live, since a pick leaves the menu up. */
 function LibraryFilterDropdown({ withShow, present, ...menu }: MaterialMenuState & { withShow?: boolean; present: Present }) {
-  const { show, bridges, removedOnly, sources, nameOf } = useLibraryFilterState(present);
+  const state = useLibraryFilterState(present);
+  return <MaterialOptionMenu {...menu} staysOpen sections={libraryFilterSections({ withShow: !!withShow, ...state })} />;
+}
+
+/** The filter's rows as Material dropdown sections, for its own dropdown and for Android's bar menu
+ *  (library-material-header). Each row toggles, so the menu holding them stays up. */
+export function libraryFilterSections({
+  withShow,
+  show,
+  bridges,
+  removedOnly,
+  sources,
+  nameOf,
+}: LibraryFilterState & { withShow: boolean }): MaterialOptionSection[] {
   const sections: MaterialOptionSection[] = [];
   if (withShow) {
     sections.push({
@@ -98,7 +111,7 @@ function LibraryFilterDropdown({ withShow, present, ...menu }: MaterialMenuState
       })),
     ],
   });
-  return <MaterialOptionMenu {...menu} staysOpen sections={sections} />;
+  return sections;
 }
 
 /**
