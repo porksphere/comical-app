@@ -11,7 +11,13 @@ export function MaterialOptionMenu({ sections, expanded, onClose, staysOpen }: M
       staysOpen={staysOpen}
       sections={sections.map((section) => ({
         label: section.label,
-        rows: section.rows.map((row) => ({ testID: row.testID, label: row.label, active: row.selected, onPress: row.onPress })),
+        rows: section.rows.map((row) => ({
+          testID: row.testID,
+          label: row.label,
+          symbol: row.symbol,
+          active: row.selected,
+          onPress: row.onPress,
+        })),
       }))}
     />
   );
