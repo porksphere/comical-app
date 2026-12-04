@@ -67,6 +67,7 @@ import type * as SplashGate from '@/components/splash-gate';
 import type * as SplashGateWeb from '@/components/splash-gate.web';
 import type * as TabStack from '@/components/tab-stack';
 import type * as TabStackIos from '@/components/tab-stack.ios';
+import type * as TabStackAndroid from '@/components/tab-stack.android';
 import type * as BackupFile from '@/data/backup-file';
 import type * as BackupFileWeb from '@/data/backup-file.web';
 import type * as DrawLayout from '@/data/draw-layout';
@@ -207,6 +208,7 @@ export type PlatformContracts = [
   Conforms<Drift<typeof WebCheckHost, typeof WebCheckHostWeb>>,
   Conforms<Drift<typeof SplashGate, typeof SplashGateWeb>>,
   Conforms<Drift<typeof TabStack, typeof TabStackIos>>,
+  Conforms<Drift<typeof TabStack, typeof TabStackAndroid>>,
   Conforms<Drift<typeof BackupFile, typeof BackupFileWeb>>,
   Conforms<Drift<typeof Startup, typeof StartupWeb>>,
   Conforms<Drift<typeof UseColorScheme, typeof UseColorSchemeWeb>>,

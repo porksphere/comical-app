@@ -8,6 +8,7 @@ import Animated, { type AnimatedRef, type SharedValue } from 'react-native-reani
 import { useBookCoversEnabled } from '@/hooks/use-book-covers';
 import { useContentWidth, useSideInsets } from '@/hooks/use-content-width';
 import { useListLayout } from '@/hooks/use-list-layout';
+import { useUnderMaterialBar } from '@/lib/material-stack';
 import { useRowTransition } from '@/lib/row-motion';
 import { notifyScrollBeginDrag, notifyScrollEndDrag, notifyScrollRest } from '@/lib/scroll-release';
 import { stableScrollbarGutter } from '@/lib/scrollbar-gutter';
@@ -163,6 +164,7 @@ export function RecyclerList<T>({
   const books = useBookCoversEnabled();
   const listExtra = useListLayout(ref, `${contentWidth}:${insets.left}:${insets.right}:${books}`, extraData);
   const rowTransition = useRowTransition(itemLayoutAnimation);
+  const underMaterialBar = useUnderMaterialBar();
 
   // The marker is keyed WITH the list: it registers the scroll view once per attach, so a list
   // remounting under a standing marker would leave UIKit following the old one.
@@ -204,6 +206,8 @@ export function RecyclerList<T>({
           // just saturates the JS thread every frame during a fling, and the UI-thread `sharedValues`
           // offset works regardless.
           scrollEnabled={scrollEnabled}
+          // A native Material bar scrolls away with the list only through Android's nested scrolling.
+          nestedScrollEnabled={underMaterialBar || undefined}
           automaticallyAdjustKeyboardInsets={keyboardInsets}
           contentInsetAdjustmentBehavior={systemInsets ? 'automatic' : undefined}
           renderScrollComponent={
