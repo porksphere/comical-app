@@ -26,3 +26,14 @@ appId: com.porksphere.comical
 # the query was entered — a data-independent assertion.
 - assertVisible:
     id: "search.field.clear"
+
+# Android's bar ends on the source's picture, its menu the sources (search.tsx's MaterialMark).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "search.source"
+      - assertVisible:
+          id: "search.source.option.comical"
+      - back
