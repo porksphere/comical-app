@@ -1,6 +1,9 @@
 import { createContext, use, useLayoutEffect } from 'react';
 import type { StackHeaderConfigProps } from 'react-native-screens';
 
+/** The small app bar's height under the status bar: Material's 64dp. */
+export const MATERIAL_BAR_HEIGHT = 64;
+
 /** What a screen hands the Material app bar over it (`material-stack`). */
 export type MaterialHeader = Omit<StackHeaderConfigProps, 'ref' | 'ios'>;
 

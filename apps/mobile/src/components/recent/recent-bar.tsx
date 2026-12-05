@@ -1,9 +1,11 @@
+import { MaterialTabHeader } from '@/components/material-tab-header';
 import { NativeTabHeader } from '@/components/native-tab-header';
 import { TabFilterField, TabFilterTrigger, type TabFilter } from '@/components/tab-filter';
 import { TabTitleBar } from '@/components/tab-title-bar';
 import { useSidebarListsScopes } from '@/hooks/use-content-width';
 import { NATIVE_HEADER } from '@/hooks/use-native-header';
 import { recentViewLabel, type RecentView } from '@/hooks/use-recent-view';
+import { useUnderMaterialBar } from '@/lib/material-stack';
 
 /** Each view's test ids, kept from when the views were tabs of their own. */
 const IDS: Record<RecentView, { id: string; placeholder: string }> = {
@@ -19,6 +21,16 @@ export function RecentBar({ view, filter }: { view: RecentView; filter: TabFilte
   const listed = useSidebarListsScopes();
   const title = listed ? recentViewLabel(view) : 'Recent';
   const { id, placeholder } = IDS[view];
+  const materialBar = useUnderMaterialBar();
+  if (materialBar) {
+    return (
+      <MaterialTabHeader
+        title={title}
+        holdTestID={`${id}.nsfw-hold`}
+        filter={{ filter, testID: `${id}.search`, placeholder }}
+      />
+    );
+  }
   if (NATIVE_HEADER) return <NativeTabHeader title={title} filter={filter} placeholder={placeholder} />;
   return (
     <TabTitleBar

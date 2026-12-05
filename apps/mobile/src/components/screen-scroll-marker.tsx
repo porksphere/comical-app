@@ -117,9 +117,11 @@ export function ScreenScrollMarker({
 
 /** A ScrollView that is its screen's main list. */
 export function ScreenScrollView(props: ComponentProps<typeof ScrollView>) {
+  // A native Material bar scrolls away with the list only through Android's nested scrolling.
+  const materialBar = useUnderMaterialBar();
   return (
     <ScreenScrollMarker>
-      <ScrollView {...props} />
+      <ScrollView nestedScrollEnabled={materialBar || undefined} {...props} />
     </ScreenScrollMarker>
   );
 }
