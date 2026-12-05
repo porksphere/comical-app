@@ -163,7 +163,8 @@ draws its own items, so its `Stack.Toolbar.Button`/`MenuAction` icons are SF Sym
 has no testIDs either: `screen-title.*`, `*.search-icon`, `browse.bridge-selector`,
 `library.collection-selector` are Android/web only. Content pads by `useTopChromeHeight()` (the
 native bar's height on iOS, status bar + custom overlay elsewhere), so a screen swaps bars without
-relayout. Android and web keep the custom `TopBar`/`TabTitleBar` overlay.
+relayout. Web keeps the custom `TopBar`/`TabTitleBar` overlay, and so do Android's Browse and
+pushed pages; Android's other tabs take Material's own bar (below, under Android).
 
 The iOS status bar belongs to the view controllers (`UIViewControllerBasedStatusBarAppearance` in
 app.json): a build against the iOS 27 SDK ignores the app-wide calls React Native's `StatusBar`
@@ -1310,27 +1311,36 @@ already in force.
   the screen. A local module with a Compose
   view applies `expo-module-gradle-plugin`, and repeats `@expo/ui`'s Compose versions
   (`check:android-compose-deps`).
-- **A top bar is Material's, drawn in React Native** (`BarSurface`, `MATERIAL_BARS`): no rule, the
+- **A bar drawn in React Native is Material's** (`BarSurface`, `MATERIAL_BARS`; Browse's and the
+  pushed pages'): no rule, the
   page's surface over the top of the page and the container tone once content is under it. That
   comes from the list, through `ScreenScrollMarker` (the `content-scroll-view` module's Android
   half), so a new screen's list goes through it on Android as it does on iOS. A bar that gives its
   surface up for a while (Browse's over a flat hero) hands `BarSurface` how much of it is left as
   `surface`, rather than a background in `style`, which would paint over the Material tone.
-- **Library's top bar is the native one** (a trial before the other tabs follow): its tab is a
-  stack of our own (`components/material-stack.tsx`) over react-native-screens' Stack v5, since
-  expo-router's hands the bar only a title, each screen under Material's `MaterialToolbar` in an
-  `AppBarLayout`, which scrolls away with the list (enter-always, snap) and lifts to the container
-  tone by itself. A screen hands it its leading and trailing slots (`useMaterialHeader`; Library's
-  is `library-material-header.tsx`: the title with the hold, then the iOS bar's three controls, the
-  search, one ⋮ menu whose Filter and Sort open their rows in its place, and the view's mark with
-  its menu, last, where Material puts an account's picture), React Native views the bar lays out
-  natively, rendered outside the screen's tree,
-  so only app-wide context reaches them. The content starts below the bar
-  (`useTopChromeHeight` is 0 under it), the list is handed to the bar by `ScreenScrollMarker`
-  (react-native-screens' `ScrollViewMarker`), and it scrolls the bar only through nested scrolling
-  (`nestedScrollEnabled` in `RecyclerList`). A list sent to its top in code leaves the bar away, so
-  a re-tap takes the bar's scroll away for a moment (`MaterialBar.expand`). The bar's own menu
-  (`toolbarMenu`) is not used: its popups are baseline Material, not the app's palette.
+- **A tab's top bar is the native one, but Browse's**: each tab is a stack of our own
+  (`components/material-stack.tsx`) over react-native-screens' Stack v5, since expo-router's hands
+  the bar only a title, each screen under Material's `MaterialToolbar` in an `AppBarLayout`, which
+  scrolls away with the list (enter-always, snap) and lifts to the container tone by itself. A tab
+  fills it through `MaterialTabHeader` in the iOS bar's shape: the title at the leading edge in the
+  title typeface, the NSFW hold on it (`MaterialTabTitle`); the tab's filter trigger, its field in
+  the title's place while open; the tab's controls; and last a round `MaterialMark` with its menu,
+  where Material puts an account's picture. Library's (`library-material-header.tsx`) are the
+  search, one ⋮ menu whose Filter and Sort open their rows in its place, and the view's mark.
+  Search's field is its bar (`field`), pinned over the results (`pinned`) as the Play Store's is,
+  then the filters, the sort and the source's mark. The slots are React Native views the bar lays
+  out natively (`useMaterialHeader`), rendered outside the screen's tree, so only app-wide context
+  reaches them. The content starts below the bar (`useTopChromeHeight` is 0 under it), the list is
+  handed to the bar by `ScreenScrollMarker` (react-native-screens' `ScrollViewMarker`), and it
+  scrolls the bar only through nested scrolling (`nestedScrollEnabled`: `RecyclerList`, Recent's
+  list, `ScreenScrollView`). A list sent to its top in code leaves the bar away, so a re-tap takes
+  the bar's scroll away for a moment (`MaterialBar.expand`). The bar's own menu (`toolbarMenu`) is
+  not used: its popups are baseline Material, not the app's palette. Browse keeps a bar of its own
+  in the same shape, its title and then the bridge's mark over the bridges and the pages
+  (`browse-bridge-mark.tsx`), at the native bar's 64dp (`MATERIAL_BAR_HEIGHT`): it is bare over the
+  Home poster, and the native bar draws a page under it only as `transparent`, where it took the
+  first 64dp of every drag to slide while the list stood still and left a band where it had been
+  (react-native-screens supports `transparent` only without scrolling).
 - **A bar control's short menu is Material's dropdown.** Give `OptionMenuButton` a `material`
   renderer, or hang a `MaterialOptionMenu` under `useMenuMount` (`selector.tsx`), beside the
   overlay menu web draws. A slot added to a Compose item after it has composed is never drawn:

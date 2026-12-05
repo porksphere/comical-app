@@ -36,7 +36,7 @@ Read from the packages' source, not from memory.
 | `@expo/ui` gaps | Its `NavigationBar` is Compose's original 80dp bar, not Expressive's `ShortNavigationBar`, and there is no navigation rail. `TopAppBar` is the small bar only, with no scroll behaviour. No reorderable list, no swipe-to-dismiss row. | Each is either drawn by the app to Material's spec or a local Expo module. expo-modules-core's Compose views (`ExpoComposeView`), which `@expo/ui` is itself built on, are open to a local module. |
 | expo-router `NativeTabs` | Material Components' `BottomNavigationView` (a View, not Compose), dynamic colours, badges. Never a rail. Its `testID` is a view tag Maestro cannot read. | Not taken: see Navigation. |
 | Stack header (the legacy stack expo-router renders) | An AppCompat `Toolbar` with scroll flags of 0. Large titles, hide on scroll and native bar menus are all no-ops on Android. | Not taken. |
-| react-native-screens "Stack v5" | `MaterialToolbar` in a `CollapsingToolbarLayout`, scroll flags, native toolbar menus, predictive back. Marked experimental, and expo-router 58 does not render it. | Watch. It is the native top bar, once expo-router adopts it. |
+| react-native-screens "Stack v5" | `MaterialToolbar` in a `CollapsingToolbarLayout`, scroll flags, native toolbar menus, predictive back. Marked experimental, and expo-router 58 does not render it. | Taken for the tabs, under a navigator of our own (`material-stack`): every tab's bar but Browse's. |
 | expo-router `Stack.Toolbar` on Android | Compose icon buttons and a `DropdownMenu` laid into the legacy header's left and right views. | Not needed without that header. |
 | `formSheet` | Material `BottomSheetBehavior`; no nested stack on Android. | Not taken: Compose's sheet is. |
 | Link zoom, `Link.Preview`, `Link.Menu` | iOS only. | The app's own zoom stays. |
@@ -191,17 +191,24 @@ drag down from the top of a sheet's list takes the sheet with it.
   (`icons/material-nav-icons.ts`), outlined and filled, since the module draws vectors and not
   the app's drawables. The module repeats `@expo/ui`'s Compose and Material 3 versions;
   `check:android-compose-deps` holds them equal in CI.
-- **Top bars stay React Native, drawn to Material's spec.** No native bar open to expo-router
-  collapses or scrolls (see the table), and the custom bars already behave as Material's
-  enter-always bar does (`use-sliding-bar`). `BarSurface` on Android has no rule under it and
-  takes the container tone once content is under it: `content-scroll-view` has an Android half,
-  a view around the screen's list (`ScreenScrollMarker`) that reports the list's crossings as its
-  iOS half does, and each tab keeps its own `bar-scrolled` state. A heading pinned under a bar
-  takes the same tone. Browse's bar is bare over a flat home hero at the top of the page (main's
-  rule for every platform); on Android `BarSurface` takes how bare it is as `surface` and fades its
-  Material fill by it, so the bar comes up into the right tone, never the page's. A pushed page's bar is Material's small top app bar: an arrow, the title
-  at the start in title-large, 48dp buttons with ripples. The tabs' titles keep the title
-  typeface. The bars keep their heights (60dp on a phone, where Material's is 64).
+- **Top bars.** The tabs' are Material's own: each tab a react-native-screens Stack v5 under a
+  navigator of our own (`material-stack`), since expo-router hands its bar only a title, filled by
+  `MaterialTabHeader` in the iOS bar's shape (the title in the title typeface with the NSFW hold at
+  the leading edge, the controls trailing, a round mark with its menu last). The bar scrolls away
+  with the list (enter-always, snap) and lifts to the container tone by itself; the Search tab's
+  field is its bar, pinned. Browse's stays React Native in the same shape at the native bar's
+  64dp: it is bare over the Home poster, and the native bar is bare only as `transparent`, where
+  it took the first 64dp of every drag to slide while the list stood still. Browse's and the
+  pushed pages' bars are drawn to Material's spec and behave as the enter-always bar does
+  (`use-sliding-bar`). `BarSurface` on Android has no rule under it and takes the container tone
+  once content is under it: `content-scroll-view` has an Android half, a view around the screen's
+  list (`ScreenScrollMarker`) that reports the list's crossings as its iOS half does, and each tab
+  keeps its own `bar-scrolled` state. Browse's bar is bare over a flat home hero at the top of the
+  page (main's rule for every platform); on Android `BarSurface` takes how bare it is as `surface`
+  and fades its Material fill by it, so the bar comes up into the right tone, never the page's. A
+  pushed page's bar is Material's small top app bar: an arrow, the title at the start in
+  title-large, 48dp buttons with ripples. The pushed pages keep 60dp on a phone, where Material's
+  is 64.
 - **Search.** `search-field` on Android is Material's search bar in shape and tone (a step above
   the bar, no focus outline); the field stays a React Native `TextInput`. Beside it on the Search
   tab, the source's picture, the filter button and the sort are icon buttons with ripples, the
@@ -416,6 +423,8 @@ is obvious:
 
 ## Not in this plan
 
-- A native top app bar. It waits on expo-router rendering react-native-screens' Stack v5.
+- A native top app bar on Browse and the pushed pages. Browse's waits on a bare bar that
+  scrolls (react-native-screens' `transparent` does not), the pushed pages' on expo-router
+  rendering Stack v5 for the root stack.
 - A select mode for series cards (decision 3).
 - Web and the desktop app.
