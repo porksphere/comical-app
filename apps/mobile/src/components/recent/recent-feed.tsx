@@ -21,6 +21,7 @@ import { useTopChromeHeight } from '@/hooks/use-native-header';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import type { RecentView } from '@/hooks/use-recent-view';
 import { useScrollToTopOnReselect } from '@/hooks/use-scroll-to-top-on-reselect';
+import { useUnderMaterialBar } from '@/lib/material-stack';
 import { ROW_REORDER_TRANSITION, useRowTransition } from '@/lib/row-motion';
 import { notifyScrollBeginDrag, notifyScrollEndDrag, notifyScrollRest } from '@/lib/scroll-release';
 import { ZoomSurfaceContext } from '@/lib/series-zoom';
@@ -55,6 +56,7 @@ export function RecentFeed({ view, ready }: { view: RecentView; ready: boolean }
   const pull = usePullToRefresh(scrollY, activity.refresh, refreshable);
 
   const headerHeight = useTopChromeHeight();
+  const materialBar = useUnderMaterialBar();
   // Center the rows in a full-width scroller (scrollbar at the window edge) via symmetric side
   // padding — LegendList drops paddingHorizontal / ignores alignSelf on its content container, so
   // explicit paddingLeft/Right is the reliable lever. Only the centring inset (web); the row owns its
@@ -110,6 +112,8 @@ export function RecentFeed({ view, ready }: { view: RecentView; ready: boolean }
               // Suppress Android's edge glow so it doesn't fight the custom pull; iOS keeps its bounce
               // (that's what sources the pull there) and fires the refresh via onScrollEndDrag.
               overScrollMode={Platform.OS === 'android' && refreshable ? 'never' : undefined}
+              // A native Material bar scrolls away with the list only through Android's nested scrolling.
+              nestedScrollEnabled={materialBar || undefined}
               onScroll={onScroll}
               // Gesture phases for the tab bar (it commits to shown/hidden on release). Composed by
               // hand rather than spreading `scrollPhaseHandlers`: the pull owns `onScrollEndDrag` too.
