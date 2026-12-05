@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CatalogResultRow, CatalogSearchField, catalogSearchStyles, SheetScroll, SourceTabs } from '@/components/catalog-search';
 import { TrackersIcon } from '@/components/icons/ui-icons';
 import { useOverlay } from '@/components/overlay/overlay';
 import { ACTION_ICON_SIZE, ActionButton } from '@/components/series/action-button';
+import { Spinner } from '@/components/spinner';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ContinuousCorner, Spacing } from '@/constants/theme';
@@ -89,7 +90,7 @@ function TrackerMenu({ bridgeId, seriesId, title }: { bridgeId: string; seriesId
         <ThemedText type="subtitle" style={styles.title}>
           Trackers
         </ThemedText>
-        <ActivityIndicator />
+        <Spinner page />
       </View>
     );
   }
@@ -122,7 +123,7 @@ function TrackerMenu({ bridgeId, seriesId, title }: { bridgeId: string; seriesId
 
       <SheetScroll>
         {links === undefined ? (
-          <ActivityIndicator />
+          <Spinner page />
         ) : linksQuery.isError ? (
           <ThemedText type="small" style={{ color: theme.danger }}>
             {friendlyError(linksQuery.error, 'Failed to load tracker links.')}
@@ -312,7 +313,7 @@ function LinkTrackerForm({
       />
 
       {submittedQuery && searchQuery.isLoading ? (
-        <ActivityIndicator />
+        <Spinner page />
       ) : searchQuery.isError ? (
         <ThemedText type="small" style={{ color: theme.danger }}>
           {friendlyError(searchQuery.error, 'Search failed.')}

@@ -1,16 +1,19 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BridgeThumb } from '@/components/bridge-thumb';
 import { ChevronRightIcon } from '@/components/icons/ui-icons';
 import { MeasuredHeading, OptionList, useAnchoredOverlay, useOverlay } from '@/components/overlay/overlay';
 import { BridgeThumbSize } from '@/components/selector';
+import { MATERIAL_CHOICE_DIALOGS, MaterialChoiceDialog } from '@/components/settings/material-choice-dialog';
 import type { SettingsOption, SettingsSelectRowProps } from '@/components/settings/select-row-shared';
-import { settingsRowFrame } from '@/components/settings/settings-row';
+import { settingsRowFrame, settingsText } from '@/components/settings/settings-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useHovered } from '@/hooks/use-hovered';
 import { useIsCompact } from '@/hooks/use-responsive';
+import { useRipple } from '@/hooks/use-ripple';
 import { useTheme } from '@/hooks/use-theme';
 import { hapticImpactLight, hapticSelection } from '@/lib/haptics';
 import { testId } from '@/lib/test-id';
@@ -55,13 +58,19 @@ export function SettingsSelectRow<T extends string>({
   testID,
 }: SettingsSelectRowProps<T>) {
   const theme = useTheme();
+  const ripple = useRipple();
   const { ref, openAt } = useAnchoredOverlay();
   const { hovered, onHoverIn, onHoverOut } = useHovered();
   const current = options.find((o) => o.value === value);
   const base = testID ?? testId('settings.select', label);
+  // Android asks a choice in Material's dialog, and its row is a list preference's: the title over
+  // the value, no chevron. A choice among bridges keeps the overlay, which draws their pictures.
+  const dialog = MATERIAL_CHOICE_DIALOGS && !options.some((o) => o.thumbnail !== undefined);
+  const [asking, setAsking] = useState(false);
   // See the docblock: on a narrow viewport the value takes the second line and the description
   // stands down, rather than the two of them splitting one line badly.
-  const stacked = useIsCompact();
+  const compact = useIsCompact();
+  const stacked = compact || dialog;
   const valueText = current?.label ?? (value || placeholder || '');
   return (
     <Pressable
@@ -69,19 +78,20 @@ export function SettingsSelectRow<T extends string>({
       ref={ref}
       onPress={() => {
         hapticImpactLight();
-        openAt(() => <SelectPicker heading={heading ?? label} value={value} options={options} onChange={onChange} testID={base} />);
+        if (dialog) setAsking(true);
+        else openAt(() => <SelectPicker heading={heading ?? label} value={value} options={options} onChange={onChange} testID={base} />);
       }}
       onHoverIn={onHoverIn}
       onHoverOut={onHoverOut}
-      android_ripple={{ color: theme.backgroundSelected }}
+      android_ripple={ripple}
       style={styles.pressableCursor}>
       <View style={[settingsRowFrame.row, hovered && { backgroundColor: theme.backgroundSelected }]}>
         <View style={settingsRowFrame.text}>
-          <ThemedText type="small" numberOfLines={1}>
+          <ThemedText type="small" numberOfLines={1} style={settingsText.label}>
             {label}
           </ThemedText>
           {stacked ? (
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={settingsText.description}>
               {valueText}
             </ThemedText>
           ) : description ? (
@@ -92,7 +102,7 @@ export function SettingsSelectRow<T extends string>({
         </View>
         {/* The chevron stays INSIDE the value column when there is one: `rowValue`'s own gap sits it
             4pt off the value, where the row's gap would push it 16 and read as a detached arrow. */}
-        {stacked ? (
+        {dialog ? null : stacked ? (
           <ChevronRightIcon color={theme.textSecondary} size={18} />
         ) : (
           <View style={styles.rowValue}>
@@ -103,6 +113,20 @@ export function SettingsSelectRow<T extends string>({
           </View>
         )}
       </View>
+      {asking && (
+        <MaterialChoiceDialog
+          title={heading ?? label}
+          options={options}
+          value={value}
+          onPick={(v) => {
+            hapticSelection();
+            setAsking(false);
+            onChange(v as T);
+          }}
+          onDismiss={() => setAsking(false)}
+          testID={base}
+        />
+      )}
     </Pressable>
   );
 }
@@ -122,6 +146,7 @@ function SelectPicker<T extends string>({
 }) {
   const { closeTop } = useOverlay();
   const theme = useTheme();
+  const ripple = useRipple({ foreground: true });
   return (
     <View style={styles.pickerBody}>
       <MeasuredHeading>{heading}</MeasuredHeading>
@@ -135,7 +160,7 @@ function SelectPicker<T extends string>({
               onChange(opt.value);
               closeTop();
             }}
-            android_ripple={{ color: theme.backgroundSelected }}
+            android_ripple={ripple}
             style={styles.pressableCursor}>
             <ThemedView type="backgroundElement" style={styles.pickerRow}>
               {opt.thumbnail !== undefined && (

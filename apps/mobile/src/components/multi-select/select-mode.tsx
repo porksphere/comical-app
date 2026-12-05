@@ -23,11 +23,12 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type Sh
 import { useEffect, useRef, useState } from 'react';
 
 import { openContextMenu } from '@/components/context-menu-host';
-import { ANDROID_BLUR, type MenuRowSpec } from '@/components/context-menu-material';
+import { surfaceFill, type MenuRowSpec } from '@/components/context-menu-material';
+import type { MenuSymbol } from '@/components/icons/material-symbols';
 import type { IconProps } from '@/components/icons/ui-icons';
 import { SelectModeIcon, SelectOptionsIcon } from '@/components/icons/ui-icons';
 import { SelectCircle } from '@/components/multi-select/selectable-row';
-import type { BarSymbol, TopBarAction } from '@/components/top-bar';
+import type { TopBarAction } from '@/components/top-bar';
 import { Spacing } from '@/constants/theme';
 import { useWindowSize } from '@/hooks/use-window-size';
 import { hapticSelection } from '@/lib/haptics';
@@ -86,9 +87,8 @@ function SelectOptionsButton({ rows, testID }: { rows: MenuRowSpec[]; testID: st
       <BlurView
         tint={scheme}
         intensity={PILL_BLUR}
-        experimentalBlurMethod={ANDROID_BLUR}
         style={[styles.pill, { borderColor: theme.backgroundSelected }]}>
-        <View pointerEvents="none" style={[styles.pillFill, { backgroundColor: PILL_FILL[scheme] }]} />
+        <View pointerEvents="none" style={[styles.pillFill, { backgroundColor: surfaceFill(theme, PILL_FILL[scheme]) }]} />
         <Pressable
           testID={testID}
           onPress={() =>
@@ -428,7 +428,7 @@ export interface SelectVerb {
   Icon: (props: IconProps) => ReactElement;
   /** The SF Symbol the iOS toolbar draws for `Icon` (`select-pill-bar.ios.tsx`); the label
    *  stands in without one. */
-  symbol?: BarSymbol;
+  symbol?: MenuSymbol;
   /** The verb's accent — see the interface doc. Omit for the default icon colour. */
   color?: string;
   onPress: () => void;
@@ -470,13 +470,12 @@ export function SelectPillBar({ verbs, options, optionsTestID = 'select.options'
           <BlurView
             tint={scheme}
             intensity={PILL_BLUR}
-            experimentalBlurMethod={ANDROID_BLUR}
             style={[styles.pill, { borderColor: theme.backgroundSelected }]}>
             <View
               pointerEvents="none"
               style={[
                 styles.pillFill,
-                { backgroundColor: soloColored ? `${soloColored}${PILL_ACCENT_ALPHA}` : PILL_FILL[scheme] },
+                { backgroundColor: soloColored ? `${soloColored}${PILL_ACCENT_ALPHA}` : surfaceFill(theme, PILL_FILL[scheme]) },
               ]}
             />
             {verbs.map((v) => (

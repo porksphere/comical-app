@@ -2,11 +2,12 @@ import { CONTRACT_VERSION, parseBridgeId } from '@comical/contract';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useLocalSearchParams } from '@/lib/nav';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RetryBlock } from '@/components/retry-block';
 import { ScreenScrollView } from '@/components/screen-scroll-marker';
 import { SettingsRow, SettingsSection } from '@/components/settings/settings-row';
+import { Spinner } from '@/components/spinner';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TopBar } from '@/components/top-bar';
@@ -64,7 +65,7 @@ export default function RegistryBrowseScreen() {
         </ThemedText>
 
         {loading ? (
-          <ActivityIndicator />
+          <Spinner page />
         ) : error ? (
           <RetryBlock
             message={(error as Error).message || 'Failed to browse registry'}
@@ -219,7 +220,7 @@ function InstallButton({
   busy: boolean;
   testID: string;
 }) {
-  if (busy) return <ActivityIndicator size="small" />;
+  if (busy) return <Spinner size="small" />;
   if (state.installedVersion && state.updateAvailable) {
     return (
       <Pressable testID={`${testID}.update`} onPress={onUpdate} hitSlop={8}>

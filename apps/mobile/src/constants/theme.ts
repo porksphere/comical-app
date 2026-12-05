@@ -90,6 +90,7 @@ export const Colors = {
     // was hardcoded per-callsite as '#E5484D'; centralized here so it reads from
     // the theme like every other color and stays in sync across screens.
     danger: '#E5484D',
+    dangerOn: '#ffffff',
   },
   dark: {
     text: '#ffffff',
@@ -156,10 +157,15 @@ export const Colors = {
     coverPaper: '#F2F0EC',
     coverPaperEdge: 'rgba(0,0,0,0)',
     danger: '#E5484D',
+    dangerOn: '#ffffff',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+
+/** What `useTheme` hands out: `Colors` for the scheme, or on Android the same tokens drawn from the
+ *  Material palette (constants/material). */
+export type Palette = { readonly [K in ThemeColor]: string };
 
 export const Fonts = Platform.select({
   ios: {
@@ -236,7 +242,8 @@ export const Spacing = {
 // (app-tabs.ios.tsx): each tab's safe area already includes it — and is zero where UIKit has moved
 // the bar to the side — so a screen inside a tab reserves nothing beyond its insets. A ROOT
 // overlay's insets know nothing of the iOS bar: it reads `useTabBarClearance` instead.
-export const BottomTabInset = Platform.OS === 'ios' ? 0 : 48;
+// Android's is Material's navigation bar (`MATERIAL_BAR_HEIGHT` in components/material-nav).
+export const BottomTabInset = Platform.select({ ios: 0, android: 64, default: 48 });
 /**
  * Breathing room between a top bar and the first content beneath it — added ON TOP of the bar's own
  * height (which only gets content *clear* of the bar, flush against it).
@@ -389,8 +396,11 @@ export const SettingsCardRadius = 20;
  * Deliberately roomier than the two lines of text strictly need: at a snug 52 the list read as
  * cramped, and a label-over-description row wants air around it. This is the one number to turn to
  * retune the density of every settings screen at once.
+ *
+ * Android's is taller: its rows set Material's 16 and 14sp type (`settingsText`), which two lines of
+ * fill a 56dp row edge to edge.
  */
-export const SettingsRowHeight = 56;
+export const SettingsRowHeight = Platform.OS === 'android' ? 64 : 56;
 
 /**
  * Gap between a settings screen's top bar and its first card. A card flush under the bar reads as

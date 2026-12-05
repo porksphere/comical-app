@@ -1,13 +1,17 @@
 import { Image } from 'expo-image';
 import { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
+import { tonalTile } from '@/lib/material-colors';
 
 /** Side of the rounded artwork/glyph tile that leads a settings list row. Sized to sit inside the
- *  row's `RowHeight` without growing it. */
-const ICON_SIZE = 28;
+ *  row's `RowHeight` without growing it. Android's is Material's 40dp leading avatar, a circle, as
+ *  Android's own Settings leads its rows. */
+const MATERIAL = Platform.OS === 'android';
+const ICON_SIZE = MATERIAL ? 40 : 28;
+const GLYPH = MATERIAL ? 20 : 16;
 
 /**
  * The leading tile on a Bridges/Trackers/Registries row: a bridge's own icon where it has one
@@ -31,6 +35,7 @@ export function RowIcon({
   tint?: string | undefined;
 }) {
   const theme = useTheme();
+  const scheme = useActiveColorScheme();
   if (uri) {
     return (
       <Image
@@ -44,10 +49,11 @@ export function RowIcon({
       />
     );
   }
-  if (bare) return <View style={[styles.tile, styles.fallback]}>{fallback(theme.textSecondary, 20)}</View>;
+  if (bare) return <View style={[styles.tile, styles.fallback]}>{fallback(theme.textSecondary, MATERIAL ? 24 : 20)}</View>;
+  const tonal = tint ? tonalTile(tint, scheme) : null;
   return (
-    <View style={[styles.tile, styles.fallback, { backgroundColor: tint ?? theme.tileWash }]}>
-      {fallback(tint ? '#FFFFFF' : theme.textSecondary, 16)}
+    <View style={[styles.tile, styles.fallback, { backgroundColor: tonal?.fill ?? tint ?? theme.tileWash }]}>
+      {fallback(tonal?.ink ?? (tint ? '#FFFFFF' : theme.textSecondary), GLYPH)}
     </View>
   );
 }
@@ -56,7 +62,7 @@ const styles = StyleSheet.create({
   tile: {
     width: ICON_SIZE,
     height: ICON_SIZE,
-    borderRadius: Spacing.two,
+    borderRadius: MATERIAL ? ICON_SIZE / 2 : Spacing.two,
   },
   fallback: {
     alignItems: 'center',

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LibraryCollectionSelector, LibraryKindSelector } from '@/components/library-collection-selector';
 import type { LibraryGridChrome } from '@/components/library/library-listing';
+import { LibraryMaterialHeader } from '@/components/library/library-material-header';
 import { LibraryNativeToolbar } from '@/components/library/library-native-toolbar';
 import { LibrarySavedControls, LibrarySavedView } from '@/components/library/library-saved-view';
 import { LibrarySeriesControls, LibrarySeriesView } from '@/components/library/library-series-view';
@@ -41,6 +42,7 @@ import { useHideTabBarOnScroll } from '@/hooks/use-hide-tab-bar-on-scroll';
 import { NATIVE_HEADER, useTopChromeHeight } from '@/hooks/use-native-header';
 import { useScrollToTopOnReselect } from '@/hooks/use-scroll-to-top-on-reselect';
 import { useTheme } from '@/hooks/use-theme';
+import { useUnderMaterialBar } from '@/lib/material-stack';
 
 export default function LibraryScreen() {
   const theme = useTheme();
@@ -73,6 +75,7 @@ export default function LibraryScreen() {
   const glass = useGlassChrome();
 
   const headerHeight = useTopChromeHeight();
+  const materialBar = useUnderMaterialBar();
 
   // A pinned section heading sits flush under the bar and draws its own rule, so the bar YIELDS its
   // own while one is up — see the same wiring on Browse. A shared value rather than React state so
@@ -106,7 +109,17 @@ export default function LibraryScreen() {
       {/* The sort button lives in the bar's trailing slot in BOTH states, so it stays put and visible
           while filtering. Filtering only swaps the LEADING content — the list selector becomes a back
           button + field in place — and collapses the filter trigger (now redundant) beside sort. */}
-      {NATIVE_HEADER ? (
+      {materialBar ? (
+        <LibraryMaterialHeader
+          collection={collection}
+          collections={collections}
+          viewName={viewName}
+          kind={kind}
+          kinds={itemKindOptions(kindsPresent, selectedKind)}
+          railNav={railNav}
+          filter={filter}
+        />
+      ) : NATIVE_HEADER ? (
         <LibraryNativeHeader
           collection={collection}
           collections={collections}

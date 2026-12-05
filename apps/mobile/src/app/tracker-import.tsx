@@ -22,7 +22,7 @@ import { LegendList, type LegendListRef } from '@legendapp/list/react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, View, type ViewInstance } from 'react-native';
+import { Platform, Pressable, View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Holdable } from '@/components/context-menu';
@@ -38,11 +38,12 @@ import { useOverlay } from '@/components/overlay/overlay';
 import { ScreenScrollMarker } from '@/components/screen-scroll-marker';
 import { RowIcon } from '@/components/settings/row-icon';
 import { SettingsToggleRow } from '@/components/settings/settings-fields';
-import { SettingsRow } from '@/components/settings/settings-row';
+import { settingsDivider, SettingsRow, useSettingsDividerColor } from '@/components/settings/settings-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { showToast } from '@/components/toast';
 import { TopBar } from '@/components/top-bar';
+import { Spinner } from '@/components/spinner';
 import { SettingsRowHeight, Spacing } from '@/constants/theme';
 import { TRACKER_IMPORT_BATCH, type TrackerImportResult } from '@/data/api';
 import { useComicalExcludedIds } from '@/data/comical-home';
@@ -88,6 +89,7 @@ export default function TrackerImportScreen() {
   const trackerName = params.trackerName ?? 'this tracker';
 
   const theme = useTheme();
+  const dividerColor = useSettingsDividerColor();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowSize();
@@ -407,7 +409,7 @@ export default function TrackerImportScreen() {
                 : { onPress: openFindAllMenu })}
           />
         </View>
-        <View pointerEvents="none" style={[styles.divider, { backgroundColor: theme.hairline }]} />
+        <View pointerEvents="none" style={[settingsDivider.absolute, { backgroundColor: dividerColor }]} />
       </View>
     ) : null;
 
@@ -472,7 +474,7 @@ export default function TrackerImportScreen() {
             />
           )}
         </Holdable>
-        {index < rows.length - 1 && <View pointerEvents="none" style={[styles.divider, { backgroundColor: theme.hairline }]} />}
+        {index < rows.length - 1 && <View pointerEvents="none" style={[settingsDivider.absolute, { backgroundColor: dividerColor }]} />}
       </View>
     );
   };
@@ -514,7 +516,7 @@ export default function TrackerImportScreen() {
           ListEmptyComponent={
             isLoading ? (
               <View style={styles.state}>
-                <ActivityIndicator size="small" />
+                <Spinner size="small" />
                 <ThemedText type="small" themeColor="textSecondary">
                   Loading your list…
                 </ThemedText>

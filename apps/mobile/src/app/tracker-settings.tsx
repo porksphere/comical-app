@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { RetryBlock } from '@/components/retry-block';
 import { isAutoPersistedField, useDescriptorFields } from '@/components/settings/setting-field';
 import { fields, type SettingsFormSection } from '@/components/settings/settings-form';
 import { SettingsList } from '@/components/settings/settings-list';
+import { Spinner } from '@/components/spinner';
 import { ThemedView } from '@/components/themed-view';
 import { showToast } from '@/components/toast';
 import { TopBar } from '@/components/top-bar';
@@ -112,7 +113,7 @@ export default function TrackerSettingsScreen() {
   };
 
   const sections: SettingsFormSection[] = isLoading
-    ? [{ fields: [{ kind: 'custom', testID: 'settings.tracker.loading', render: () => <ActivityIndicator /> }] }]
+    ? [{ fields: [{ kind: 'custom', testID: 'settings.tracker.loading', render: () => <Spinner page /> }] }]
     : error
       ? [
           {

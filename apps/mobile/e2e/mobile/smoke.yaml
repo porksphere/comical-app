@@ -31,6 +31,17 @@ appId: com.porksphere.comical
     id: "tab.browse"
 - assertVisible:
     id: "browse\\..*" # any browse.* control (search-icon, bridge-selector, …)
+# Android's bar ends on the bridge's picture, opening the bridges and then the pages in one
+# Material menu (browse-bridge-mark); iOS's bar has no ids.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "browse.bridge-selector"
+      - assertVisible:
+          id: "browse\\.page-selector\\.option\\..*"
+      - back
 
 # Library
 - tapOn:

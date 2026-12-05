@@ -9,7 +9,6 @@ import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image, type ImageLoadEventData } from 'expo-image';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   View,
@@ -34,6 +33,7 @@ import { SeriesRemovedNotice } from '@/components/series/series-removed';
 import { TrackerButton } from '@/components/series/tracker-panel';
 import { Skeleton } from '@/components/skeleton';
 import { InlineSeriesTitle } from '@/components/series/inline-title';
+import { Spinner } from '@/components/spinner';
 import { ThemedText } from '@/components/themed-text';
 import { showToast } from '@/components/toast';
 import { useTopBarInset } from '@/components/top-bar';
@@ -725,7 +725,7 @@ export function SeriesBody({
         <ActionButton
           testID="series.action.favorite"
           label="Favorite"
-          leading={<ActivityIndicator size="small" color={theme.textSecondary} style={styles.favoriteSpinner} />}
+          leading={<Spinner size="small" color={theme.textSecondary} style={styles.favoriteSpinner} />}
           disabled
         />
       ) : favoriteStatus === 'ready' ? (

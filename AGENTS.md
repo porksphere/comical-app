@@ -163,7 +163,8 @@ draws its own items, so its `Stack.Toolbar.Button`/`MenuAction` icons are SF Sym
 has no testIDs either: `screen-title.*`, `*.search-icon`, `browse.bridge-selector`,
 `library.collection-selector` are Android/web only. Content pads by `useTopChromeHeight()` (the
 native bar's height on iOS, status bar + custom overlay elsewhere), so a screen swaps bars without
-relayout. Android and web keep the custom `TopBar`/`TabTitleBar` overlay.
+relayout. Web keeps the custom `TopBar`/`TabTitleBar` overlay, and so do Android's Browse and
+pushed pages; Android's other tabs take Material's own bar (below, under Android).
 
 The iOS status bar belongs to the view controllers (`UIViewControllerBasedStatusBarAppearance` in
 app.json): a build against the iOS 27 SDK ignores the app-wide calls React Native's `StatusBar`
@@ -238,19 +239,21 @@ reading the bar's layers, was built and dropped with the title itself.) A series
 page IS the pushed screen and its `Stack.Screen` addresses it), so the tab's leading item morphs into its
 back button and the slide and edge-pop are the system's; `useNativePush` in
 `components/series/viewport.ts` is what the zoom rig gives up there.
-The settings screens themselves are ONE model and two renderers, the reader's pattern below:
+The settings screens themselves are ONE model and a renderer per platform, the reader's pattern below:
 `components/settings/settings-form.ts` is a screen's sections of fields (toggle, select, link,
 check, action, value, note, custom), the only place a row is added, with `fieldTestID` giving each row
-the id its component had; `settings-list.tsx` draws them as the app's cards and rows (Android, web,
-the desktop panes) and `settings-list.ios.tsx` as a SwiftUI `Form` filling the screen under the
+the id its component had; `settings-list.tsx` draws them as the app's cards and rows (web, the
+desktop panes; `app-settings-list.tsx`), `settings-list.android.tsx` as Material's list in Compose
+(below, under Android) and `settings-list.ios.tsx` as a SwiftUI `Form` filling the screen under the
 system bar, its rows the system's switches, menu pickers, buttons and label–value rows, a `custom`
 field hosted in a row through `RNHostView`. Each renderer's switch over the kinds is complete or the
 typecheck fails. Every settings screen is on it, the list screens and Downloads included: a
-section with `onReorder` is a draggable list (the app's `ReorderableList`; SwiftUI's `List.ForEach`
-move), a `link` row's `actions` are its swipe actions (`SwipeableSettingsRow`; SwiftUI's
-`SwipeActions`), and a section's `selection` is the screen's select mode (the animated check
-circle on the app's rows; a check circle the iOS row draws, since the form never enters the
-list's edit mode). A section that is `unbounded` (Downloads, a series' chapters) is the screen's
+section with `onReorder` is a draggable list (the app's `ReorderableList`; Android's
+`material-reorder` column; SwiftUI's `List.ForEach` move), a `link` row's `actions` are its swipe
+actions (`SwipeableSettingsRow`; SwiftUI's `SwipeActions`; on Android its ⋮ menu), and a section's
+`selection` is the screen's select mode (the animated check circle on the app's rows; Material's
+checkbox on Android's; a check circle the iOS row draws, since the form never enters the list's
+edit mode). A section that is `unbounded` (Downloads, a series' chapters) is the screen's
 recycled list on the app's renderer, plain rows with the other sections around them, where a drag
 down the check circles sweeps; the iOS form is lazy already. A list's `focus` names a row to bring into view and mark for a moment, what the
 screen was opened to show (`use-focus-row.ts`). A `text` field is the system's text or secure field on iOS, a `stepper` its
@@ -306,7 +309,7 @@ hosted from Jetpack Compose by `@expo/ui` and mounted only while it is open. Eac
 Material Symbol paired with its row's SF Symbol in `components/icons/material-symbols.ts`, so a
 row names its glyph once; a symbol missing there draws nothing on Android and warns in
 development. Each item carries its row's test id as a Compose test tag.
-Series cards there keep the custom hold menu for now.
+Series cards there keep their own popup, the cover lifted, with Material's items under it (`MaterialMenuPanel`).
 A row of a list hands its own actions to the menu (`rowActions`: History's Remove, New chapters'
 Mark read and Clear), so they are a hold away as well as a swipe, on every platform's menu
 (`withRowActions` orders them among the series' rows, destructive last).
@@ -1259,6 +1262,134 @@ system bar's own scroll-edge appearance. On Android and the web it is the one ti
 gives up its surface: Browse's takes its fill and its rule back over the first of the scroll
 (`heroUnderBar`, `barSurfaceStyle`, `BARE_BAR_SCROLL` in the Home screen), so nothing that
 follows the picture is read through a bar, and it is the plain bar again on every other page.
+
+# Android is Material 3 Expressive
+
+Android is moving off the custom chrome it shares with web and onto Material's, as iOS moved onto
+the system's. `docs/android-material3-plan.md` is the plan, phase by phase; these are the rules
+already in force.
+
+- **The colours are a Material palette.** On Android `useTheme()` hands out the same tokens drawn
+  from Material's roles (`paletteFromMaterial` in `constants/material.ts`): the wallpaper's on
+  Android 12 and later, else one seeded from the app's blue, with the dark page on black when the
+  reader asks (Settings → General). Never read `Colors` directly, and never set fixed white or
+  black on `accent` or `danger`: Material's dark primary and error are light, and what goes on
+  them is `accentOn` and `dangerOn`. Every value is `#RRGGBB`, so an alpha can be appended.
+- **A Compose island is hosted by `MaterialHost`** (`components/material-host.tsx`), never
+  `@expo/ui`'s `Host` directly: it is what gives the island the palette the views around it have.
+  A host is costly to mount, so few and large, mounted on demand, never one per row of a list.
+- **A press ripples** (`useRipple`): Material's state layer. A pressable whose child paints its
+  own background asks for it in the `foreground`, and one that ripples need not also dim
+  (`RIPPLES`).
+- **Nothing is frosted** (`FROSTED` in `context-menu-material.tsx`): a floating surface is an
+  opaque tone (`surfaceFill`) over a scrim.
+- **Haptics are the system's effects** (`lib/haptics.ts`), which follow the user's touch-feedback
+  setting. Call the helpers there, never expo-haptics directly.
+- **A Compose component draws Material Symbols.** `icons/material-symbols.ts` pairs each SF Symbol
+  a menu row or select verb names with a drawable, and types those fields by its keys: a new
+  symbol needs its drawable (Google's Rounded, weight 400, 24dp, the `tint` attribute taken off)
+  or the typecheck fails.
+- **What pops up is Compose's.** A menu of `MenuRowSpec` rows is `MaterialMenu`; an
+  `openContextMenu` request, an `openConfirm`, a `showToast` and an overlay sheet each have an
+  `.android.tsx` renderer beside a base stub (`material-context-menu`, `material-confirm`,
+  `material-toast`, `overlay/material-overlay-sheet`), picked by their host. A new surface of
+  these kinds goes through the same call, never a view of its own. The host of a dialog, a sheet
+  or a menu at a point is a 1pt view in the page: the surface is a window of its own.
+- **A Compose view takes a call only once it has composed.** A function on a ref
+  (`showSnackbar`, `hide`) asked for in the mount effect is refused with a cast error: the
+  handler is registered during composition, a frame or more later. Ask again
+  (`material-toast.android.tsx`), or ask only from something that happens later.
+- **React Native content inside a Compose sheet is in another window.** It needs a
+  `GestureHandlerRootView` of its own, and it is sized by `RNHostView matchContents` around a
+  view given the window's width.
+- **The tab bar and rail are Compose's** (`modules/material-navigation`, `material-nav.android.tsx`):
+  Expressive's short navigation bar and wide rail, which `@expo/ui` does not ship. The shell still
+  owns the routes, the slide and the reselect. Its symbols are keyed by tab name
+  (`icons/material-nav-icons.ts`), so a new tab needs its Material Symbol or the typecheck fails.
+  A Compose view of the app's own is measured at exactly its host's size, and a Material container
+  hands that minimum on to its children: wrap the content in a `Box` or every item is as wide as
+  the screen. A local module with a Compose
+  view applies `expo-module-gradle-plugin`, and repeats `@expo/ui`'s Compose versions
+  (`check:android-compose-deps`).
+- **A bar drawn in React Native is Material's** (`BarSurface`, `MATERIAL_BARS`; Browse's and the
+  pushed pages'): no rule, the
+  page's surface over the top of the page and the container tone once content is under it. That
+  comes from the list, through `ScreenScrollMarker` (the `content-scroll-view` module's Android
+  half), so a new screen's list goes through it on Android as it does on iOS. A bar that gives its
+  surface up for a while (Browse's over a flat hero) hands `BarSurface` how much of it is left as
+  `surface`, rather than a background in `style`, which would paint over the Material tone.
+- **A tab's top bar is the native one, but Browse's**: each tab is a stack of our own
+  (`components/material-stack.tsx`) over react-native-screens' Stack v5, since expo-router's hands
+  the bar only a title, each screen under Material's `MaterialToolbar` in an `AppBarLayout`, which
+  scrolls away with the list (enter-always, snap) and lifts to the container tone by itself. A tab
+  fills it through `MaterialTabHeader` in the iOS bar's shape: the title at the leading edge in the
+  title typeface, the NSFW hold on it (`MaterialTabTitle`); the tab's filter trigger, its field in
+  the title's place while open; the tab's controls; and last a round `MaterialMark` with its menu,
+  where Material puts an account's picture. Library's (`library-material-header.tsx`) are the
+  search, one ⋮ menu whose Filter and Sort open their rows in its place, and the view's mark.
+  Search's field is its bar (`field`), pinned over the results (`pinned`) as the Play Store's is,
+  then the filters, the sort and the source's mark. The slots are React Native views the bar lays
+  out natively (`useMaterialHeader`), rendered outside the screen's tree, so only app-wide context
+  reaches them. The content starts below the bar (`useTopChromeHeight` is 0 under it), the list is
+  handed to the bar by `ScreenScrollMarker` (react-native-screens' `ScrollViewMarker`), and it
+  scrolls the bar only through nested scrolling (`nestedScrollEnabled`: `RecyclerList`, Recent's
+  list, `ScreenScrollView`). A list sent to its top in code leaves the bar away, so a re-tap takes
+  the bar's scroll away for a moment (`MaterialBar.expand`). The bar's own menu (`toolbarMenu`) is
+  not used: its popups are baseline Material, not the app's palette. Browse keeps a bar of its own
+  in the same shape, its title and then the bridge's mark over the bridges and the pages
+  (`browse-bridge-mark.tsx`), at the native bar's 64dp (`MATERIAL_BAR_HEIGHT`): it is bare over the
+  Home poster, and the native bar draws a page under it only as `transparent`, where it took the
+  first 64dp of every drag to slide while the list stood still and left a band where it had been
+  (react-native-screens supports `transparent` only without scrolling).
+- **A bar control's short menu is Material's dropdown.** Give `OptionMenuButton` a `material`
+  renderer, or hang a `MaterialOptionMenu` under `useMenuMount` (`selector.tsx`), beside the
+  overlay menu web draws. A slot added to a Compose item after it has composed is never drawn:
+  anything that can come and go while a menu is up (a check) stays mounted and is tinted away.
+- **Pull to refresh is read at the list** (`content-scroll-view`'s `tracksPull`, `screen-pull`).
+  React Native cancels a touch for JavaScript once a native scroll view has the drag, so a
+  gesture that has to follow a finger over a scrolling list on Android cannot be built on touch
+  events; the anchor every list already has reports it.
+- **A settings screen is Material's list in Compose** (`settings/settings-list.android.tsx`): ONE
+  island per screen, sized to its content inside the screen's React Native scroll view, so the
+  bar's tone, the pull, a tab's reselect and a focused row stay the scroller's. A group is
+  Expressive's segmented list (rows 2dp apart, the outer corners large, the inner small), its rows
+  Compose's list items, switches, sliders, text fields and badges. React Native goes into a
+  row only for what Compose has no part for here: a `custom` field, the app's chips, a row's picture (`RowIcon`,
+  hosted at its own size: a hosted React Native root stretches to what it is offered) and
+  selectable text. A list of things takes Android's gestures, not iOS's: a row held and dragged
+  into order (`modules/material-reorder`, ours, since Compose has no reorderable list yet: move to
+  the official one when it ships), its actions behind a ⋮ where iOS swipes (each item the id the
+  swipe pill has, `swipe-action.<row>.<action>`, so `SettingsRowAction.symbol` is a table key),
+  and the select mode's checkboxes. A view under the list that claims a gesture (the held row)
+  asks its ancestors not to intercept it, and the pull is one of them (`cancel`). An `unbounded`
+  section is still the app's recycled list, drawn by `MATERIAL_LIST`'s rules (`settings-row.tsx`):
+  an island holds every row it draws. A choice is Material's dialog
+  (`settings/material-choice-dialog`): radio buttons for a `select`, checkboxes for a `multi`.
+  A Compose view of the app's own that composes its React children hands each its view: `Child(index)`
+  ties only the last child's scope to the children changing (`material-reorder`).
+- **Content is drawn from Material's tokens** (`Shape`, `Motion`, `StateLayer` in
+  `constants/material.ts`). A spinner is `Spinner`, never React Native's `ActivityIndicator`
+  directly (the lint holds it): Android's takes the primary colour, and a screen's wait (`page`) is Expressive's
+  loading indicator. A button in content is `MaterialButton` on Android, round at rest and
+  squaring off under the finger; the series page's actions and the Home poster's do the same. Chips stay the app's
+  capsules in their group's colour; a settings category's tile is its colour's Material tonal
+  pair (`tonalTile`).
+- **The series card's hold menu is Material's items** (`MaterialMenuPanel`), drawn in place under
+  the lifted cover by the popup that places them; a finger lifted over a row chooses nothing, and
+  Save's collections take the menu's place.
+- **Back is the system's while it would only leave the app** (`lib/back-press.ts`,
+  `modules/system-back`). Predictive back is on, which on Android 13 to 15 works only because the
+  module registers React Native's back callback there (React Native does it itself only from 16;
+  without it every back press left the app). Android previews the home screen behind the
+  app only while no back callback is enabled; React Native keeps its own enabled for the
+  activity's life, so the root hook (`useSystemBackAtRoot`) switches it off whenever no navigator
+  can go back and none of the app's back listeners is up, and on again the moment either changes.
+  Every listener of the app's own goes through `addBackPress`, which counts them (the lint forbids
+  `BackHandler.addEventListener` elsewhere): an uncounted one would be skipped, and back would
+  leave the app instead of closing what it was meant to. Screens still never preview each other:
+  the stack expo-router renders has no predictive back of its own.
+- **Web does not move.** A base file keeps web's look; Android's goes in a `.android.tsx` sibling
+  or behind the palette.
 
 # Testing: new screens need a flow
 

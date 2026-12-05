@@ -11,7 +11,6 @@
  * files the item into it. Tapping the backdrop or Done dismisses back to whatever is underneath.
  */
 import { BlurView } from 'expo-blur';
-import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import Animated, {
@@ -26,12 +25,12 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  ANDROID_BLUR,
   BACKDROP_BLUR,
   BACKDROP_TINT,
   BACKDROP_TINT_OPACITY,
   MENU_BLUR,
   MENU_FILL,
+  surfaceFill,
 } from '@/components/context-menu-material';
 import { CheckIcon, PlusIcon, TrashIcon } from '@/components/icons/ui-icons';
 import { NO_OUTLINE, rowInput } from '@/components/input-style';
@@ -129,7 +128,7 @@ function HostPopup({ req }: { req: CollectionPickerRequest }) {
   };
 
   useEffect(() => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticImpactLight();
     progress.set(withSpring(1, OPEN_SPRING));
   }, [progress]);
   // Backs out one step: the name being typed, else the picker.
@@ -197,7 +196,6 @@ function HostPopup({ req }: { req: CollectionPickerRequest }) {
       <AnimatedBlurView
         tint={scheme}
         animatedProps={backdropBlurProps}
-        experimentalBlurMethod={ANDROID_BLUR}
         style={StyleSheet.absoluteFill}>
         <Animated.View
           pointerEvents="none"
@@ -213,8 +211,8 @@ function HostPopup({ req }: { req: CollectionPickerRequest }) {
 
       <View pointerEvents="box-none" style={[styles.cardHost, { paddingBottom: insets.bottom + Spacing.six }]}>
         <Animated.View style={[styles.cardShadow, cardStyle]}>
-          <BlurView tint={scheme} intensity={MENU_BLUR} experimentalBlurMethod={ANDROID_BLUR} style={styles.card}>
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: MENU_FILL[scheme] }]} />
+          <BlurView tint={scheme} intensity={MENU_BLUR} style={styles.card}>
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: surfaceFill(theme, MENU_FILL[scheme]) }]} />
 
             <View style={styles.header}>
               <ThemedText type="smallBold">Add to collection</ThemedText>
@@ -247,7 +245,7 @@ function HostPopup({ req }: { req: CollectionPickerRequest }) {
                           { borderColor: on ? theme.accent : theme.hairline },
                           on && { backgroundColor: theme.accent },
                         ]}>
-                        {on && <CheckIcon color="#fff" size={14} />}
+                        {on && <CheckIcon color={theme.accentOn} size={14} />}
                       </View>
                       <ThemedText style={styles.rowLabel} numberOfLines={1}>
                         {c.name}

@@ -24,17 +24,18 @@
 #     registries-collections.yaml. collection-picker.done dismisses it.
 #   - reader.control.next / reader.navigator.page / reader.toolbar.back
 #     Reused verbatim from reader-navigation.yaml.
-#   - library.collection-selector / library.collection.coll-reading   the Library tab's selector
-#     (library-collection-selector.tsx) and a collection row. One flat list — a collection row opens
+#   - library.collection-selector / library.collection.coll-reading   the Library bar's collection
+#     mark (library-material-header.tsx) and a collection row. One flat list — a collection row opens
 #     that collection's CONTENTS, so there is no separate "saved pages" row any more.
 #   - collected.tile.<id>              a saved-page tile (collected-page-tile.tsx). The id is the
 #     item's derived coordinate id, so the regex form is what's selectable.
 #   - collected.tile-menu.open / .series / .collect   a held chapter or page tile's menu
 #     (collected-item-menu.tsx). A series tile opens the series card's menu instead.
-#   - collected.sort / .sort.* / .dir.* / .group.*   the saved-pages ordering menu
-#     (collected-sort-button.tsx). Sort and direction are SEPARATE server params, and grouping is
-#     client-side over the result — hence three sections rather than one fused list. The menu stays
-#     open on sort/dir and closes on a grouping pick, which is why the steps below re-open it.
+#   - library.arrange, then collected.sort / .sort.* / .dir.* / .group.*   the Library bar's ⋮
+#     menu and its Sort page, the saved-pages ordering (collected-sort-button.tsx, drawn by
+#     library-material-header.tsx). Sort and direction are SEPARATE server params, and grouping is
+#     client-side over the result — hence three sections rather than one fused list. Every pick
+#     closes the menu, which is why the steps below re-open it.
 #
 # The chrome AUTO-HIDES after 3s (CHROME_HIDE_MS in components/series/reader-page.tsx), so every step that needs
 # the toolbar re-taps reader.control.toggle-chrome first rather than assuming it is still up. Same
@@ -123,10 +124,10 @@ appId: com.porksphere.comical
 - tapOn:
     id: "reader.toolbar.back"
 
-# The Library tab's selector is ONE flat list: "Library" plus each collection, and the kind
-# selector beside it narrows the view to its series, chapters or pages. The picker taps above filed
-# into the first collection row, which in mock mode is deterministically coll-reading (order 0), so
-# that's the one opened here, on its Pages.
+# The Library bar's collection mark opens ONE menu: "Library" plus each collection, then the kinds
+# that narrow the view to its series, chapters or pages. The picker taps above filed into the first
+# collection row, which in mock mode is deterministically coll-reading (order 0), so that's the one
+# opened here, on its Pages.
 - tapOn:
     id: "tab.library"
 - tapOn:
@@ -134,7 +135,7 @@ appId: com.porksphere.comical
 - tapOn:
     id: "library.collection.coll-reading"
 - tapOn:
-    id: "library.kind-selector"
+    id: "library.collection-selector"
 - tapOn:
     id: "library.kind-selector.option.page"
 
@@ -147,6 +148,8 @@ appId: com.porksphere.comical
 # "Series" inserts section headers without losing the chosen sort — the tiles must survive it.
 # Every pick closes the menu, so each one reopens it.
 - tapOn:
+    id: "library.arrange"
+- tapOn:
     id: "collected.sort"
 - tapOn:
     id: "collected.group.series"
@@ -155,11 +158,15 @@ appId: com.porksphere.comical
 
 # Back to ungrouped, and flip the direction, to prove both axes are live and independent.
 - tapOn:
+    id: "library.arrange"
+- tapOn:
     id: "collected.sort"
 - tapOn:
     id: "collected.dir.asc"
 - assertNotVisible:
     id: "collected.group.none"
+- tapOn:
+    id: "library.arrange"
 - tapOn:
     id: "collected.sort"
 - tapOn:
