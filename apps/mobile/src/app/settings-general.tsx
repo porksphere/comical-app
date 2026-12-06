@@ -26,7 +26,7 @@ import { autoDownloadLibrary, describeBackfill, librarySize, setAutoNewChapters 
 import { kickDownloads } from '@/data/downloads/engine';
 import { downloadPrefs$, useDownloadPrefs } from '@/data/downloads/prefs';
 import { isEmbeddedRuntimeAvailable, swapDataSourceMode, useEmbeddedEnabled } from '@/data/embedded';
-import { errorToasts$, useErrorToasts } from '@/data/error-toasts';
+import { type ErrorToastMode, setErrorToasts, useErrorToasts } from '@/data/error-toasts';
 import { queryClient } from '@/data/query-client';
 import { requestOverlay$, useRequestOverlayEnabled } from '@/data/request-monitor';
 import { useBrowseHoldAction, useBrowseHoldSound, type BrowseHoldAction } from '@/data/browse-hold-action';
@@ -62,6 +62,12 @@ const NSFW_MODE_OPTIONS: SettingsOption<NsfwMode>[] = [
 
 /** The hold gesture has no label and no visual affordance, so these descriptions are the only
  *  place it is ever explained — write them as the feature's documentation, not as option blurbs. */
+const ERROR_TOAST_OPTIONS: SettingsOption<ErrorToastMode>[] = [
+  { value: 'off', label: 'Off', description: "No messages. A screen that can't load still says so itself." },
+  { value: 'actions', label: 'Failed actions', description: "A message when something you did, like saving or deleting, didn't go through." },
+  { value: 'all', label: 'Every request', description: 'A message for every request that fails, including the ones a screen makes to load.' },
+];
+
 const HOLD_ACTION_OPTIONS: SettingsOption<BrowseHoldAction>[] = [
   { value: 'none', label: 'Nothing', description: 'The icon does nothing when held.' },
   {
@@ -218,7 +224,7 @@ export default function GeneralSettingsScreen() {
               { accessibilityLabel: 'Remote server' },
             ),
         },
-        { kind: 'toggle', label: 'Show request errors', value: errorToasts, onChange: (v) => errorToasts$.on.set(v) },
+        select({ label: 'Show request errors', value: errorToasts, options: ERROR_TOAST_OPTIONS, onChange: setErrorToasts }),
         {
           kind: 'toggle',
           label: 'Show request activity',

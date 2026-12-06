@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 import type { DownloadedChapter } from '@comical/downloads';
-import { chapterFraction, overallProgress, seriesFraction, wholeChapters } from './derive';
+import { chapterFraction, keptChapterIds, overallProgress, seriesFraction, wholeChapters } from './derive';
 
 function chapter(over: Partial<DownloadedChapter>): DownloadedChapter {
   return {
@@ -78,5 +78,18 @@ describe('overallProgress', () => {
     const { fraction, inProgress } = overallProgress(bySeries);
     expect(fraction).toBeCloseTo(0.5);
     expect(inProgress).toBe(true);
+  });
+});
+
+describe('keptChapterIds', () => {
+  test('only whole chapters with every page on disk read without the network', () => {
+    const chapters = [
+      chapter({ chapterId: 'done', state: 'complete', pageCount: 3, completedPages: 3 }),
+      chapter({ chapterId: 'half', state: 'downloading', pageCount: 3, completedPages: 1 }),
+      chapter({ chapterId: 'failed', state: 'failed' }),
+      chapter({ chapterId: 'saved-pages', state: 'complete', onlyPages: [0, 2] }),
+    ];
+    expect([...keptChapterIds(chapters)]).toEqual(['done']);
+    expect(keptChapterIds([]).size).toBe(0);
   });
 });
