@@ -44,7 +44,7 @@ import { installNetworkAutoResume, mayDownloadNow, resumePendingDownloads } from
 import { installDownloadProgress } from '../downloads/events';
 import { devicePageFetcher, onDevicePageRetry } from '../downloads/fetch-page';
 import { hubFirst, installHubDownloads } from '../downloads/hub';
-import { hydrateDownloadIndex } from '../downloads/index-cache';
+import { hydrateDownloadIndex, swapToDownloadedPages } from '../downloads/index-cache';
 import { getDownloadPrefsSync } from '../downloads/prefs';
 import { swapDataSourceMode } from './apply-mode';
 import { fileSystemBundleCache, pruneBundleCache } from './bundle-cache';
@@ -54,6 +54,7 @@ import { decorateBridgesForSync, decorateRegistryForSync, initLibrarySync } from
 import { migrateLegacyEntries } from '../migrations/legacy-entries';
 import { getResolvedModeSync, whenEmbeddedPrefLoaded } from './preference';
 import { applyImageCacheConfig } from '../image-cache';
+import { onWentOffline } from '@/lib/connectivity';
 import { logDiagnostic } from '@/lib/diagnostics';
 import { installedStore, installedTrackerStore, retiredStore, savedRegistryStore } from './stores';
 import { asyncStorageSettings, asyncStorageTrackerSettings } from './settings-store';
@@ -166,6 +167,7 @@ export function startEmbeddedRuntime(): void {
   });
   // Warm the sync offline index from the manifest, then resume any downloads interrupted last session.
   void hydrateDownloadIndex().then(() => resumePendingDownloads());
+  onWentOffline(swapToDownloadedPages);
   // Pages from the paired computer: take it for reachable again whenever the network or foreground changes.
   installHubDownloads();
   // Pipe live download progress for the resolved mode (embedded engine subscription / remote SSE).

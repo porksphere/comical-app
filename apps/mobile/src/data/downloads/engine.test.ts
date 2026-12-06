@@ -58,7 +58,6 @@ mock.module('./index-cache', () => ({
   forgetSeries: () => {},
   refreshChapterIndex: async () => {},
   hydrateDownloadIndex: async () => {},
-  localChapterPages: () => undefined,
 }));
 
 const { enqueueChapter, enqueueChapters } = await import('./engine');

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { seriesGoneReason } from '@/data/api';
 import {
   chapterPagesQuery,
@@ -12,7 +12,8 @@ import {
 import { useDataSource, useMockActive } from '@/data/source';
 import { DIRECT_CHAPTER_ID } from '@/data/types';
 import { useMissingBridge } from '@/hooks/use-bridges';
-import { firstChapterInReadingOrder } from '@/lib/chapter-order';
+import { useKeptChapters } from '@/hooks/use-kept-chapters';
+import { firstChapterInReadingOrder, keptCopy } from '@/lib/chapter-order';
 import { getPreferredGroup, resetPreferredGroup, setPreferredGroup } from '@/lib/preferred-group';
 import type { ReadTarget, SeriesReaderParams } from '@/components/series/reader-types';
 
@@ -54,8 +55,19 @@ export function useSeriesRead(
   // Chapter list (chaptered series only) — drives resume-or-first resolution and prev/next
   // adjacency for the reader pane. (The details card's own list rendering — read state, downloads,
   // versions — is SeriesBody's business, not duplicated here.)
-  const { data: listData } = useQuery(seriesListQuery(ds, mock, bridgeId ?? '', id ?? '', false, !isDirect && !off));
+  const { data: listData, isLoading: listLoading } = useQuery(
+    seriesListQuery(ds, mock, bridgeId ?? '', id ?? '', false, !isDirect && !off),
+  );
   const chapters = listData?.chapters;
+
+  // Which chapters are on disk, AS OF THIS PAGE OPENING. A download landing mid-read changes the
+  // live set, and a target or a neighbour chosen from that would swap the chapter under the reader.
+  const seriesKey = `${bridgeId ?? ''}:${id ?? ''}`;
+  const live = useKeptChapters(bridgeId, id, !isDirect && !off && !mock);
+  const [opened, setOpened] = useState<{ series: string; kept: ReadonlySet<string> } | null>(null);
+  if (!live.loading && opened?.series !== seriesKey) setOpened({ series: seriesKey, kept: live.kept });
+  const kept = opened?.series === seriesKey ? opened.kept : undefined;
+  const keptLoading = !isDirect && !off && !mock && !!bridgeId && !!id && kept === undefined;
 
   // Library membership — tells the reader pane whether a read also has to keep the reading log's row
   // up to date (see its `record`). The query lives in the page, not in the pane:
@@ -80,20 +92,26 @@ export function useSeriesRead(
     [history, bridgeId, id],
   );
   const derivedTarget: ReadTarget | null = useMemo(() => {
-    if (historyLoading) return null;
+    if (historyLoading || keptLoading) return null;
     if (isDirect) {
       const resumeDirect = resume && (resume.chapterId === DIRECT_CHAPTER_ID || !resume.chapterId);
       return { start: resumeDirect ? (resume?.lastPage ?? 0) : 0 };
     }
     if (resume?.chapterId && resume.chapterId !== DIRECT_CHAPTER_ID) {
-      return { chapterId: resume.chapterId, chapterName: resume.chapterName, start: resume.lastPage ?? 0 };
+      const start = resume.lastPage ?? 0;
+      const exact = { chapterId: resume.chapterId, chapterName: resume.chapterName, start };
+      if (!kept?.size || kept.has(resume.chapterId)) return exact;
+      // Another copy of this chapter may be the one on disk, and only the list says which.
+      if (listLoading) return null;
+      const copy = keptCopy(chapters ?? [], resume.chapterId, kept);
+      return copy ? { chapterId: copy.id, chapterName: copy.name, start } : exact;
     }
     if (chapters?.length) {
-      const first = firstChapterInReadingOrder(chapters, getPreferredGroup());
+      const first = firstChapterInReadingOrder(chapters, getPreferredGroup(), kept);
       if (first) return { chapterId: first.id, chapterName: first.name, start: 0 };
     }
     return null; // chapter list still loading (or empty)
-  }, [historyLoading, isDirect, resume, chapters]);
+  }, [historyLoading, keptLoading, kept, listLoading, isDirect, resume, chapters]);
   const target = pinned ?? derivedTarget;
   const targetChapterId = target?.chapterId;
 
@@ -158,6 +176,7 @@ export function useSeriesRead(
 
   return {
     chapters,
+    kept,
     inLibrary,
     resume,
     target,

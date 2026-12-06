@@ -72,7 +72,7 @@ import {
   type ApiCollectionItem,
 } from '@/data/api';
 import { autoDownloadChapter } from '@/data/downloads/auto';
-import { wholeChapters } from '@/data/downloads/derive';
+import { keptChapterIds, wholeChapters } from '@/data/downloads/derive';
 import { enqueueChapters } from '@/data/downloads/engine';
 import { forgetChapter } from '@/data/downloads/index-cache';
 import { fromHere, selectableGroups, toEnqueue } from '@/data/downloads/select';
@@ -598,6 +598,7 @@ export function ChapterScrollList({
     () => new Map(wholeChapters(dl?.chapters ?? []).map((c) => [c.chapterId, c])),
     [dl],
   );
+  const kept = useMemo(() => keptChapterIds(dl?.chapters ?? []), [dl]);
 
   // Read state. A bridge has no idea what the user has read — it lives in the local library as
   // per-chapter progress rows, fetched on its own key so marking a chapter read re-reads THIS and
@@ -714,6 +715,7 @@ export function ChapterScrollList({
       <ChapterRow
         group={g}
         preferredGroup={preferredGroup}
+        kept={kept}
         onOpen={openVersion}
         menu={bridgeId ? chapterMenu : undefined}
         dlState={dlState}
@@ -911,6 +913,7 @@ function versionLabel(v: Chapter): string {
 function ChapterRow({
   group,
   preferredGroup,
+  kept,
   onOpen,
   menu,
   dlState,
@@ -919,6 +922,8 @@ function ChapterRow({
 }: {
   group: ChapterGroup;
   preferredGroup?: string;
+  /** The ids of the series' fully downloaded chapters: the copy the row opens is one of them where it can be. */
+  kept?: ReadonlySet<string>;
   onOpen: (v: Chapter) => void;
   /** The per-chapter menu's rows (read state, collections, downloads): behind the row's ⋮ on
    *  Android, held or right-clicked elsewhere. */
@@ -935,7 +940,7 @@ function ChapterRow({
   const [expanded, setExpanded] = useState(false);
   const rowHover = useHovered();
   const versionsHover = useHovered();
-  const def = pickVersion(group, preferredGroup);
+  const def = pickVersion(group, preferredGroup, kept);
   // A logical chapter reads as "read" only once every version of it is read.
   const read = group.versions.every((v) => v.read);
   const multi = group.versions.length > 1;

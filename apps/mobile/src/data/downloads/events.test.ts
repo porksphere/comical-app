@@ -44,11 +44,15 @@ mock.module('../api', () => ({
   getApiBase: () => 'http://test.local',
   getSyncPairing: () => null,
 }));
+/** What the download index was told, in order. */
+const index: string[] = [];
 mock.module('./index-cache', () => ({
-  clearDownloadIndex: () => {},
-  forgetChapter: () => {},
-  forgetSeries: () => {},
-  refreshChapterIndex: async () => {},
+  clearDownloadIndex: () => index.push('clear'),
+  forgetChapter: (b: string, s: string, c: string) => index.push(`forget ${b}:${s}:${c}`),
+  forgetSeries: (b: string, s: string) => index.push(`forget ${b}:${s}`),
+  hydrateDownloadIndex: async () => void index.push('reread'),
+  refreshChapterIndex: async (b: string, s: string, c: string, pageCount: number, processed?: boolean) =>
+    void index.push(`kept ${b}:${s}:${c} ${pageCount}${processed ? ' processed' : ''}`),
 }));
 mock.module('expo/fetch', () => ({ fetch: globalThis.fetch }));
 
@@ -95,6 +99,7 @@ const usageQuery = () => queryClient.getQueryCache().find({ queryKey: USAGE_KEY 
 
 beforeEach(() => {
   queryClient.clear();
+  index.length = 0;
   installDownloadProgress();
 });
 
@@ -121,5 +126,35 @@ describe('page events → the storage-usage cache', () => {
   test('does nothing at all when nothing is cached yet', () => {
     emit!(pageEvent('c1'));
     expect(queryClient.getQueryData(USAGE_KEY)).toBeUndefined();
+  });
+});
+
+describe('events → the download index', () => {
+  const chapterEvent = (over: object): DownloadEngineEvent =>
+    ({
+      type: 'chapter',
+      chapter: { bridgeId: 'b', seriesId: 's', chapterId: 'c1', pageCount: 4, completedPages: 4, bytes: 0, state: 'complete', addedAt: 1, ...over },
+    }) as DownloadEngineEvent;
+
+  test('a chapter that completes is indexed, with whether its pages need drawing', () => {
+    emit!(chapterEvent({}));
+    emit!(chapterEvent({ chapterId: 'c2', processed: true }));
+    emit!(chapterEvent({ chapterId: 'c3', state: 'failed' }));
+    expect(index).toEqual(['kept b:s:c1 4', 'kept b:s:c2 4 processed']);
+  });
+
+  test('a deleted chapter, series and everything each forget exactly that much', () => {
+    emit!({ type: 'deleted', bridgeId: 'b', seriesId: 's', chapterId: 'c1' });
+    emit!({ type: 'deleted', bridgeId: 'b', seriesId: 's' });
+    emit!({ type: 'deleted' });
+    expect(index).toEqual(['forget b:s:c1', 'forget b:s', 'clear']);
+  });
+
+  // The engine reports a bridge's downloads moving to new ids as a delete naming only the bridge.
+  // Taken as "everything was deleted", it emptied the index with the files still on disk, and every
+  // downloaded chapter went to the network until the next launch.
+  test("a bridge's downloads moving to new ids rereads the index, never empties it", () => {
+    emit!({ type: 'deleted', bridgeId: 'b' });
+    expect(index).toEqual(['reread']);
   });
 });

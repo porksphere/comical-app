@@ -25,7 +25,7 @@ import { dlStorageUsage, getApiBase } from '../api';
 import { getResolvedModeSync } from '../embedded/preference';
 import { queryClient } from '../query-client';
 import { queryKeys } from '../queries';
-import { clearDownloadIndex, forgetChapter, forgetSeries, refreshChapterIndex } from './index-cache';
+import { clearDownloadIndex, forgetChapter, forgetSeries, hydrateDownloadIndex, refreshChapterIndex } from './index-cache';
 
 // ── Cache patching (moved from the old device engine) ───────────────────────────
 
@@ -175,7 +175,7 @@ function apply(e: DownloadEngineEvent): void {
         patchProgressCaches(c.bridgeId, c.seriesId, c.chapterId, c.completedPages, c.bytes, 'downloading', c.pageCount);
         break;
       }
-      if (c.state === 'complete' && !c.onlyPages) void refreshChapterIndex(c.bridgeId, c.seriesId, c.chapterId, c.pageCount);
+      if (c.state === 'complete' && !c.onlyPages) void refreshChapterIndex(c.bridgeId, c.seriesId, c.chapterId, c.pageCount, c.processed);
       invalidateDownloadState(c.bridgeId, c.seriesId); // settle on host truth (complete/failed/paused/queued)
       break;
     }
@@ -185,6 +185,10 @@ function apply(e: DownloadEngineEvent): void {
     case 'deleted':
       if (e.bridgeId && e.seriesId && e.chapterId) forgetChapter(e.bridgeId, e.seriesId, e.chapterId);
       else if (e.bridgeId && e.seriesId) forgetSeries(e.bridgeId, e.seriesId);
+      // A bridge's downloads moved to new ids (the engine's `remapIds`): the files are still there
+      // under other keys, so the index is read again. Clearing it sent every downloaded chapter of
+      // every bridge to the network until the next launch.
+      else if (e.bridgeId) void hydrateDownloadIndex();
       else clearDownloadIndex();
       if (e.bridgeId && e.seriesId) invalidateDownloadState(e.bridgeId, e.seriesId);
       else invalidateUsage();

@@ -54,6 +54,7 @@ import { installDesktopChapterCheck } from '@/data/activity/desktop-check';
 import { installDesktopSyncRefresh } from '@/data/sync/desktop';
 import { startEmbeddedRuntime } from '@/data/embedded/startup';
 import { installErrorToasts } from '@/data/error-toasts';
+import { installConnectivity } from '@/lib/connectivity';
 import { installAppUpdateAutoCheck } from '@/data/use-app-update';
 import { installBrowserZoomToast } from '@/lib/browser-zoom-toast';
 import { useDesktopShellCommands, useNavigationKeys } from '@/lib/desktop-commands';
@@ -84,6 +85,8 @@ installHomeWidgets();
 // App-update auto-check on launch + foreground return — see data/use-app-update.ts. No-ops on
 // internal/dev build channels.
 installAppUpdateAutoCheck();
+
+installConnectivity();
 
 // Red toasts for failed requests, unless Settings → General turns them off.
 installErrorToasts();

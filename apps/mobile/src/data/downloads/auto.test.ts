@@ -93,6 +93,7 @@ mock.module('./index-cache', () => ({
   clearDownloadIndex: () => {},
   forgetChapter: () => {},
   forgetSeries: () => {},
+  hydrateDownloadIndex: async () => {},
   refreshChapterIndex: async () => {},
 }));
 mock.module('expo-network', () => ({

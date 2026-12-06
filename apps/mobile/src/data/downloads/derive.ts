@@ -30,6 +30,11 @@ export function wholeChapters(chapters: DownloadedChapter[]): DownloadedChapter[
   return chapters.some((c) => c.onlyPages) ? chapters.filter((c) => !c.onlyPages) : chapters;
 }
 
+/** The ids of the chapters that read without the network: whole, and every page on disk. */
+export function keptChapterIds(chapters: DownloadedChapter[]): Set<string> {
+  return new Set(chapters.filter((c) => c.state === 'complete' && !c.onlyPages).map((c) => c.chapterId));
+}
+
 /** The state to DISPLAY for a chapter — straight from the (per-page-patched) manifest. */
 export function displayChapterState(c: DownloadedChapter): DownloadState {
   return c.state;
