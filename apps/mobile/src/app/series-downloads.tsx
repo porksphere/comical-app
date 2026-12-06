@@ -18,7 +18,7 @@
  * `Holdable` — a bare Pressable long-press doesn't fire inside iOS scroll views).
  */
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -49,10 +49,12 @@ import { forgetChapter } from '@/data/downloads/index-cache';
 import { selectableGroups, toEnqueue } from '@/data/downloads/select';
 import { relativeTime } from '@/data/mock';
 import { queryClient } from '@/data/query-client';
-import { queryKeys, seriesListQuery } from '@/data/queries';
+import { historyQuery, queryKeys, seriesListQuery } from '@/data/queries';
 import { useDataSource, useMockActive } from '@/data/source';
 import { usePreferredGroup } from '@/lib/preferred-group';
+import { downloadedReadParams } from '@/lib/series-links';
 import { testId } from '@/lib/test-id';
+import { useBridgeMap } from '@/hooks/use-bridges';
 import { useSettingsScrollPadding } from '@/hooks/use-settings-scroll-padding';
 import { useTheme } from '@/hooks/use-theme';
 import type { ChapterGroup } from '@/lib/chapter-order';
@@ -385,9 +387,29 @@ export default function SeriesDownloadsScreen() {
     invalidate();
   };
 
+  // A downloaded chapter opens in the reader. From the Downloads page only: reached from a series,
+  // this screen is over that series' own page, where its chapters already open.
+  const { nameOf } = useBridgeMap();
+  const { data: history } = useQuery(historyQuery(ds, mock));
+  const openChapter = (c: DownloadedChapter, name: string) =>
+    router.push({
+      pathname: '/series',
+      params: downloadedReadParams(
+        { bridgeId, seriesId, title, thumbnailUrl: cover },
+        { chapterId: c.chapterId, chapterName: name },
+        nameOf(bridgeId),
+        history?.find((h) => h.bridgeId === bridgeId && h.seriesId === seriesId),
+      ),
+    });
+  // The rows below are made once and kept, so they reach the current `openChapter` through a box.
+  const openChapterRef = useRef(openChapter);
+  useEffect(() => {
+    openChapterRef.current = openChapter;
+  });
+
   // A chapter as a form row: its state as the tile, its size and progress under it, its swipe
-  // actions; it opens nothing (`onPress` unset). Made once per row object (`rowCache` keeps those
-  // across ticks), so a recycled list re-renders only the chapter that changed.
+  // actions. Made once per row object (`rowCache` keeps those across ticks), so a recycled list
+  // re-renders only the chapter that changed.
   const [fieldCache] = useState(() => new WeakMap<RosterRow, SettingsField>());
   const fieldOf = (r: RosterRow): SettingsField => {
     const cached = fieldCache.get(r);
@@ -403,6 +425,7 @@ export default function SeriesDownloadsScreen() {
       tone: state === 'failed' ? 'danger' : undefined,
       icon: state ? DOWNLOAD_STATE_ICON[state] : NOT_DOWNLOADED_ICON,
       progress: c && state === 'downloading' && c.pageCount > 0 ? c.completedPages / c.pageCount : undefined,
+      onPress: !showAll && c && state === 'complete' && !c.onlyPages ? () => openChapterRef.current(c, r.name) : undefined,
       actions:
         c && state
           ? chapterActions(state, {
@@ -421,6 +444,7 @@ export default function SeriesDownloadsScreen() {
   const sections: SettingsFormSection[] = [
     rows.length > 0
       ? {
+          // eslint-disable-next-line react-hooks/refs -- a row's onPress reads the openChapter box when it is pressed, never as the row is made
           fields: rows.map(fieldOf),
           unbounded: true,
           selection: { selecting, progress: mode.progress, selected: ms.selected, toggle: ms.toggle, rangeFill: ms.rangeFill, selectSet: ms.selectSet },

@@ -1079,6 +1079,37 @@ retries once (see `docs/ARCHITECTURE.md` → "Web checks"). Rules:
 - **Page storage is what the challenge names, nothing more.** A runner reads only the `storage`
   keys a challenge lists, and only from the check's own page.
 
+# A downloaded chapter never needs the network
+
+A chapter on disk reads in airplane mode, from wherever it is opened. Each rule below was a way it
+didn't, and asked its source instead (`data/downloads/index-cache.ts`, `source.ts`'s `keptPages`).
+
+- **The manifest is the authority; the index is a fast path.** A miss in the in-memory index is an
+  answer only once a read of the whole manifest finished (`complete`). Otherwise the manifest is
+  asked for that chapter, and it is always asked before a bridge's failure is what the reader gets
+  (`manifestChapterPages`). Anything that leaves the index unsure of itself clears `complete`
+  rather than guessing.
+- **The copy that opens is the copy on disk.** A chapter's row shows as downloaded when any
+  scanlation group's copy is, so `pickVersion`, the reader's next and previous, and Read / Resume
+  take the downloaded ids (`kept`) ahead of the preferred group. The reader latches that set as it
+  opens (`useSeriesRead`): a download landing mid-read must not swap the chapter under it.
+- **A page list from the source doesn't outlive the download.** When a chapter lands, its cached
+  `chapterPages` list is dropped if nobody is looking at it. One on screen is left alone, since
+  swapping it reloads every mounted page, and is swapped when the source stops being as good: the
+  network goes, or a page fails to load (`swapToDownloadedPages`).
+- **A downloaded series has a page to open it from.** With the source out of reach the host's
+  details and chapters routes answer from the library's saved copy, then from the downloads
+  manifest, so a series downloaded without being saved still opens. A Downloads row opens its
+  chapter by id (`downloadedReadParams`), never through the series' resume.
+- **Offline is one answer** (`lib/connectivity.ts`: the OS reports no connection). Offline with no
+  copy, the reader and the series page say that, not the request's error, and ask again when the
+  network is back.
+
+Request-error toasts (`data/error-toasts.ts`) are for something the person did that didn't take:
+the transport reports whether a failed request was an `action` (a write that isn't `markQuiet`).
+A screen says when its own load failed. None are shown while offline. "Every request" is the
+setting for working out what a server or a bridge is doing.
+
 # A processed page is drawn once, where it is resolved
 
 A page marked `Page.process` comes from the host's image route with a layout (`Comical-Page-Layout`)
