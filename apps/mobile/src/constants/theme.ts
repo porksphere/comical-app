@@ -37,6 +37,9 @@ export const Colors = {
     glassEdge: 'rgba(0,0,0,0.1)',
     glassHover: 'rgba(0,0,0,0.05)',
     glassSelected: 'rgba(0,0,0,0.09)',
+    /** A hovered cover's ring: the text colour, let through. At full strength it ran into the
+     *  white of a cover drawn on white and stood as a white box round it. */
+    coverRing: 'rgba(0,0,0,0.3)',
     /**
      * The RAISED surface ladder — an overlay's panel and the rows on it.
      *
@@ -122,6 +125,7 @@ export const Colors = {
     glassEdge: 'rgba(255,255,255,0.14)',
     glassHover: 'rgba(255,255,255,0.08)',
     glassSelected: 'rgba(255,255,255,0.16)',
+    coverRing: 'rgba(255,255,255,0.42)',
     // The raised ladder — see `light.overlaySurface` for what these are and where they come from.
     // #2C2C2D is iOS's own raised card and #404042 its divider; the two steps between them are the
     // row's hover and selection, which an iOS settings list has no need for and a menu does.
