@@ -2,17 +2,22 @@ import { use$ } from '@legendapp/state/react';
 
 import type { CollectedItemsQuery } from '@/data/api';
 import type { SavedKind } from '@/data/selected-collection';
+import { dealShuffle } from '@/hooks/use-library-sort';
 import { persisted$ } from '@/lib/observable';
+import { shuffleBy } from '@/lib/shuffle';
 
 /** Server-side ordering for a collected listing — maps 1:1 to `/library/collected?sort=`. */
 export type CollectedSort = 'added' | 'series' | 'chapter';
+/** The view's sort choices: the server's orders plus `'random'`, which the app applies itself over
+ *  the `added` listing, as the series views do (`shuffleBy`). */
+export type CollectedViewSort = CollectedSort | 'random';
 /** Direction, a SEPARATE param from `sort` (there is no "oldest" key). */
 export type CollectedDir = 'asc' | 'desc';
 /** Client-side sectioning applied over whatever order the server returned. */
 export type CollectedGrouping = 'none' | 'series' | 'date';
 
 export type CollectedViewPrefs = {
-  sort: CollectedSort;
+  sort: CollectedViewSort;
   dir: CollectedDir;
   grouping: CollectedGrouping;
 };
@@ -44,6 +49,7 @@ export function useCollectedView(
   // Writes REPLACE the whole record (new reference) so `use$` subscribers re-render — a nested
   // `store$[key].set()` can leave the root snapshot's identity unchanged.
   const set = (patch: Partial<CollectedViewPrefs>) => {
+    if (patch.sort === 'random') dealShuffle();
     const current = prefsByCollection$.peek();
     prefsByCollection$.set({ ...current, [key]: { ...DEFAULTS, ...current[key], ...patch } });
   };
@@ -61,12 +67,19 @@ export function collectedListing(
   { sort, dir }: Pick<CollectedViewPrefs, 'sort' | 'dir'>,
   q: string,
 ): CollectedItemsQuery {
-  return { type: kind, ...(collection ? { collection } : {}), sort, dir, ...(q ? { q } : {}) };
+  // Random fetches one fixed order, so every shuffle shares a single cached query.
+  const server = sort === 'random' ? { sort: 'added' as const, dir: 'desc' as const } : { sort, dir };
+  return { type: kind, ...(collection ? { collection } : {}), ...server, ...(q ? { q } : {}) };
+}
+
+/** `items` as the view orders them: the listing's own order, or shuffled by `seed` under Random. */
+export function collectedOrder<T extends { id: string }>(items: T[], sort: CollectedViewSort, seed: number): T[] {
+  return sort === 'random' ? shuffleBy(items, seed, (i) => i.id) : items;
 }
 
 /** The direction a given sort defaults to, matching the runtime: newest-first for `added`,
  *  ascending for the positional ones. Used when switching sort so the result reads sensibly
  *  without the user also having to flip direction. */
-export function defaultDirFor(sort: CollectedSort): CollectedDir {
+export function defaultDirFor(sort: CollectedViewSort): CollectedDir {
   return sort === 'added' ? 'desc' : 'asc';
 }

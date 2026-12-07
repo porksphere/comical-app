@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { ApiCollectionPageItem } from '@/data/api';
-import { collectedListing, type CollectedDir, type CollectedSort } from '@/data/collected-view';
+import { collectedListing, collectedOrder, type CollectedDir, type CollectedViewSort } from '@/data/collected-view';
 import { collectionItemsQuery } from '@/data/queries';
 import { useDataSource, useMockActive } from '@/data/source';
 import { useVisibleByBridge } from '@/hooks/use-visible-by-bridge';
@@ -40,6 +40,8 @@ export type ReaderSequenceParams = {
   seqCollection?: string;
   seqSort?: string;
   seqDir?: string;
+  /** The shuffle's seed, for a view sorted by Random. */
+  seqSeed?: string;
   seqQ?: string;
   /** The Library's source filter, when one narrowed the grid — comma-joined bridge ids. */
   seqBridges?: string;
@@ -67,6 +69,7 @@ export function useReaderSequence(params: ReaderSequenceParams): {
   const ds = useDataSource();
   const mock = useMockActive();
   const active = params.seq === '1';
+  const sort = (params.seqSort as CollectedViewSort | undefined) ?? 'added';
 
   const { data, isFetched } = useQuery({
     ...collectionItemsQuery(
@@ -76,7 +79,7 @@ export function useReaderSequence(params: ReaderSequenceParams): {
         params.seqCollection || null,
         'page',
         {
-          sort: (params.seqSort as CollectedSort | undefined) ?? 'added',
+          sort,
           dir: (params.seqDir as CollectedDir | undefined) ?? 'desc',
         },
         params.seqQ ?? '',
@@ -91,13 +94,14 @@ export function useReaderSequence(params: ReaderSequenceParams): {
   const visible = useVisibleByBridge(data ?? undefined);
   // The listing is pages-only already; the guard narrows the type. The source filter is the grid's
   // too, for the same reason as the NSFW rule: the album is the grid, so it can't page past it.
-  const seqBridges = params.seqBridges;
+  const { seqBridges, seqSeed } = params;
   const filtered = useMemo(() => {
     const bridges = seqBridges?.split(',');
-    return visible.filter(
+    const pages = visible.filter(
       (i): i is ApiCollectionPageItem => i.type === 'page' && (!bridges || bridges.includes(i.bridgeId)),
     );
-  }, [visible, seqBridges]);
+    return collectedOrder(pages, sort, Number(seqSeed ?? 0));
+  }, [visible, seqBridges, sort, seqSeed]);
   // LATCHED on the first resolved answer, for the album's whole life. The sequence is the mounted
   // pager's verbatim page list, and the collection query it derives from is live — un-saving the
   // page on screen (or any album page) invalidates it, and a refetched, shorter list would shift

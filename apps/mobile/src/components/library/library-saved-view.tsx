@@ -13,14 +13,14 @@ import {
   type LibraryViewProps,
 } from '@/components/library/library-listing';
 import type { ApiCollectionItem, ApiSavedItem } from '@/data/api';
-import { collectedListing, type CollectedViewPrefs, useCollectedView } from '@/data/collected-view';
+import { collectedListing, collectedOrder, type CollectedViewPrefs, useCollectedView } from '@/data/collected-view';
 import { useWarmChapterPages } from '@/data/prefetch';
 import { collectionItemsQuery } from '@/data/queries';
 import { ITEM_KIND_LABELS, type SavedKind } from '@/data/selected-collection';
 import { useDataSource, useMockActive } from '@/data/source';
 import { DIRECT_CHAPTER_ID } from '@/data/types';
 import { useBridgeMap } from '@/hooks/use-bridges';
-import { onlyBridges, useLibraryBridges } from '@/hooks/use-library-sort';
+import { onlyBridges, useLibraryBridges, useShuffleSeed } from '@/hooks/use-library-sort';
 import { useVisibleByBridge } from '@/hooks/use-visible-by-bridge';
 import { useRouter } from '@/lib/nav';
 import { encodeSeriesParam } from '@/lib/series-nav';
@@ -47,6 +47,7 @@ export function LibrarySavedView({ collection, kind, term, ready, chrome }: Libr
   const { knownById: bridgeById, nameOf } = useBridgeMap();
   const [view] = useCollectedView(collection, kind);
   const bridges = useLibraryBridges();
+  const seed = useShuffleSeed();
 
   const query = useQuery({
     ...collectionItemsQuery(ds, mock, collectedListing(collection, kind, view, term)),
@@ -56,7 +57,10 @@ export function LibrarySavedView({ collection, kind, term, ready, chrome }: Libr
   useRefetchOnRefocus(query.refetch);
   // The library grid's NSFW rule, applied to what was saved out of those series too.
   const nsfwVisible = useVisibleByBridge(query.data ?? undefined);
-  const visible = useMemo(() => onlyBridges(nsfwVisible, bridges), [nsfwVisible, bridges]);
+  const visible = useMemo(
+    () => collectedOrder(onlyBridges(nsfwVisible, bridges), view.sort, seed),
+    [nsfwVisible, bridges, view.sort, seed],
+  );
   const source = bridges.length ? orList(bridges.map(nameOf)) : null;
 
   const noun = ITEM_KIND_LABELS[kind].toLowerCase();
@@ -93,6 +97,7 @@ export function LibrarySavedView({ collection, kind, term, ready, chrome }: Libr
           seqCollection: collection ?? '',
           seqSort: view.sort,
           seqDir: view.dir,
+          ...(view.sort === 'random' ? { seqSeed: String(seed) } : {}),
           ...(term ? { seqQ: term } : {}),
           ...(bridges.length ? { seqBridges: bridges.join(',') } : {}),
           seqStart: item.id,
@@ -123,7 +128,7 @@ export function LibrarySavedView({ collection, kind, term, ready, chrome }: Libr
       grouping={view.grouping}
       // Every axis is in the key: a sort/dir/grouping switch is a scroll-to-top moment and must
       // reset recycled rows, exactly as a search or view switch does.
-      scopeKey={`collected|${term}|${bridges.join(',')}|${collection ?? ''}|${kind}|${view.sort}|${view.dir}|${view.grouping}`}
+      scopeKey={`collected|${term}|${bridges.join(',')}|${collection ?? ''}|${kind}|${view.sort === 'random' ? `random:${seed}` : view.sort}|${view.dir}|${view.grouping}`}
       header={header}
       // A saved page opens in sequence mode, where the sequence IS the page list — nothing to warm,
       // and its image is the one its tile is already showing.
