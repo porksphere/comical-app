@@ -35,7 +35,6 @@ import { useReselectScrollToTop } from '@/hooks/use-scroll-to-top-on-reselect';
 import { useSettingsListPad, useSettingsScrollPadding, useSettingsSidePad } from '@/hooks/use-settings-scroll-padding';
 import { useTheme } from '@/hooks/use-theme';
 import { hapticSelection } from '@/lib/haptics';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 
 /**
  * A settings screen's sections (`settings-form.ts`) drawn as the app's own cards and rows — the
@@ -112,7 +111,6 @@ function Sections({
     return (
       <RefreshableScrollView
         refresh={refresh}
-        style={scrollbarInset(padding.paddingTop)}
         contentContainerStyle={padding}
         contentStyle={[styles.content, { maxWidth: column }]}>
         {content}
@@ -124,7 +122,6 @@ function Sections({
       ref={ref}
       onScroll={(e) => onOffset(e.nativeEvent.contentOffset.y)}
       scrollEventThrottle={16}
-      style={scrollbarInset(padding.paddingTop)}
       contentContainerStyle={[
         styles.content,
         { maxWidth: column },
@@ -207,7 +204,7 @@ function RecycledSections({ sections, at, focus }: SettingsListProps & { at: num
             scrollY.current = e.nativeEvent.contentOffset.y;
           }}
           scrollEventThrottle={16}
-          style={[styles.recycled, scrollbarInset(paddingTop)]}
+          style={styles.recycled}
           data={section.fields as SettingsField[]}
           keyExtractor={fieldKey}
           recycleItems

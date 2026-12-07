@@ -11,7 +11,6 @@ import { useListLayout } from '@/hooks/use-list-layout';
 import { useRowTransition } from '@/lib/row-motion';
 import { notifyScrollBeginDrag, notifyScrollEndDrag, notifyScrollRest } from '@/lib/scroll-release';
 import { stableScrollbarGutter } from '@/lib/scrollbar-gutter';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 import { ZoomSurfaceContext, useZoomSurfaceKey } from '@/lib/series-zoom';
 import { ScreenScrollMarker } from '@/components/screen-scroll-marker';
 
@@ -45,7 +44,6 @@ export function RecyclerList<T>({
   header,
   footer,
   paddingTop,
-  scrollbarInsetTop = paddingTop,
   paddingBottom,
   sidePad,
   leadBleed = 0,
@@ -104,9 +102,6 @@ export function RecyclerList<T>({
   footer?: ReactElement | null;
   /** Space above the first row — typically the top bar's resting height (content scrolls behind it). */
   paddingTop: number;
-  /** See `scrollbarInset`. Defaults to `paddingTop`, which already clears the top bar; a list with a
-   *  pinned heading under the bar passes more. */
-  scrollbarInsetTop?: number;
   /** Space below the last row. */
   paddingBottom: number;
   /** Symmetric horizontal content padding (centres content in the full-width scroller). */
@@ -184,7 +179,6 @@ export function RecyclerList<T>({
           style={[
             styles.list,
             stableScrollbarGutter,
-            scrollbarInset(scrollbarInsetTop),
             leadBleed > 0 && { marginLeft: -leadBleed, paddingLeft: leadBleed },
           ]}
           data={data}

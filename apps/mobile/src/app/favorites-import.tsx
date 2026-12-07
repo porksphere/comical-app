@@ -57,7 +57,6 @@ import { friendlyError } from '@/lib/friendly-error';
 import { hapticSelection } from '@/lib/haptics';
 import { useRouter } from '@/lib/nav';
 import { testId } from '@/lib/test-id';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 
 export default function FavoritesImportScreen() {
   const params = useLocalSearchParams<{ bridgeId?: string; bridgeName?: string }>();
@@ -246,7 +245,7 @@ export default function FavoritesImportScreen() {
             scrollYRef.current = e.nativeEvent.contentOffset.y;
           }}
           scrollEventThrottle={16}
-          style={[styles.list, scrollbarInset(paddingTop)]}
+          style={styles.list}
           data={rows}
           keyExtractor={(i) => i.seriesId}
           recycleItems

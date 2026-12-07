@@ -37,7 +37,6 @@ import {
   type KeyOverrides,
   type KeyScope,
 } from '@/lib/keymap';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 
 const MAC = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
@@ -93,7 +92,7 @@ export default function KeyboardShortcutsScreen() {
   return (
     <ThemedView style={styles.container}>
       <TopBar title="Keyboard shortcuts" />
-      <ScreenScrollView style={scrollbarInset(contentPadding.paddingTop)} contentContainerStyle={[styles.content, contentPadding]}>
+      <ScreenScrollView contentContainerStyle={[styles.content, contentPadding]}>
         <SettingsSection
           title="Layout"
           footer="Every key sits under one hand, so the other is free. Press a shortcut below to give it a different key; Esc cancels.">
