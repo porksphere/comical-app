@@ -38,6 +38,7 @@ import { navModeFor } from '@/constants/size-class';
 import { GLASS_CONTROL_HEIGHT } from '@/components/glass-surface';
 import { navInsetFor, Spacing, TopLevelGutter, topLevelCenterInset } from '@/constants/theme';
 import { ContentWidthProvider } from '@/hooks/use-content-width';
+import { GLASS_BLUR } from '@/hooks/use-glass-chrome';
 import { recentView, setRecentView, useRecentView, type RecentView } from '@/hooks/use-recent-view';
 import { SidebarRailWidth, useSidebarWidth } from '@/hooks/use-sidebar-width';
 import { useCollections } from '@/hooks/use-collections';
@@ -385,6 +386,9 @@ export default function AppTabs() {
   // pre-hydration `isMobile` is forced true while `width` is already real, so the slot would carry
   // no padding while the maths had already taken 240 off.
   const contentInset = sidebar ? navInsetFor(width, railWidth) : 0;
+  // The labelled sidebar is glass where the blur exists, floating over the leading edge of the
+  // tab's screen, and a screen may run its backdrop out under it.
+  const leadBleed = navMode === 'sidebar' && GLASS_BLUR ? contentInset : 0;
   // The pane exists only where the rail does — below that the window is the series page's, which is
   // what the full-screen route already is. Published rather than derived at the call sites, because
   // the router guard that hands `/series` over runs outside React (see lib/series-pane).
@@ -509,7 +513,7 @@ export default function AppTabs() {
             testID: 'sidebar.search',
             label: 'Search',
             onPress: openSearch,
-            icon: <Search size={16} color={theme.textSecondary} />,
+            Icon: Search,
           },
         ]),
     {
@@ -517,7 +521,7 @@ export default function AppTabs() {
       label: 'Settings',
       active: activeTab === 'settings',
       onPress: SETTINGS_AS_MODAL ? openSettingsModal : () => router.navigate(ROOT_TAB_PATHS.settings as never),
-      icon: <Settings size={16} color={theme.textSecondary} />,
+      Icon: Settings,
       badge: <SettingsTabBadge />,
     },
   ];
@@ -540,8 +544,15 @@ export default function AppTabs() {
           putting it between `Tabs` and `TabSlot` would still break the child-type discovery the
           slot and the registration TabList both depend on. The stack screens that cover the rail
           (search, results, series, settings/*) are not in this subtree and keep the window. */}
-      <ContentWidthProvider width={width - contentInset} sidebar={sidebar} tabRoot listsScopes={navMode === 'sidebar'}>
-        <Tabs style={styles.tabs}>
+      <ContentWidthProvider
+        width={width - contentInset}
+        sidebar={sidebar}
+        tabRoot
+        listsScopes={navMode === 'sidebar'}
+        leadBleed={leadBleed}>
+        {/* The page's colour is the navigator's where a screen runs under the sidebar: on the
+            sidebar's own column it would cover what the screen painted there. */}
+        <Tabs style={[styles.tabs, leadBleed > 0 && { backgroundColor: theme.background }]}>
           {/* Expo's slot, with our own screen renderer so an arriving tab fades in rather than
               appearing in one frame — see `tab-slot-fade`. */}
           {/* Inset, not overlaid: the sidebar is a real column, so content centres in what's left.
@@ -556,7 +567,12 @@ export default function AppTabs() {
 
           {sidebar && (
             <Animated.View style={[styles.sidebarWrap, railStyle]}>
-              <AppSidebar top={insets.top} rail={rail} actions={rail ? undefined : sidebarActions}>
+              {leadBleed > 0 ? <SidebarPaneCover /> : null}
+              <AppSidebar
+                top={insets.top}
+                rail={rail}
+                overPage={leadBleed > 0}
+                actions={rail ? undefined : sidebarActions}>
                 {sidebarChildren}
               </AppSidebar>
               {/* Nothing to drag on an icon rail: its width is the layout's. */}
@@ -743,6 +759,22 @@ function PaneKeySync({ activeTab }: { activeTab: string | undefined }) {
     }
   });
   return null;
+}
+
+/**
+ * The page's colour back under the glass sidebar while a pane covers the tab's screen. What runs
+ * under the sidebar is that screen's, and with a pane open it would tint the sidebar from a page
+ * the pane has covered.
+ */
+function SidebarPaneCover() {
+  const theme = useTheme();
+  const covered = useOpenContentPaneKeys().includes(useActivePaneTab());
+  return (
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, FADE_TRANSITION, { backgroundColor: theme.background, opacity: covered ? 1 : 0 }]}
+    />
+  );
 }
 
 /** Every key with a pane open, each under its own `PaneTabContext`, the active key's shown and the

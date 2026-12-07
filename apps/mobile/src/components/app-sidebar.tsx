@@ -6,14 +6,16 @@
  * is the same split `TabButton` already makes between its phone and desktop forms.
  *
  * Two forms. The SIDEBAR is a floating panel inset from the window's edges, the way a desktop
- * sidebar is drawn: the window's own controls in its top row on a Mac, groups of rows under small
- * headings. It holds no search field: the desktop's is the shell's, in the bar (`ShellSearchField`). The RAIL is the icon column a regular width too narrow for that gets (`navModeFor`).
+ * sidebar is drawn: groups of rows under small headings, and what opens something (Settings) at one
+ * end of it. On a Mac that end is a top row, which exists to hold the window's own controls; a
+ * window with nothing in that corner has no such row, and Settings is a row at the panel's foot.
+ * It holds no search field: the desktop's is the shell's, in the bar (`ShellSearchField`). The RAIL
+ * is the icon column a regular width too narrow for that gets (`navModeFor`).
  *
  * Layout is a sibling of `TabSlot`, not an overlay over it. An overlay would sit on top of content
  * that had already centred itself against the full window; taking real space means the page centres
  * in what's left, which is what `navInsetFor` encodes for the rest of the app.
  */
-import { Image } from 'expo-image';
 import { Ellipsis, type LucideIcon } from 'lucide-react-native';
 
 import { useEffect } from 'react';
@@ -24,7 +26,6 @@ import { GlassSurface } from '@/components/glass-surface';
 import { CaretDownIcon, ChevronUpIcon } from '@/components/icons/ui-icons';
 import { BridgeThumbRadius, BridgeThumbSize } from '@/components/selector';
 import { SidebarUpdate } from '@/components/sidebar-update';
-import { COMICAL_ICON } from '@/data/selected-bridge';
 
 import { useHover } from '@/hooks/use-hover';
 import { useTopBarHeight } from '@/hooks/use-responsive';
@@ -52,6 +53,10 @@ const ROW_HEIGHT = 30;
 const TRAFFIC_LIGHTS_WIDTH = 60;
 const MAC_SHELL = desktopShell()?.platform === 'darwin';
 
+/** Above the first heading where there is no top row. With the panel's inset it is also how far
+ *  down the window's handle reaches over the sidebar, in a shell that hid its title bar. */
+const HEADLESS_TOP_PAD = 6;
+
 /** A row's thumbnail. Its corner matches the top bar's thumbnail by RATIO, not by copying the
  *  pixel value: at this size the bar's own radius would read as a lozenge rather than the same
  *  shape. */
@@ -59,7 +64,7 @@ export const SidebarThumbSize = 16;
 export const SidebarThumbRadius = Math.round(SidebarThumbSize * (BridgeThumbRadius / BridgeThumbSize));
 
 export type SidebarAction = {
-  icon: React.ReactNode;
+  Icon: LucideIcon;
   badge?: React.ReactNode;
   label: string;
   active?: boolean;
@@ -70,13 +75,17 @@ export type SidebarAction = {
 export function AppSidebar({
   top,
   rail,
+  overPage = false,
   actions,
   children,
 }: {
   top: number;
   rail: boolean;
-  /** The buttons at the end of the panel's top row: what opens something (Settings, a search
-   *  screen) rather than being a place among the groups below. */
+  /** The tab's screen runs under the panel (`useLeadBleed`), so the gap round it is the screen's
+   *  to show through. */
+  overPage?: boolean;
+  /** What opens something (Settings, a search screen) rather than being a place among the groups:
+   *  buttons at the end of a Mac's top row, rows at the panel's foot elsewhere. */
   actions?: SidebarAction[];
   children: React.ReactNode;
 }) {
@@ -104,32 +113,67 @@ export function AppSidebar({
     <View
       {...focusSkip}
       // The page's colour around the panel: what is behind the slot is the window's, not the theme's.
-      style={[styles.floating, { paddingTop: top + SIDEBAR_INSET, backgroundColor: theme.background }]}>
+      style={[
+        styles.floating,
+        { paddingTop: top + SIDEBAR_INSET, backgroundColor: overPage ? 'transparent' : theme.background },
+      ]}>
       <GlassSurface panel style={styles.panel}>
-        <View {...windowDragRegion} style={styles.topRow}>
-          {MAC_SHELL ? (
+        {MAC_SHELL ? (
+          <View {...windowDragRegion} style={styles.topRow}>
             <View style={styles.trafficLights} />
-          ) : (
-            <Image source={COMICAL_ICON} style={styles.mark} contentFit="cover" />
-          )}
-          <View style={styles.topRowActions}>
-            <SidebarUpdate />
-            {actions?.map((action) => <TopRowButton key={action.testID} {...action} />)}
+            <View style={styles.topRowActions}>
+              <SidebarUpdate />
+              {actions?.map((action) => <TopRowButton key={action.testID} {...action} />)}
+            </View>
           </View>
-        </View>
+        ) : null}
         <ScrollView
           style={styles.scroller}
-          contentContainerStyle={styles.panelContent}
+          contentContainerStyle={[styles.panelContent, !MAC_SHELL && styles.headless]}
           // A sidebar is nav, not a document: a scrollbar down its edge reads as a second divider.
           showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
+        {MAC_SHELL ? null : (
+          <View style={styles.foot}>
+            {actions?.map((action, i) => (
+              <View key={action.testID} style={styles.footRow}>
+                <View style={styles.footAction}>
+                  <FootRow {...action} />
+                </View>
+                {i === actions.length - 1 ? <SidebarUpdate /> : null}
+              </View>
+            ))}
+          </View>
+        )}
       </GlassSurface>
+      {MAC_SHELL ? null : (
+        <View {...windowDragRegion} style={[styles.handle, { height: top + SIDEBAR_INSET + HEADLESS_TOP_PAD }]} />
+      )}
     </View>
   );
 }
 
-function TopRowButton({ icon, badge, label, active, onPress, testID }: SidebarAction) {
+function FootRow({ Icon, badge, label, active, onPress, testID }: SidebarAction) {
+  const theme = useTheme();
+  return (
+    <SidebarRow
+      testID={testID}
+      label={label}
+      active={active}
+      accessibilityRole="button"
+      leading={
+        <View>
+          <Icon size={SidebarThumbSize} color={theme.text} />
+          {badge}
+        </View>
+      }
+      onPress={onPress}
+    />
+  );
+}
+
+function TopRowButton({ Icon, badge, label, active, onPress, testID }: SidebarAction) {
   const theme = useTheme();
   const { hovered, handlers } = useHover();
   return (
@@ -146,7 +190,7 @@ function TopRowButton({ icon, badge, label, active, onPress, testID }: SidebarAc
         pressed && styles.pressed,
       ]}>
       <View>
-        {icon}
+        <Icon size={16} color={theme.textSecondary} />
         {badge}
       </View>
     </Pressable>
@@ -459,10 +503,28 @@ const styles = StyleSheet.create({
   trafficLights: {
     width: TRAFFIC_LIGHTS_WIDTH,
   },
-  mark: {
-    width: 20,
-    height: 20,
-    borderRadius: 5,
+  headless: {
+    paddingTop: HEADLESS_TOP_PAD,
+  },
+  foot: {
+    paddingHorizontal: 10,
+    paddingTop: 6,
+    paddingBottom: 10,
+    gap: 1,
+  },
+  footRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  footAction: {
+    flex: 1,
+  },
+  handle: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
   },
   topRowActions: {
     flexDirection: 'row',

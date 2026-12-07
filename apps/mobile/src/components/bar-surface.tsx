@@ -4,9 +4,26 @@ import { StyleSheet, type ViewProps } from 'react-native';
 import Animated, { type AnimatedProps } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLeadBleed } from '@/hooks/use-content-width';
 import { useTheme } from '@/hooks/use-theme';
 import { focusMarks } from '@/lib/focus-nav';
 import { windowDragRegion } from '@/lib/window-controls';
+
+// The bare bar's fade, as (share of the bar's height, share of the page's colour): eased out at the
+// foot. A straight ramp stopped dead at the bar's bottom edge, and over a poster's colour that
+// corner in the brightness read as a line across the page.
+const BARE_FADE = [
+  [0, 1],
+  [0.2, 0.86],
+  [0.4, 0.6],
+  [0.6, 0.32],
+  [0.8, 0.1],
+  [1, 0],
+] as const;
+const alphaHex = (alpha: number) =>
+  Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, '0');
 
 /**
  * The shell every top bar in the app is built on: the safe-area top padding, the hairline bottom
@@ -51,6 +68,7 @@ export function BarSurface({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const leadBleed = useLeadBleed();
   return (
     <Animated.View
       {...chromeMark}
@@ -80,8 +98,9 @@ export function BarSurface({
       {bare ? (
         <LinearGradient
           pointerEvents="none"
-          colors={[theme.background, `${theme.background}00`]}
-          style={StyleSheet.absoluteFill}
+          colors={BARE_FADE.map(([, alpha]) => `${theme.background}${alphaHex(alpha)}`) as [string, string, ...string[]]}
+          locations={BARE_FADE.map(([at]) => at) as [number, number, ...number[]]}
+          style={[StyleSheet.absoluteFill, { left: -leadBleed }]}
         />
       ) : null}
       {children}
