@@ -32,7 +32,8 @@ import {
   useOverlayPresentation,
 } from '@/components/overlay/overlay';
 import { ThemedText } from '@/components/themed-text';
-import { ContinuousCorner, RowHeight, Spacing } from '@/constants/theme';
+import { CircularCorner, ContinuousCorner, RowHeight, Spacing } from '@/constants/theme';
+import { useGlassChrome } from '@/hooks/use-glass-chrome';
 import { useHover } from '@/hooks/use-hover';
 import { usePointerFine } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
@@ -117,6 +118,8 @@ export function OptionMenuButton({
   const { ref, openAt } = useAnchoredOverlay();
   const theme = useTheme();
   const { hovered, handlers } = useHover();
+  // In the desktop bar's glass capsule (the Library's), round within its round ends.
+  const glass = useGlassChrome();
   return (
     <Pressable
       testID={testID}
@@ -125,7 +128,11 @@ export function OptionMenuButton({
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.menuButton, hovered && { backgroundColor: theme.backgroundSelected }]}
+      style={[
+        styles.menuButton,
+        glass && styles.glassMenuButton,
+        hovered && { backgroundColor: glass ? theme.glassHover : theme.backgroundSelected },
+      ]}
       onPress={() => openAt(render, { popover: true })}>
       {icon}
       {badge && <View style={[styles.menuBadge, { backgroundColor: theme.accent, borderColor: theme.background }]} />}
@@ -276,6 +283,10 @@ const styles = StyleSheet.create({
     ...ContinuousCorner,
     padding: Spacing.one,
     borderRadius: Spacing.two,
+  },
+  glassMenuButton: {
+    ...CircularCorner,
+    borderRadius: 999,
   },
   menuBadge: {
     position: 'absolute',
