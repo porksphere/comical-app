@@ -483,7 +483,10 @@ list holding such a backdrop reaches under the sidebar itself, its content padde
 was (`RecyclerList`'s `leadBleed`). The page's colour under the sidebar is then the navigator's,
 not the sidebar column's, and it comes back over the screen's while a pane covers the content
 region (`SidebarPaneCover` in `app-tabs`). The feed's tint bands stop short on purpose: they fade
-into the page at both sides (`SIDE_FADE` in `feed-backdrop`).
+into the page at both sides (`SIDE_FADE` in `feed-backdrop`). At the window's other edge nothing is reserved for a
+scrollbar: the desktop shell asks Chromium for overlay scrollbars on Windows and Linux (macOS has
+them already), since a classic one's gutter stood beside the poster as a dark strip. Styling
+`::-webkit-scrollbar` at all brings the gutter back.
 
 The visible bar there is NOT the `TabList`. Its slide is a Reanimated animated style, which a
 `TabList` can't carry (it renders a plain `View`, and `asChild` routes through a Slot that

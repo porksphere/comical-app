@@ -44,30 +44,15 @@ const webRoot = (): string => process.env.COMICAL_WEB_ROOT ?? join(app.getAppPat
  *  of `scripts/dev.ts`'s 38100, so a dev shell and an installed app can run side by side. */
 const DEFAULT_PORT = 38120;
 
-/** Windows Chromium draws a grey track with arrow buttons; this is the thin overlay-style thumb macOS
- *  and phones show. Injected here rather than shipped in the web bundle so browsers keep their own.
- *  Only the `::-webkit-scrollbar` form: setting the standard `scrollbar-color` / `scrollbar-width`
- *  as well makes Chromium ignore all of it. A transparent border, clipped out, is what makes the
- *  thumb narrower than the gutter it sits in. The app's lists run under an overlaid top bar and
- *  publish how tall it is as `--scrollbar-inset-top`, so the track starts below it. */
-const SCROLLBAR_CSS = `
-  ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
-  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-  ::-webkit-scrollbar-track:vertical { margin-top: var(--scrollbar-inset-top, 0px); }
-  ::-webkit-scrollbar-button { display: none; }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(128, 128, 128, 0.35);
-    border: 3px solid transparent;
-    background-clip: padding-box;
-    border-radius: 999px;
-  }
-  ::-webkit-scrollbar-thumb:hover { background-color: rgba(128, 128, 128, 0.6); }
-`;
-
 /** Windows and Linux lose their title bar (and the File/Edit menu row under it; its accelerators
  *  still work) and draw only the caption buttons, over the page. macOS keeps its inset traffic
  *  lights, which already sit inside the window. */
 const CAPTION_OVERLAY = process.platform !== "darwin";
+
+/** Windows and Linux draw a scrollbar in a gutter of its own, which a page's colours running to the
+ *  window's edge (the Home poster's) stop short of, a dark strip down the side. This asks for the thin
+ *  one macOS and phones lay over the content. Styling `::-webkit-scrollbar` at all puts the gutter back. */
+if (CAPTION_OVERLAY) app.commandLine.appendSwitch("enable-features", "OverlayScrollbar");
 
 /** The app's top bars, and the head of its sidebar, are the window's handle now. They carry a
  *  `data-app-region` marker and this is what makes it mean something; a browser never sees it. A control inside a bar is cut back out —
@@ -400,7 +385,6 @@ async function openWindow(): Promise<void> {
 
   // Every load (a reload included) starts without it, and `insertCSS` lasts only until the next one.
   win.webContents.on("dom-ready", () => {
-    void win.webContents.insertCSS(SCROLLBAR_CSS);
     void win.webContents.insertCSS(DRAG_REGION_CSS);
   });
 

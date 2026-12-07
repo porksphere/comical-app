@@ -24,7 +24,6 @@ import { useScrollToTopOnReselect } from '@/hooks/use-scroll-to-top-on-reselect'
 import { ROW_REORDER_TRANSITION, useRowTransition } from '@/lib/row-motion';
 import { notifyScrollBeginDrag, notifyScrollEndDrag, notifyScrollRest } from '@/lib/scroll-release';
 import { ZoomSurfaceContext } from '@/lib/series-zoom';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 
 /**
  * The Recent tab's one list, the switch its first row and History's or New chapters' rows under it.
@@ -71,7 +70,7 @@ export function RecentFeed({ view, ready }: { view: RecentView; ready: boolean }
             <AnimatedLegendList
               ref={listRef}
               // Full-width scroller so the scrollbar sits at the window edge; rows centered via sidePad.
-              style={[styles.list, scrollbarInset(listPaddingTop(headerHeight))]}
+              style={styles.list}
               data={content.empty ? NO_ROWS : content.rows}
               // The switch stays the first child through every change under it, so it is never remounted.
               ListHeaderComponent={
