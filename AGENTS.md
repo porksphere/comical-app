@@ -435,10 +435,13 @@ their actions: 3 is History, 4 New chapters.
 
 The side navigation has two forms (`components/app-sidebar.tsx`, chosen by `navModeFor`). The
 SIDEBAR, from `SidebarBreakpoint`, is a panel floating in from the window's edges the way a desktop
-sidebar is drawn: a top row holding the window's own traffic lights in the Mac shell (the shell's
+sidebar is drawn: groups of rows under small headings, and Settings at one end of it. In the Mac
+shell that end is a top row, which exists to hold the window's own traffic lights (the shell's
 `trafficLightPosition` in `apps/desktop/src/main.ts` and the row's metrics are one pair of numbers,
-change them together) or the app's mark elsewhere, with Settings as a button at its end; then
-groups of rows under small headings. It holds no search field. A heading's LABEL is its tab
+change them together), with Settings as a button at its end. Everywhere else the window has
+nothing in that corner and there is no such row: the groups start at the panel's top and Settings
+is a row at its foot, the restart-to-update button beside it. (The app's mark stood in the row
+where the traffic lights would be, and read as a row with nothing in it.) It holds no search field. A heading's LABEL is its tab
 (Browse, Library, Recent: the same `TabTrigger` the bottom bar's button is, so `tab.<name>` and
 its label still reach it) and the caret beside it opens and closes the group, whose rows are the
 tab's scopes. A heading's press resets the scope to its first row only where the sidebar lists the
@@ -464,8 +467,15 @@ than Comical is picked. The field stands down while a series, a "See all" or tha
 content region with a bar of its own, and comes back while it is being typed into. Web only, since the glass is a backdrop blur, and only on a tab's own screen
 (`ContentWidthProvider`'s `tabRoot`): a pane over the content region keeps its opaque bar. On
 Android the sidebar's panel is the opaque panel colour and the bars are unchanged. The content
-region still starts beside the sidebar, not under it, so the panel's glass has only the page's
-colour behind it for now.
+region starts beside the sidebar, not under it, but what a tab's screen paints behind its content
+may run on under the glass (`useLeadBleed`, the sidebar's width where it is glass and 0
+elsewhere): the Home poster's colours do, and the bare bar's fade over them, where they used to
+end in a straight edge short of the panel. A scroller clips what it holds at its own edge, so a
+list holding such a backdrop reaches under the sidebar itself, its content padded back to where it
+was (`RecyclerList`'s `leadBleed`). The page's colour under the sidebar is then the navigator's,
+not the sidebar column's, and it comes back over the screen's while a pane covers the content
+region (`SidebarPaneCover` in `app-tabs`). The feed's tint bands stop short on purpose: they fade
+into the page at both sides (`SIDE_FADE` in `feed-backdrop`).
 
 The visible bar there is NOT the `TabList`. Its slide is a Reanimated animated style, which a
 `TabList` can't carry (it renders a plain `View`, and `asChild` routes through a Slot that

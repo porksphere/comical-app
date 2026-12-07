@@ -9,6 +9,7 @@ import { ZoomSource, type useZoomHref } from '@/components/zoom-source';
 import { Spacing } from '@/constants/theme';
 import { useBookCover } from '@/hooks/use-book-covers';
 import { useBridgeMap } from '@/hooks/use-bridges';
+import { useLeadBleed } from '@/hooks/use-content-width';
 import type { HomeHeroEntry } from '@/hooks/use-home-hero';
 import { useResolvedAsset } from '@/hooks/use-resolved-asset';
 import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
@@ -186,7 +187,8 @@ function PosterBook({
  * stands in the middle with its words under it; in a wide window the words stand beside it.
  * `bleed` is how far the colours run up past the feed's content, under the bar, and `pulled` how
  * far the page is pulled down past its top, which they stretch up to fill: left where they were,
- * they ended in a hard edge over the page's own colour.
+ * they ended in a hard edge over the page's own colour. Sideways they run on under a glass sidebar
+ * (`useLeadBleed`), for the same reason.
  */
 export function HomePoster({
   entries,
@@ -204,6 +206,7 @@ export function HomePoster({
   const dark = useActiveColorScheme() === 'dark';
   const { directOf } = useBridgeMap();
   const stage = useHeroStage(width);
+  const leadBleed = useLeadBleed();
   const { height: windowHeight } = useWindowSize();
   const wide = heroIsWide(width);
   const stageHeight = wide ? wideHeroHeight(windowHeight) : phoneStageHeight(width);
@@ -247,7 +250,7 @@ export function HomePoster({
     <View style={{ height: stageHeight + PAGE_DOTS_HEIGHT + UNDER_DOTS }} testID={testID}>
       <GestureDetector gesture={pager.pan}>
         <View style={{ width: stage.width, height: stageHeight, marginLeft: -stage.lead }}>
-          <Animated.View pointerEvents="none" style={[styles.backdrop, { top: -bleed }, stretch]}>
+          <Animated.View pointerEvents="none" style={[styles.backdrop, { top: -bleed, left: -leadBleed }, stretch]}>
             {entries.map((entry, index) =>
               Math.abs(index - pager.index) <= 1 ? <PosterGlow key={entry.key} entry={entry} index={index} position={pager.position} /> : null,
             )}
