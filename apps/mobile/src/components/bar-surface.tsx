@@ -4,9 +4,26 @@ import { StyleSheet, type ViewProps } from 'react-native';
 import Animated, { type AnimatedProps } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLeadBleed } from '@/hooks/use-content-width';
 import { useTheme } from '@/hooks/use-theme';
 import { focusMarks } from '@/lib/focus-nav';
 import { windowDragRegion } from '@/lib/window-controls';
+
+// The bare bar's fade, as (share of the bar's height, share of the page's colour): eased out at the
+// foot. A straight ramp stopped dead at the bar's bottom edge, and over a poster's colour that
+// corner in the brightness read as a line across the page.
+const BARE_FADE = [
+  [0, 1],
+  [0.2, 0.86],
+  [0.4, 0.6],
+  [0.6, 0.32],
+  [0.8, 0.1],
+  [1, 0],
+] as const;
+const alphaHex = (alpha: number) =>
+  Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, '0');
 
 /**
  * The shell every top bar in the app is built on: the safe-area top padding, the hairline bottom
@@ -31,13 +48,15 @@ import { windowDragRegion } from '@/lib/window-controls';
  *
  * `bare` is the desktop's bar (`useGlassChrome`): no fill and no rule, since its title and controls
  * stand in glass capsules of their own. The page fades out under it instead, a soft edge that keeps
- * what scrolls past from reading against the capsules.
+ * what scrolls past from reading against the capsules and the window's own buttons. `fadeStyle` is
+ * that fade's, for a screen that goes without it for a while: Home's, over its poster.
  */
 export function BarSurface({
   children,
   style,
   safeAreaTop = true,
   bare = false,
+  fadeStyle,
 }: {
   children?: ReactNode;
   /** Positioning + any animated transform/border for this particular bar. Accepts Reanimated styles
@@ -48,9 +67,11 @@ export function BarSurface({
    *  add the inset a second time and sit too tall. */
   safeAreaTop?: boolean;
   bare?: boolean;
+  fadeStyle?: AnimatedProps<ViewProps>['style'];
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const leadBleed = useLeadBleed();
   return (
     <Animated.View
       {...chromeMark}
@@ -78,11 +99,13 @@ export function BarSurface({
         style,
       ]}>
       {bare ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[theme.background, `${theme.background}00`]}
-          style={StyleSheet.absoluteFill}
-        />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -leadBleed }, fadeStyle]}>
+          <LinearGradient
+            colors={BARE_FADE.map(([, alpha]) => `${theme.background}${alphaHex(alpha)}`) as [string, string, ...string[]]}
+            locations={BARE_FADE.map(([at]) => at) as [number, number, ...number[]]}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
       ) : null}
       {children}
     </Animated.View>

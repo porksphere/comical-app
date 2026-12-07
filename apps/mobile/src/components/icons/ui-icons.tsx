@@ -33,7 +33,6 @@ import {
   RefreshCw,
   RotateCcw,
   RotateCw,
-  Triangle,
   TriangleAlert,
   Undo2,
   Globe,
@@ -55,7 +54,6 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native';
-import { View } from 'react-native';
 
 export type IconProps = {
   color: string;
@@ -110,11 +108,9 @@ export const ChevronLeftIcon = ({ color, size = 16, strokeWidth }: IconProps) =>
 export const ChevronRightIcon = ({ color, size = 16, strokeWidth }: IconProps) => (
   <ChevronRight color={color} size={size} strokeWidth={strokeWidth} />
 );
-/** A dropdown's caret: lucide's triangle, solid and turned to point down. */
+/** A dropdown's caret, heavier than a row's chevron since it is drawn small beside a title. */
 export const CaretDownIcon = ({ color, size = 16 }: IconProps) => (
-  <View style={{ transform: [{ rotate: '180deg' }] }}>
-    <Triangle color={color} size={size} fill={color} />
-  </View>
+  <ChevronDown color={color} size={size} strokeWidth={2.6} />
 );
 export const ChevronUpIcon = ({ color, size = 16 }: IconProps) => <ChevronUp color={color} size={size} />;
 export const ChevronsUpDownIcon = ({ color, size = 16 }: IconProps) => <ChevronsUpDown color={color} size={size} />;

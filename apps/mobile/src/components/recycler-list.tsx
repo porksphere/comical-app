@@ -48,6 +48,7 @@ export function RecyclerList<T>({
   scrollbarInsetTop = paddingTop,
   paddingBottom,
   sidePad,
+  leadBleed = 0,
   sharedValues,
   onScroll,
   onEndReached,
@@ -110,6 +111,10 @@ export function RecyclerList<T>({
   paddingBottom: number;
   /** Symmetric horizontal content padding (centres content in the full-width scroller). */
   sidePad: number;
+  /** How far the scroller itself reaches past its leading edge, its content staying where it was:
+   *  for a list whose content paints out that far (`useLeadBleed`), since a scroller clips what it
+   *  holds at its own edge. */
+  leadBleed?: number;
   /** Feeds a `useSlidingBar`'s UI-thread scroll offset. */
   sharedValues?: { scrollOffset: SharedValue<number> };
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
@@ -176,7 +181,12 @@ export function RecyclerList<T>({
           // four components' prop types.
           refScrollView={scrollRef as unknown as ComponentProps<typeof AnimatedLegendList>['refScrollView']}
           key={listKey}
-          style={[styles.list, stableScrollbarGutter, scrollbarInset(scrollbarInsetTop)]}
+          style={[
+            styles.list,
+            stableScrollbarGutter,
+            scrollbarInset(scrollbarInsetTop),
+            leadBleed > 0 && { marginLeft: -leadBleed, paddingLeft: leadBleed },
+          ]}
           data={data}
           keyExtractor={keyExtractor}
           renderItem={renderItem}

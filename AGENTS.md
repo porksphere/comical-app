@@ -435,10 +435,13 @@ their actions: 3 is History, 4 New chapters.
 
 The side navigation has two forms (`components/app-sidebar.tsx`, chosen by `navModeFor`). The
 SIDEBAR, from `SidebarBreakpoint`, is a panel floating in from the window's edges the way a desktop
-sidebar is drawn: a top row holding the window's own traffic lights in the Mac shell (the shell's
+sidebar is drawn: groups of rows under small headings, and Settings at one end of it. In the Mac
+shell that end is a top row, which exists to hold the window's own traffic lights (the shell's
 `trafficLightPosition` in `apps/desktop/src/main.ts` and the row's metrics are one pair of numbers,
-change them together) or the app's mark elsewhere, with Settings as a button at its end; then
-groups of rows under small headings. It holds no search field. A heading's LABEL is its tab
+change them together), with Settings as a button at its end. Everywhere else the window has
+nothing in that corner and there is no such row: the groups start at the panel's top and Settings
+is a row at its foot, the restart-to-update button beside it. (The app's mark stood in the row
+where the traffic lights would be, and read as a row with nothing in it.) It holds no search field. A heading's LABEL is its tab
 (Browse, Library, Recent: the same `TabTrigger` the bottom bar's button is, so `tab.<name>` and
 its label still reach it) and the caret beside it opens and closes the group, whose rows are the
 tab's scopes. A heading's press resets the scope to its first row only where the sidebar lists the
@@ -450,7 +453,12 @@ first pass. The RAIL is the icon column a regular width short of the breakpoint 
 Beside that sidebar a tab's own top bar is bare (`useGlassChrome`, `BarSurface`'s `bare`): no fill
 and no rule, its title and its controls in glass capsules (`components/glass-surface.tsx`) over a
 soft fade of the page, standing still (Browse's does not slide away there), and nothing pins under
-it (`StickySectionHeader` draws nothing, as under the iOS bar). The desktop has ONE search field,
+it (`StickySectionHeader` draws nothing, as under the iOS bar). A capsule is lit from above: a fill
+brighter at its top, a highlight along its top edge and a shadow under it, and the picture in its
+round end a circle (`CircularCorner`: the continuous curve at half a tile's side is a rounded
+square). A flat wash in an even outline read as a sticker. The fade is what keeps a cover scrolling
+under the bar from reading against the capsules and the window's own buttons, so it stays wherever
+content passes under; Home goes without it over its poster (below). The desktop has ONE search field,
 at the end of that bar on every tab: the shell's (`ShellSearchField` in `sidebar-search.tsx`, drawn
 by `app-tabs` over the content region, the bars keeping `SHELL_SEARCH_RESERVE` clear for it), so it
 is the same field, text and focus kept, over the results pane it opens. It searches every bridge.
@@ -464,8 +472,15 @@ than Comical is picked. The field stands down while a series, a "See all" or tha
 content region with a bar of its own, and comes back while it is being typed into. Web only, since the glass is a backdrop blur, and only on a tab's own screen
 (`ContentWidthProvider`'s `tabRoot`): a pane over the content region keeps its opaque bar. On
 Android the sidebar's panel is the opaque panel colour and the bars are unchanged. The content
-region still starts beside the sidebar, not under it, so the panel's glass has only the page's
-colour behind it for now.
+region starts beside the sidebar, not under it, but what a tab's screen paints behind its content
+may run on under the glass (`useLeadBleed`, the sidebar's width where it is glass and 0
+elsewhere): the Home poster's colours do, and the bare bar's fade over them, where they used to
+end in a straight edge short of the panel. A scroller clips what it holds at its own edge, so a
+list holding such a backdrop reaches under the sidebar itself, its content padded back to where it
+was (`RecyclerList`'s `leadBleed`). The page's colour under the sidebar is then the navigator's,
+not the sidebar column's, and it comes back over the screen's while a pane covers the content
+region (`SidebarPaneCover` in `app-tabs`). The feed's tint bands stop short on purpose: they fade
+into the page at both sides (`SIDE_FADE` in `feed-backdrop`).
 
 The visible bar there is NOT the `TabList`. Its slide is a Reanimated animated style, which a
 `TabList` can't carry (it renders a plain `View`, and `asChild` routes through a Slot that
@@ -1289,7 +1304,10 @@ under the bar and are even enough out of focus to read the bar's title on. On iO
 system bar's own scroll-edge appearance. On Android and the web it is the one time a `BarSurface`
 gives up its surface: Browse's takes its fill and its rule back over the first of the scroll
 (`heroUnderBar`, `barSurfaceStyle`, `BARE_BAR_SCROLL` in the Home screen), so nothing that
-follows the picture is read through a bar, and it is the plain bar again on every other page.
+follows the picture is read through a bar, and it is the plain bar again on every other page. The
+desktop's bare bar gives up its fade the same way (`bareFadeStyle`, `BarSurface`'s `fadeStyle`):
+over the poster the fade was a dark band across the top of the picture, with nothing under it to
+keep from the capsules.
 
 # Testing: new screens need a flow
 

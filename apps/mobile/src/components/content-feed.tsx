@@ -26,6 +26,7 @@ import {
   type StickySection,
 } from '@/components/sticky-section-header';
 import { useBridgeMap } from '@/hooks/use-bridges';
+import { useLeadBleed } from '@/hooks/use-content-width';
 import { BottomTabInset, Spacing, TopLevelGutter, topLevelCenterInset } from '@/constants/theme';
 import { contentRowType, type ContentRow, type FeedCardEntry, type SeeAllTarget } from '@/data/content-rows';
 import { DEFAULT_THUMB_ASPECT, rowCoverAspect } from '@/lib/aspect-ratio';
@@ -220,6 +221,7 @@ export function ContentFeed({
   // terminal `gridRow` via `styles.row`). So the container carries ONLY the centering inset, and
   // each row's own gutter lands its content at the same x as a results-grid cell.
   const centerPad = topLevelCenterInset(width);
+  const leadBleed = useLeadBleed();
 
   // Which series this feed still holds, for a page collapsing back into it — see zoomSourceHolds.
   // RAIL rows are deliberately excluded: each rail is its own zoom surface with its own key (see
@@ -429,6 +431,7 @@ export function ContentFeed({
       }
       paddingBottom={paddingBottom ?? BottomTabInset + Spacing.five}
       sidePad={centerPad}
+      leadBleed={hero ? leadBleed : 0}
       sharedValues={sharedValues}
       onScroll={onScroll}
       onEndReached={onEndReached}
