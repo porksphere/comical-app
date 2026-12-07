@@ -80,7 +80,7 @@ import {
   tabBarProgress,
 } from '@/lib/tab-bar-slide';
 import { ROOT_TAB_PATHS } from '@/lib/root-tabs';
-import { useWindowControlsInset } from '@/lib/window-controls';
+import { useClearWindowControls, useWindowControlsInset } from '@/lib/window-controls';
 import { isTabBarPinned, subscribeTabBarPinned } from '@/lib/tab-bar-visibility';
 
 // Android and web: a custom-rendered nav (iOS has the system one — see app-tabs.ios.tsx, which
@@ -389,6 +389,9 @@ export default function AppTabs() {
   // The labelled sidebar is glass where the blur exists, floating over the leading edge of the
   // tab's screen, and a screen may run its backdrop out under it.
   const leadBleed = navMode === 'sidebar' && GLASS_BLUR ? contentInset : 0;
+  // Beside the glass sidebar the bars are bare or the page's own colour, so the page can show
+  // under the caption buttons everywhere.
+  useClearWindowControls(leadBleed > 0);
   // The pane exists only where the rail does — below that the window is the series page's, which is
   // what the full-screen route already is. Published rather than derived at the call sites, because
   // the router guard that hands `/series` over runs outside React (see lib/series-pane).
