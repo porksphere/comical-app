@@ -19,12 +19,16 @@ export function CardMenuTrigger({
   rows,
   testID,
   label,
+  coverTop = 0,
   children,
 }: {
   rows: ContextMenuRequest['rows'];
   testID: string;
   /** What the button is, to a screen reader. */
   label: string;
+  /** How far below the card's top its cover starts, as a fraction of the card's width: a cover
+   *  standing on a row's shelf starts lower than the card does, and the button sits on the cover. */
+  coverTop?: number;
   /** Told whether this card's menu is open: the pointer leaves the card for the menu, so a card that
    *  wants to stay marked as the one being acted on can't go by its own hover. */
   children: (menuOpen: boolean) => ReactNode;
@@ -77,6 +81,8 @@ export function CardMenuTrigger({
         style={[
           styles.trigger,
           { backgroundColor: theme.backgroundElement, borderColor: theme.backgroundSelected },
+          // A percentage margin is of the WIDTH, which is what the cover's offset is a fraction of.
+          coverTop > 0 && { marginTop: `${coverTop * 100}%` },
           !show && styles.hidden,
         ]}>
         <MoreVerticalIcon color={theme.text} size={18} />

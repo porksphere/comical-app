@@ -91,7 +91,7 @@ export const coverStyles = StyleSheet.create({
 });
 
 /** The ring's colour — brighten, not dim: an opacity-dim over a picture reads as broken. */
-export const coverRingColor = (theme: ReturnType<typeof useTheme>) => theme.text;
+export const coverRingColor = (theme: ReturnType<typeof useTheme>) => theme.coverRing;
 
 /**
  * A cover's real (capped) aspect ratio, learned from the visible `<Image>`'s own `onLoad`. Since
@@ -904,6 +904,7 @@ function SeriesCardBody({
       direct={direct}
       coverAspect={coverAspect}
       startRadius={coverRadius}
+      coverTop={shelf && fillFactor > 0.001 ? fillFactor : 0}
       zoomSource={zoomSource}
       onOpen={openFromPreview}>
       {({ onLongPress, hidden, menuOpen }) => {
