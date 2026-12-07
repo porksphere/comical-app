@@ -131,6 +131,20 @@ export function useDimWindowControls(dim: boolean): void {
 }
 
 /**
+ * Leaves the strip behind the caption buttons clear while `clear`, so the page shows under them
+ * rather than a block of its `theme-color`: for a top that is not one colour, the desktop's bare
+ * bar over the Home poster. Only the desktop shell understands it.
+ */
+export function useClearWindowControls(clear: boolean): void {
+  useEffect(() => {
+    if (!clear) return;
+    const shell = desktopShell();
+    shell?.clearCaptionStrip?.(true);
+    return () => shell?.clearCaptionStrip?.(false);
+  }, [clear]);
+}
+
+/**
  * Calls `onChange` as the mouse enters and leaves the top `edge` px of the window, where the desktop
  * shell can see it — over a drag region the page receives no pointer events at all. Returns the
  * unsubscribe, or null where there is no shell to ask and the page's own pointer events will do.

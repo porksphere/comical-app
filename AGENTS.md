@@ -459,7 +459,9 @@ round end a circle (`CircularCorner`: the continuous curve at half a tile's side
 square). Lit from above, with a gradient, a top highlight and a deep shadow, it read as imitation
 glass. The fade is what keeps a cover scrolling
 under the bar from reading against the capsules and the window's own buttons, so it stays wherever
-content passes under; Home goes without it over its poster (below). The desktop has ONE search field,
+content passes under; Home goes without it over its poster (below). Beside that sidebar the strip
+the shell paints behind its caption buttons is clear (`useClearWindowControls`, the shell's
+`clearCaptionStrip`): painted the page's `theme-color`, it stood in the bare bar as a block. The desktop has ONE search field,
 at the end of that bar on every tab: the shell's (`ShellSearchField` in `sidebar-search.tsx`, drawn
 by `app-tabs` over the content region, the bars keeping `SHELL_SEARCH_RESERVE` clear for it), so it
 is the same field, text and focus kept, over the results pane it opens. It searches every bridge.

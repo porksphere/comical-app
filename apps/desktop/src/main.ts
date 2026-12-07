@@ -100,15 +100,17 @@ const captionHeight = (win: BrowserWindow): number => (win.getContentBounds().wi
 const DIMMED_GLYPH = 0.3;
 
 /** The page says what is behind the buttons with `<meta name="theme-color">`; the glyphs take
- *  whichever of black and white reads on it. */
-function captionColors(background: string, dimmed = false): { color: string; symbolColor: string } {
+ *  whichever of black and white reads on it. The strip is painted that colour unless the page asks
+ *  for it `clear`: beside the desktop's glass sidebar the bar is bare over whatever the page draws
+ *  (the Home poster's colours), and a strip of the page's background stood in it as a block. */
+function captionColors(background: string, dimmed = false, clear = false): { color: string; symbolColor: string } {
   const hex = /^#([0-9a-f]{6})$/i.exec(background)?.[1] ?? "000000";
   const bg = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const light = 0.299 * bg[0]! + 0.587 * bg[1]! + 0.114 * bg[2]! > 150;
   const glyph = light ? 0 : 255;
   const mix = dimmed ? DIMMED_GLYPH : 1;
   const symbolColor = `#${bg.map((c) => Math.round(c + (glyph - c) * mix).toString(16).padStart(2, "0")).join("")}`;
-  return { color: dimmed ? "#00000000" : `#${hex}`, symbolColor };
+  return { color: dimmed || clear ? "#00000000" : `#${hex}`, symbolColor };
 }
 
 let server: LoopbackServer | null = null;
@@ -405,10 +407,11 @@ async function openWindow(): Promise<void> {
   if (CAPTION_OVERLAY) {
     let background = "#000000";
     let dimmed = false;
+    let clear = false;
     let colors = captionColors(background);
     let height = captionHeight(win);
     const paint = () => {
-      colors = captionColors(background, dimmed);
+      colors = captionColors(background, dimmed, clear);
       win.setTitleBarOverlay({ ...colors, height });
     };
     paint();
@@ -421,12 +424,22 @@ async function openWindow(): Promise<void> {
       dimmed = dim === true;
       paint();
     };
+    const onClear = (e: Electron.IpcMainEvent, on: unknown) => {
+      if (e.sender !== win.webContents || clear === (on === true)) return;
+      clear = on === true;
+      paint();
+    };
     ipcMain.on("caption-dim", onDim);
-    win.on("closed", () => ipcMain.off("caption-dim", onDim));
+    ipcMain.on("caption-clear", onClear);
+    win.on("closed", () => {
+      ipcMain.off("caption-dim", onDim);
+      ipcMain.off("caption-clear", onClear);
+    });
     // A reload drops whatever screen asked for it without that screen ever saying so.
     onDocumentReplaced(win, () => {
-      if (!dimmed) return;
+      if (!dimmed && !clear) return;
       dimmed = false;
+      clear = false;
       paint();
     });
     win.on("resize", () => {

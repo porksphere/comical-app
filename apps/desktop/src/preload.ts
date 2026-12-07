@@ -119,6 +119,8 @@ contextBridge.exposeInMainWorld("comicalDesktop", {
     } | null>,
   /** Fade the caption buttons' glyphs back, for a screen that has hidden its own chrome. */
   dimCaptionButtons: (dim: boolean) => ipcRenderer.send("caption-dim", dim === true),
+  /** Leave the strip behind the caption buttons clear, for a page whose top is not one colour. */
+  clearCaptionStrip: (clear: boolean) => ipcRenderer.send("caption-clear", clear === true),
   /** Reports the pointer entering and leaving the top `edge` px of the window — over a drag
    *  region, where the page itself receives no pointer events. Returns the unsubscribe. */
   watchTopEdge: (edge: number, onChange: (inside: boolean) => void) => {
