@@ -12,9 +12,8 @@
  * `friendlyError` + `errorFallback`) so the user can retry or cancel.
  */
 import { BlurView } from 'expo-blur';
-import * as Haptics from 'expo-haptics';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   interpolate,
   runOnJS,
@@ -27,17 +26,19 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  ANDROID_BLUR,
   BACKDROP_BLUR,
   BACKDROP_TINT,
   BACKDROP_TINT_OPACITY,
   MENU_BLUR,
   MENU_FILL,
+  surfaceFill,
 } from '@/components/context-menu-material';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
 import { useDismissKey } from '@/lib/dismiss-key';
+import { MaterialConfirm } from '@/components/material-confirm';
+import { hapticImpactLight } from '@/lib/haptics';
 import { friendlyError } from '@/lib/friendly-error';
 import { windowModalLayer } from '@/lib/window-controls';
 
@@ -98,32 +99,23 @@ function useConfirm(): ConfirmRequest | null {
 export function ConfirmPopupHost() {
   const req = useConfirm();
   if (!req) return null;
-  return <HostPopup req={req} />;
+  return Platform.OS === 'android' ? <MaterialConfirm req={req} /> : <HostPopup req={req} />;
 }
 
-function HostPopup({ req }: { req: ConfirmRequest }) {
-  const theme = useTheme();
-  const scheme = useActiveColorScheme();
-  const insets = useSafeAreaInsets();
-  const progress = useSharedValue(0);
-  // Async-confirm state: the verb goes inert with `pendingLabel` while `onConfirm` runs; a
-  // rejection lands here and keeps the popup open (retry or cancel).
+/** Give the slot up, if `req` still owns it: with async confirms a late dismiss (the settle after a
+ *  cancel) must not clobber a NEWER request that opened meanwhile. */
+export function closeConfirm(req: ConfirmRequest): void {
+  if (current === req) setConfirm(null);
+}
+
+/**
+ * Running a request's verb, for whichever surface draws it. The verb goes inert with
+ * `pendingLabel` while an async `onConfirm` runs; a rejection lands in `error` and leaves the
+ * surface open (retry or cancel); `dismiss` is how that surface goes away.
+ */
+export function useConfirmRun(req: ConfirmRequest, dismiss: () => void) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const dismiss = () => {
-    progress.set(
-      withTiming(0, { duration: 120 }, (finished) => {
-        if (finished) runOnJS(close)();
-      }),
-    );
-  };
-  // Only clear the slot if this request still owns it — with async confirms, a late dismiss (e.g.
-  // the settle after a backdrop cancel) must not clobber a NEWER popup that opened meanwhile.
-  const close = () => {
-    if (current === req) setConfirm(null);
-  };
-
   const confirm = async () => {
     if (pending) return;
     setError(null);
@@ -149,9 +141,27 @@ function HostPopup({ req }: { req: ConfirmRequest }) {
       setPending(false);
     }
   };
+  return { pending, error, confirm };
+}
+
+function HostPopup({ req }: { req: ConfirmRequest }) {
+  const theme = useTheme();
+  const scheme = useActiveColorScheme();
+  const insets = useSafeAreaInsets();
+  const progress = useSharedValue(0);
+
+  const close = () => closeConfirm(req);
+  const dismiss = () => {
+    progress.set(
+      withTiming(0, { duration: 120 }, (finished) => {
+        if (finished) runOnJS(close)();
+      }),
+    );
+  };
+  const { pending, error, confirm } = useConfirmRun(req, dismiss);
 
   useEffect(() => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticImpactLight();
     progress.set(withSpring(1, OPEN_SPRING));
   }, [progress]);
   useDismissKey(dismiss);
@@ -177,7 +187,6 @@ function HostPopup({ req }: { req: ConfirmRequest }) {
       <AnimatedBlurView
         tint={scheme}
         animatedProps={backdropBlurProps}
-        experimentalBlurMethod={ANDROID_BLUR}
         style={StyleSheet.absoluteFill}>
         <Animated.View
           pointerEvents="none"
@@ -189,8 +198,8 @@ function HostPopup({ req }: { req: ConfirmRequest }) {
       {/* The floating card, lower third of the screen. */}
       <View pointerEvents="box-none" style={[styles.cardHost, { paddingBottom: insets.bottom + Spacing.six * 2 }]}>
         <Animated.View style={[styles.cardShadow, cardStyle]}>
-          <BlurView tint={scheme} intensity={MENU_BLUR} experimentalBlurMethod={ANDROID_BLUR} style={styles.card}>
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: MENU_FILL[scheme] }]} />
+          <BlurView tint={scheme} intensity={MENU_BLUR} style={styles.card}>
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: surfaceFill(theme, MENU_FILL[scheme]) }]} />
             {/* Text block: its own tighter gap, so title/message/detail read as one passage while
                 the card's larger gap separates the passage from the verb. */}
             <View style={styles.body}>

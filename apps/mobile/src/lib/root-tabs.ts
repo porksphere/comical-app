@@ -8,6 +8,8 @@ export const ROOT_TAB_PATHS = {
   settings: '/settings',
 } as const;
 
+export type TabName = keyof typeof ROOT_TAB_PATHS;
+
 const paths: readonly string[] = Object.values(ROOT_TAB_PATHS);
 
 /** Whether `pathname` is one of the tabs themselves — a root, with nothing of the app's to go back

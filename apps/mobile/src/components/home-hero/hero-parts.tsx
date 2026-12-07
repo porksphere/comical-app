@@ -1,14 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useMemo } from 'react';
-import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useMemo, type ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import type { HeroOpening } from './opening';
 import { AboutIcon, ChevronLeftIcon, ChevronRightIcon, ReadingIcon } from '@/components/icons/ui-icons';
 import { ThemedText } from '@/components/themed-text';
+import { Motion, Shape } from '@/constants/material';
 import { Spacing, TopLevelGutter } from '@/constants/theme';
 import { useCenterInset, useSideInsets } from '@/hooks/use-content-width';
 import type { HomeHeroEntry } from '@/hooks/use-home-hero';
 import { usePointerFine } from '@/hooks/use-responsive';
+import { useRipple } from '@/hooks/use-ripple';
 import { useTheme } from '@/hooks/use-theme';
 import { historyProgress } from '@/lib/history-sub';
 import { useScrollbarGutter } from '@/lib/scrollbar-gutter';
@@ -29,6 +32,7 @@ export function useHeroStage(width: number): { width: number; lead: number; trai
 }
 
 const BUTTON = 48;
+const MATERIAL = Platform.OS === 'android';
 
 type CaptionSize = 'poster' | 'wide';
 
@@ -91,27 +95,80 @@ export function HeroCaption({
         {progress !== undefined && <View style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: theme.text }]} />}
       </View>
       <View style={styles.buttons}>
-        <Pressable
+        <HeroButton
           testID={`${testID}.resume`}
-          accessibilityRole="button"
           accessibilityLabel={`${verb} ${entry.title}`}
           onPressIn={() => onPressIn('read')}
           onPress={onRead}
-          style={({ pressed }) => [styles.read, { backgroundColor: theme.text }, pressed && styles.pressed]}>
-          <ReadingIcon color={theme.background} size={19} />
-          <ThemedText style={[styles.readLabel, { color: theme.background }]}>{verb}</ThemedText>
-        </Pressable>
-        <Pressable
+          fill={theme.text}
+          ink={theme.background}
+          style={styles.read}>
+          <ReadingIcon color={theme.background} size={MATERIAL ? 20 : 19} />
+          <ThemedText style={[MATERIAL ? styles.materialReadLabel : styles.readLabel, { color: theme.background }]}>{verb}</ThemedText>
+        </HeroButton>
+        <HeroButton
           testID={`${testID}.details`}
-          accessibilityRole="button"
           accessibilityLabel={`${entry.title}, details`}
           onPressIn={() => onPressIn('details')}
           onPress={onDetails}
-          style={({ pressed }) => [styles.details, { backgroundColor: theme.backgroundSelected }, pressed && styles.pressed]}>
-          <AboutIcon color={theme.text} size={21} />
-        </Pressable>
+          fill={MATERIAL ? theme.chipFill : theme.backgroundSelected}
+          ink={MATERIAL ? theme.chipText : theme.text}
+          style={styles.details}>
+          <AboutIcon color={MATERIAL ? theme.chipText : theme.text} size={21} />
+        </HeroButton>
       </View>
     </View>
+  );
+}
+
+/** A caption's button. On Android it presses as the series page's actions do: round at rest,
+ *  squaring off under the finger on the spatial spring, with the ripple where elsewhere it dims. */
+function HeroButton({
+  testID,
+  fill,
+  ink,
+  style,
+  children,
+  onPressIn,
+  ...press
+}: Pick<PressableProps, 'accessibilityLabel' | 'onPress' | 'onPressIn'> & {
+  testID: string;
+  fill: string;
+  ink: string;
+  style: ViewStyle;
+  children: ReactNode;
+}) {
+  const pressed = useSharedValue(0);
+  const corner = useAnimatedStyle(() => ({ borderRadius: BUTTON / 2 - pressed.value * (BUTTON / 2 - Shape.large) }));
+  const ripple = useRipple({ on: ink });
+  if (!MATERIAL) {
+    return (
+      <Pressable
+        {...press}
+        testID={testID}
+        onPressIn={onPressIn}
+        accessibilityRole="button"
+        style={({ pressed: down }) => [style, { backgroundColor: fill }, down && styles.pressed]}>
+        {children}
+      </Pressable>
+    );
+  }
+  return (
+    <Animated.View style={[styles.clip, corner]}>
+      <Pressable
+        {...press}
+        testID={testID}
+        accessibilityRole="button"
+        onPressIn={(e) => {
+          pressed.set(withSpring(1, Motion.spatial.fast));
+          onPressIn?.(e);
+        }}
+        onPressOut={() => pressed.set(withSpring(0, Motion.spatial.default))}
+        android_ripple={ripple}
+        style={[style, styles.square, { backgroundColor: fill }]}>
+        {children}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -185,8 +242,12 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   readLabel: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  // Material's title medium, the series page's Read.
+  materialReadLabel: { fontSize: 16, lineHeight: 24, fontWeight: '500', letterSpacing: 0.15 },
   details: { width: BUTTON, height: BUTTON, borderRadius: BUTTON / 2, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.72 },
+  clip: { overflow: 'hidden' },
+  square: { borderRadius: 0 },
   fadeFoot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   arrow: {
     position: 'absolute',

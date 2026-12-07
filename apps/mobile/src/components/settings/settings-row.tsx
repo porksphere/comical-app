@@ -6,6 +6,7 @@ import { HOVER_RAIL_FADE, HoverRailContext } from '@/components/settings/hover-r
 import { ThemedText } from '@/components/themed-text';
 import { ContinuousCorner, SettingsCardInset, SettingsCardRadius, SettingsRowHeight, Spacing } from '@/constants/theme';
 import { useHovered } from '@/hooks/use-hovered';
+import { useRipple } from '@/hooks/use-ripple';
 import { useTheme } from '@/hooks/use-theme';
 import { hapticImpactLight } from '@/lib/haptics';
 import { testId } from '@/lib/test-id';
@@ -37,16 +38,46 @@ export const settingsRowFrame = StyleSheet.create({
 });
 
 /**
- * The inset divider between two rows of a card: starts under the rows' text, runs to the card's
- * right edge. Lists that lay their rows out themselves (the reorderable list, the downloads list)
- * draw it with the same style so every card reads the same.
+ * Whether the rows are Material's list (Android): Material's type on rows `SettingsRowHeight` tall,
+ * section titles in the primary colour, and the rows of a card parted by the page showing between
+ * them, as Android's own Settings groups them, rather than by a hairline.
+ */
+export const MATERIAL_LIST = Platform.OS === 'android';
+
+/** A row's label and description type: Material's body large and body medium on Android. */
+export const settingsText = StyleSheet.create({
+  label: MATERIAL_LIST ? { fontSize: 16, lineHeight: 22 } : {},
+  description: MATERIAL_LIST ? { fontSize: 14, lineHeight: 20 } : {},
+});
+
+const DIVIDER = MATERIAL_LIST ? 2 : StyleSheet.hairlineWidth;
+const DIVIDER_INSET = MATERIAL_LIST ? 0 : SettingsCardInset;
+
+/**
+ * The divider between two rows of a card: a hairline from under the rows' text to the card's
+ * right edge, or Material's gap across the whole card. Lists that lay their rows out themselves
+ * (the reorderable list, the downloads list, the imports) draw it with the same style and
+ * `useSettingsDividerColor`, so every card reads the same; `absolute` keeps a row exactly one
+ * settings row tall.
  */
 export const settingsDivider = StyleSheet.create({
   line: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: SettingsCardInset,
+    height: DIVIDER,
+    marginLeft: DIVIDER_INSET,
+  },
+  absolute: {
+    position: 'absolute',
+    bottom: 0,
+    left: DIVIDER_INSET,
+    right: 0,
+    height: DIVIDER,
   },
 });
+
+export function useSettingsDividerColor(): string {
+  const theme = useTheme();
+  return MATERIAL_LIST ? theme.background : theme.hairline;
+}
 
 /**
  * The rounded surface a group of settings rows sits on — iOS's inset grouped list. `overflow:
@@ -85,6 +116,7 @@ export function SettingsSection({
   children: ReactNode;
 }) {
   const theme = useTheme();
+  const dividerColor = useSettingsDividerColor();
   const items = Children.toArray(children).filter(Boolean);
   if (items.length === 0) return null;
   return (
@@ -92,7 +124,10 @@ export function SettingsSection({
       {title && (
         <View style={styles.sectionHeader}>
           {icon}
-          <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
+          <ThemedText
+            type="smallBold"
+            themeColor="textSecondary"
+            style={MATERIAL_LIST ? [styles.materialSectionTitle, { color: theme.accent }] : styles.sectionTitle}>
             {title}
           </ThemedText>
         </View>
@@ -104,7 +139,7 @@ export function SettingsSection({
           {items.map((item, i) => (
             <Fragment key={i}>
               {item}
-              {i < items.length - 1 && <View style={[settingsDivider.line, { backgroundColor: theme.hairline }]} />}
+              {i < items.length - 1 && <View style={[settingsDivider.line, { backgroundColor: dividerColor }]} />}
             </Fragment>
           ))}
         </SettingsCard>
@@ -184,6 +219,7 @@ export function SettingsRow({
   disabled?: boolean;
 }) {
   const theme = useTheme();
+  const ripple = useRipple();
   const { hovered, onHoverIn: markHovered, onHoverOut: markUnhovered } = useHovered();
   // Web, inside a hover rail: the row stays lit while the pointer is on the rail's buttons (siblings,
   // so its own hover has ended), and its trailing slot fades out under them as they fade in.
@@ -191,7 +227,10 @@ export function SettingsRow({
   const rowTestID = testID ?? testId('settings.row', label);
   // On a pressable row the id lives on the Pressable; on a static row it lives on the root View — never
   // both, so a locator resolves to exactly one node.
-  const arrow = (chevron ?? (!!onPress && right === undefined)) && <ChevronRightIcon color={theme.textSecondary} size={18} />;
+  // Android's lists draw no chevron on a row that opens a page.
+  const arrow = !MATERIAL_LIST && (chevron ?? (!!onPress && right === undefined)) && (
+    <ChevronRightIcon color={theme.textSecondary} size={18} />
+  );
   const trailing =
     right !== undefined && arrow ? (
       <View style={styles.trailingPair}>
@@ -212,7 +251,10 @@ export function SettingsRow({
       ]}>
       {leading && <View style={[styles.leading, disabled && styles.disabled]}>{leading}</View>}
       <View style={[settingsRowFrame.text, disabled && styles.disabled]}>
-        <ThemedText type={labelBold ? 'smallBold' : 'small'} numberOfLines={1} style={labelColor ? { color: labelColor } : null}>
+        <ThemedText
+          type={labelBold ? 'smallBold' : 'small'}
+          numberOfLines={1}
+          style={[settingsText.label, labelColor ? { color: labelColor } : null]}>
           {label}
         </ThemedText>
         {description && (
@@ -222,7 +264,7 @@ export function SettingsRow({
             type="small"
             numberOfLines={1}
             selectable={descriptionSelectable}
-            style={{ color: descriptionColor ?? theme.textSecondary }}>
+            style={[settingsText.description, { color: descriptionColor ?? theme.textSecondary }]}>
             {description}
           </ThemedText>
         )}
@@ -252,7 +294,7 @@ export function SettingsRow({
         markUnhovered();
         onHoverOut?.();
       }}
-      android_ripple={{ color: theme.backgroundSelected }}
+      android_ripple={ripple}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}>
@@ -292,6 +334,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+  },
+  // Material's title small, the way Android's Settings heads a group.
+  materialSectionTitle: {
+    fontWeight: '500',
+    letterSpacing: 0.1,
   },
   plain: {
     gap: Spacing.two,

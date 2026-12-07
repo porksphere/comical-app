@@ -53,9 +53,9 @@ private val BADGE_OVERHANG = 6.dp
 private val LIST_ROWS = 5
 private val LIST_HEADING = 22.dp
 private val LIST_ROW = 53.dp
+/** The words over a cover, on its scrim. */
 private val WHITE = ColorProvider(Color.White)
-/** The app's unread pill, as a library card wears it (`UnreadBadge` in components/card-badge.tsx). */
-private val BADGE = ColorProvider(Color(0xFF2563EB))
+private val WHITE_TRACK = ColorProvider(Color.White.copy(alpha = 0.3f))
 
 /** The three layouts of docs/WIDGETS.md, chosen from the room the widget has been given. */
 @Composable
@@ -72,11 +72,15 @@ internal fun FeedContent(feed: Feed, rows: List<FeedRow>) {
 
 @Composable
 private fun Feature(row: FeedRow) {
+  // Over a cover the words are white on its scrim; with none they take the widget's own colours.
+  val covered = row.full != null
+  val title = if (covered) WHITE else GlanceTheme.colors.onSurface
+  val detail = if (covered) WHITE else GlanceTheme.colors.onSurfaceVariant
   Box(
     modifier = GlanceModifier
       .fillMaxSize()
       .appWidgetBackground()
-      .background(Color(0xFF1A1A1A))
+      .background(GlanceTheme.colors.surfaceVariant)
       .clickable(open(LocalContext.current, row.item.url)),
   ) {
     if (row.full != null) {
@@ -88,23 +92,26 @@ private fun Feature(row: FeedRow) {
       )
     }
     Column(
-      modifier = GlanceModifier
+      modifier = (if (covered) GlanceModifier.background(ImageProvider(R.drawable.home_widget_scrim)) else GlanceModifier)
         .fillMaxSize()
-        .background(ImageProvider(R.drawable.home_widget_scrim))
         .padding(MARGIN),
       verticalAlignment = Alignment.Bottom,
     ) {
       Text(
         text = row.item.title,
-        style = TextStyle(color = WHITE, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+        style = TextStyle(color = title, fontSize = 13.sp, fontWeight = FontWeight.Bold),
         maxLines = 2,
       )
       if (row.item.detail.isNotEmpty()) {
-        Text(text = row.item.detail, style = TextStyle(color = WHITE, fontSize = 11.sp), maxLines = 1)
+        Text(text = row.item.detail, style = TextStyle(color = detail, fontSize = 11.sp), maxLines = 1)
       }
       if (row.item.progress != null) {
         Spacer(GlanceModifier.height(6.dp))
-        ProgressBar(row.item.progress)
+        if (covered) {
+          ProgressBar(row.item.progress, WHITE, WHITE_TRACK)
+        } else {
+          ProgressBar(row.item.progress, GlanceTheme.colors.primary, GlanceTheme.colors.outline)
+        }
       }
     }
     if (row.item.badge != null) {
@@ -272,29 +279,35 @@ private fun Cover(row: FeedRow, width: Dp, height: Dp) {
     }
     if (row.item.progress != null) {
       Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
-        ProgressBar(row.item.progress)
+        if (row.thumb != null) {
+          ProgressBar(row.item.progress, WHITE, WHITE_TRACK)
+        } else {
+          ProgressBar(row.item.progress, GlanceTheme.colors.primary, GlanceTheme.colors.outline)
+        }
       }
     }
   }
 }
 
+/** The app's unread pill, as a library card wears it on Android (`UnreadBadge` in
+ *  components/card-badge.tsx): the theme's primary. */
 @Composable
 private fun Badge(text: String) {
   Text(
     text = text,
-    modifier = GlanceModifier.background(BADGE).cornerRadius(9.dp).padding(horizontal = 6.dp, vertical = 1.dp),
-    style = TextStyle(color = WHITE, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+    modifier = GlanceModifier.background(GlanceTheme.colors.primary).cornerRadius(9.dp).padding(horizontal = 6.dp, vertical = 1.dp),
+    style = TextStyle(color = GlanceTheme.colors.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold),
     maxLines = 1,
   )
 }
 
 @Composable
-private fun ProgressBar(progress: Float) {
+private fun ProgressBar(progress: Float, color: ColorProvider, track: ColorProvider) {
   LinearProgressIndicator(
     progress = progress.coerceIn(0f, 1f),
     modifier = GlanceModifier.fillMaxWidth().height(3.dp),
-    color = WHITE,
-    backgroundColor = ColorProvider(Color.White.copy(alpha = 0.3f)),
+    color = color,
+    backgroundColor = track,
   )
 }
 

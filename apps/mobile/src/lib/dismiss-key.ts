@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
-import { BackHandler, Platform } from 'react-native';
+import { Platform } from 'react-native';
+
+import { addBackPress } from '@/lib/back-press';
 
 /**
  * The key that backs out of a popup — Escape on web and the desktop shell (whose mouse back button
@@ -28,7 +30,7 @@ export function useDismissKey(dismiss: () => void, enabled = true): void {
   useEffect(() => {
     if (!enabled) return;
     if (Platform.OS !== 'web') {
-      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const sub = addBackPress(() => {
         onDismiss();
         return true;
       });

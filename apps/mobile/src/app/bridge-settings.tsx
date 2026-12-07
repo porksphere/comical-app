@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import {
   bridgeMetaSections,
@@ -16,6 +16,7 @@ import { RetryBlock } from '@/components/retry-block';
 import { useDescriptorFields } from '@/components/settings/setting-field';
 import { fields, type SettingsField, type SettingsFormSection } from '@/components/settings/settings-form';
 import { SettingsList } from '@/components/settings/settings-list';
+import { Spinner } from '@/components/spinner';
 import { ThemedView } from '@/components/themed-view';
 import { showToast } from '@/components/toast';
 import { TopBar } from '@/components/top-bar';
@@ -252,7 +253,7 @@ export default function BridgeSettingsScreen() {
   const comicalHome = useComicalHomeSection(id);
 
   const sections: SettingsFormSection[] = isLoading
-    ? [{ fields: [{ kind: 'custom', testID: 'settings.bridge.loading', render: () => <ActivityIndicator /> }] }]
+    ? [{ fields: [{ kind: 'custom', testID: 'settings.bridge.loading', render: () => <Spinner page /> }] }]
     : error
       ? [
           {
@@ -288,7 +289,7 @@ export default function BridgeSettingsScreen() {
             },
             ...bridgeMetaSections(data.info),
             ...(data.settingsForm && form.isLoading
-              ? [{ fields: [{ kind: 'custom' as const, testID: 'settings.bridge.form-loading', render: () => <ActivityIndicator /> }] }]
+              ? [{ fields: [{ kind: 'custom' as const, testID: 'settings.bridge.form-loading', render: () => <Spinner page /> }] }]
               : descriptorSections.length === 0
                 ? [{ fields: [{ kind: 'note' as const, testID: 'settings.bridge.no-settings', title: 'This bridge has no configurable settings.' }] }]
                 : descriptorSections.map(

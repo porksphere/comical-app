@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ChevronRightIcon } from '@/components/icons/ui-icons';
 import { MeasuredHeading, OptionList, useAnchoredOverlay, useOverlay } from '@/components/overlay/overlay';
+import { MATERIAL_CHOICE_DIALOGS, MaterialChecklistDialog } from '@/components/settings/material-choice-dialog';
 import type { SettingsOption } from '@/components/settings/select-row-shared';
-import { settingsRowFrame } from '@/components/settings/settings-row';
+import { settingsRowFrame, settingsText } from '@/components/settings/settings-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useHovered } from '@/hooks/use-hovered';
+import { useRipple } from '@/hooks/use-ripple';
 import { useTheme } from '@/hooks/use-theme';
 import { hapticImpactLight, hapticSelection } from '@/lib/haptics';
 import { testId } from '@/lib/test-id';
@@ -26,38 +29,63 @@ export type MultiSelectProps = {
  *  is the overlay's on every platform: a system menu can't hold several checks. */
 export function MultiSelectRow({ label, description, value, options, onChange, testID }: MultiSelectProps) {
   const theme = useTheme();
+  const ripple = useRipple();
   const { ref, openAt } = useAnchoredOverlay();
   const { hovered, onHoverIn, onHoverOut } = useHovered();
+  // Android asks in Material's checkbox dialog, under a list preference's row: the title over what
+  // is chosen.
+  const [asking, setAsking] = useState(false);
+  const summary = multiSummary(value, options);
   return (
     <Pressable
       testID={testID}
       ref={ref}
       onPress={() => {
         hapticImpactLight();
-        openAt(() => <MultiSelectPicker label={label} value={value} options={options} onChange={onChange} testID={testID} />);
+        if (MATERIAL_CHOICE_DIALOGS) setAsking(true);
+        else openAt(() => <MultiSelectPicker label={label} value={value} options={options} onChange={onChange} testID={testID} />);
       }}
       onHoverIn={onHoverIn}
       onHoverOut={onHoverOut}
-      android_ripple={{ color: theme.backgroundSelected }}
+      android_ripple={ripple}
       style={styles.pressableCursor}>
       <View style={[settingsRowFrame.row, hovered && { backgroundColor: theme.backgroundSelected }]}>
         <View style={settingsRowFrame.text}>
-          <ThemedText type="small" numberOfLines={1}>
+          <ThemedText type="small" numberOfLines={1} style={settingsText.label}>
             {label}
           </ThemedText>
-          {description && (
+          {MATERIAL_CHOICE_DIALOGS ? (
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={settingsText.description}>
+              {summary}
+            </ThemedText>
+          ) : description ? (
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
               {description}
             </ThemedText>
-          )}
+          ) : null}
         </View>
-        <View style={styles.rowValue}>
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.summary}>
-            {multiSummary(value, options)}
-          </ThemedText>
-          <ChevronRightIcon color={theme.textSecondary} size={18} />
-        </View>
+        {MATERIAL_CHOICE_DIALOGS ? null : (
+          <View style={styles.rowValue}>
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.summary}>
+              {summary}
+            </ThemedText>
+            <ChevronRightIcon color={theme.textSecondary} size={18} />
+          </View>
+        )}
       </View>
+      {asking && (
+        <MaterialChecklistDialog
+          title={label}
+          options={options}
+          value={value}
+          onToggle={(v) => {
+            hapticSelection();
+            onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+          }}
+          onDismiss={() => setAsking(false)}
+          testID={testID}
+        />
+      )}
     </Pressable>
   );
 }
@@ -107,6 +135,7 @@ export function MultiSelectPicker({ label, value, options, onChange, testID }: O
 
 function Option({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID: string }) {
   const theme = useTheme();
+  const ripple = useRipple({ foreground: true });
   const { hovered, onHoverIn, onHoverOut } = useHovered();
   return (
     <Pressable
@@ -117,7 +146,7 @@ function Option({ label, on, onPress, testID }: { label: string; on: boolean; on
       }}
       onHoverIn={onHoverIn}
       onHoverOut={onHoverOut}
-      android_ripple={{ color: theme.backgroundSelected }}
+      android_ripple={ripple}
       style={styles.pressableCursor}>
       <ThemedView type={hovered ? 'backgroundSelected' : 'backgroundElement'} style={styles.row}>
         <ThemedText>{label}</ThemedText>

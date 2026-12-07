@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { SortIcon } from '@/components/icons/ui-icons';
-import { ChoiceMenuButton, choiceSection } from '@/components/overlay/choice-menu';
+import { ChoiceMenuButton, type ChoiceSection, choiceSection } from '@/components/overlay/choice-menu';
 import {
   defaultDirFor,
   type CollectedDir,
@@ -29,19 +29,18 @@ const DIR_ORDER: CollectedDir[] = ['desc', 'asc'];
 const DIR_LABELS: Record<CollectedDir, string> = { desc: 'Newest first', asc: 'Oldest first' };
 const POSITIONAL_DIR_LABELS: Record<CollectedDir, string> = { asc: 'Ascending', desc: 'Descending' };
 
+type CollectedSortProps = {
+  value: CollectedViewPrefs;
+  onChange: (patch: Partial<CollectedViewPrefs>) => void;
+};
+
 /**
  * The saved chapters/pages views' arranging axes. Sort and direction are separate params
  * server-side (there is no "oldest" sort key), so they are separate sections; picking a sort resets
  * direction to that sort's natural default, so switching to "Series" doesn't leave you reading Z→A
  * because you'd once chosen newest-first.
  */
-export function CollectedSortButton({
-  value,
-  onChange,
-}: {
-  value: CollectedViewPrefs;
-  onChange: (patch: Partial<CollectedViewPrefs>) => void;
-}) {
+export function CollectedSortButton(props: CollectedSortProps) {
   const theme = useTheme();
   return (
     <ChoiceMenuButton
@@ -49,45 +48,44 @@ export function CollectedSortButton({
       accessibilityLabel="Sort saved items"
       icon={<SortIcon color={theme.text} size={22} />}
       title="Saved"
-      sections={[
-        choiceSection({
-          label: 'Sort by',
-          testID: 'collected.sort',
-          order: SORT_ORDER,
-          labels: SORT_LABELS,
-          value: value.sort,
-          onChange: (sort) => onChange({ sort, dir: defaultDirFor(sort) }),
-        }),
-        choiceSection({
-          label: 'Order',
-          testID: 'collected.dir',
-          order: DIR_ORDER,
-          // "Newest/Oldest" only reads right for a time sort; for the positional ones it's up/down.
-          labels: value.sort === 'added' ? DIR_LABELS : POSITIONAL_DIR_LABELS,
-          value: value.dir,
-          onChange: (dir) => onChange({ dir }),
-        }),
-        choiceSection({
-          label: 'Group by',
-          testID: 'collected.group',
-          order: GROUP_ORDER,
-          labels: GROUP_LABELS,
-          value: value.grouping,
-          onChange: (grouping) => onChange({ grouping }),
-        }),
-      ]}
+      sections={collectedSortSections(props)}
     />
   );
 }
 
+/** The three axes, for the button's menu and for Android's bar menu (library-material-header). */
+export function collectedSortSections({ value, onChange }: CollectedSortProps): ChoiceSection[] {
+  return [
+    choiceSection({
+      label: 'Sort by',
+      testID: 'collected.sort',
+      order: SORT_ORDER,
+      labels: SORT_LABELS,
+      value: value.sort,
+      onChange: (sort) => onChange({ sort, dir: defaultDirFor(sort) }),
+    }),
+    choiceSection({
+      label: 'Order',
+      testID: 'collected.dir',
+      order: DIR_ORDER,
+      // "Newest/Oldest" only reads right for a time sort; for the positional ones it's up/down.
+      labels: value.sort === 'added' ? DIR_LABELS : POSITIONAL_DIR_LABELS,
+      value: value.dir,
+      onChange: (dir) => onChange({ dir }),
+    }),
+    choiceSection({
+      label: 'Group by',
+      testID: 'collected.group',
+      order: GROUP_ORDER,
+      labels: GROUP_LABELS,
+      value: value.grouping,
+      onChange: (grouping) => onChange({ grouping }),
+    }),
+  ];
+}
+
 /** The same three axes as a submenu of the Library's iOS bar menu — see `libraryFilterMenu`. */
-export function collectedSortMenu({
-  value,
-  onChange,
-}: {
-  value: CollectedViewPrefs;
-  onChange: (patch: Partial<CollectedViewPrefs>) => void;
-}) {
+export function collectedSortMenu({ value, onChange }: CollectedSortProps) {
   const dirLabels = value.sort === 'added' ? DIR_LABELS : POSITIONAL_DIR_LABELS;
   return (
     <Stack.Toolbar.Menu title="Sort" icon="arrow.up.arrow.down" accessibilityLabel="Sort saved items">

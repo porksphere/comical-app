@@ -5,6 +5,7 @@ import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements
 
 import { BarExtentContext } from '@/components/bar-extent';
 import { useTopBarHeight } from '@/hooks/use-responsive';
+import { useUnderMaterialBar } from '@/lib/material-stack';
 
 /**
  * Whether the tab screens and the settings screens draw their top chrome as the system navigation
@@ -44,11 +45,14 @@ export function useNativeHeaderHeight(): number {
 /**
  * How far the top of the screen's content is from the top edge: the native bar's height on iOS,
  * the status bar plus the custom overlay bar elsewhere. Either way the content scrolls behind the
- * bar and pads itself by this much, so screens can swap one for the other without relayout.
+ * bar and pads itself by this much, so screens can swap one for the other without relayout. Under
+ * Android's native Material bar (`material-stack`) it is 0: the screen starts below that bar.
  */
 export function useTopChromeHeight(): number {
   const insets = useSafeAreaInsets();
   const barHeight = useTopBarHeight();
   const native = useNativeHeaderHeight();
+  const material = useUnderMaterialBar();
+  if (material) return 0;
   return NATIVE_HEADER ? native : insets.top + barHeight;
 }
