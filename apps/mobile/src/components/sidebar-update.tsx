@@ -1,5 +1,5 @@
 /**
- * Where the shell's own update stands, in the sidebar's top row beside Settings — so a download
+ * Where the shell's own update stands, in the sidebar beside Settings — so a download
  * that finished while you were reading is a button in the corner of the window rather than a line
  * buried in Settings → About. Only the two states the shell itself is in (fetching, or ready for a
  * restart): "an update exists" stays with the toast and the About row, since it asks for a
@@ -12,7 +12,7 @@ import { useAppUpdateAction } from '@/data/use-app-update';
 import { useHover } from '@/hooks/use-hover';
 import { useTheme } from '@/hooks/use-theme';
 
-/** The top row's other button, which it sits beside. */
+/** The Mac top row's other button, which it sits beside there. */
 const SIZE = 28;
 
 export function SidebarUpdate() {
