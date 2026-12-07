@@ -6,17 +6,19 @@ import {
   defaultDirFor,
   type CollectedDir,
   type CollectedGrouping,
-  type CollectedSort,
   type CollectedViewPrefs,
+  type CollectedViewSort,
 } from '@/data/collected-view';
 import { useTheme } from '@/hooks/use-theme';
 
-const SORT_LABELS: Record<CollectedSort, string> = {
+const SORT_LABELS: Record<CollectedViewSort, string> = {
   added: 'Recently saved',
   series: 'Series',
   chapter: 'Chapter order',
+  random: 'Random',
 };
-const SORT_ORDER: CollectedSort[] = ['added', 'series', 'chapter'];
+// Picking Random again while it's the sort deals a fresh order (see useCollectedView).
+const SORT_ORDER: CollectedViewSort[] = ['added', 'series', 'chapter', 'random'];
 
 const GROUP_LABELS: Record<CollectedGrouping, string> = {
   none: 'None',
@@ -33,7 +35,7 @@ const POSITIONAL_DIR_LABELS: Record<CollectedDir, string> = { asc: 'Ascending', 
  * The saved chapters/pages views' arranging axes. Sort and direction are separate params
  * server-side (there is no "oldest" sort key), so they are separate sections; picking a sort resets
  * direction to that sort's natural default, so switching to "Series" doesn't leave you reading Z→A
- * because you'd once chosen newest-first.
+ * because you'd once chosen newest-first. A random order has no direction, so it has no Order.
  */
 export function CollectedSortButton({
   value,
@@ -58,15 +60,19 @@ export function CollectedSortButton({
           value: value.sort,
           onChange: (sort) => onChange({ sort, dir: defaultDirFor(sort) }),
         }),
-        choiceSection({
-          label: 'Order',
-          testID: 'collected.dir',
-          order: DIR_ORDER,
-          // "Newest/Oldest" only reads right for a time sort; for the positional ones it's up/down.
-          labels: value.sort === 'added' ? DIR_LABELS : POSITIONAL_DIR_LABELS,
-          value: value.dir,
-          onChange: (dir) => onChange({ dir }),
-        }),
+        ...(value.sort === 'random'
+          ? []
+          : [
+              choiceSection({
+                label: 'Order',
+                testID: 'collected.dir',
+                order: DIR_ORDER,
+                // "Newest/Oldest" only reads right for a time sort; for the positional ones it's up/down.
+                labels: value.sort === 'added' ? DIR_LABELS : POSITIONAL_DIR_LABELS,
+                value: value.dir,
+                onChange: (dir: CollectedDir) => onChange({ dir }),
+              }),
+            ]),
         choiceSection({
           label: 'Group by',
           testID: 'collected.group',
@@ -101,13 +107,15 @@ export function collectedSortMenu({
           </Stack.Toolbar.MenuAction>
         ))}
       </Stack.Toolbar.Menu>
-      <Stack.Toolbar.Menu inline title="Order">
-        {DIR_ORDER.map((dir) => (
-          <Stack.Toolbar.MenuAction key={dir} isOn={dir === value.dir} onPress={() => onChange({ dir })}>
-            {dirLabels[dir]}
-          </Stack.Toolbar.MenuAction>
-        ))}
-      </Stack.Toolbar.Menu>
+      {value.sort === 'random' ? null : (
+        <Stack.Toolbar.Menu inline title="Order">
+          {DIR_ORDER.map((dir) => (
+            <Stack.Toolbar.MenuAction key={dir} isOn={dir === value.dir} onPress={() => onChange({ dir })}>
+              {dirLabels[dir]}
+            </Stack.Toolbar.MenuAction>
+          ))}
+        </Stack.Toolbar.Menu>
+      )}
       <Stack.Toolbar.Menu inline title="Group by">
         {GROUP_ORDER.map((grouping) => (
           <Stack.Toolbar.MenuAction key={grouping} isOn={grouping === value.grouping} onPress={() => onChange({ grouping })}>
