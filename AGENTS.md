@@ -453,10 +453,11 @@ first pass. The RAIL is the icon column a regular width short of the breakpoint 
 Beside that sidebar a tab's own top bar is bare (`useGlassChrome`, `BarSurface`'s `bare`): no fill
 and no rule, its title and its controls in glass capsules (`components/glass-surface.tsx`) over a
 soft fade of the page, standing still (Browse's does not slide away there), and nothing pins under
-it (`StickySectionHeader` draws nothing, as under the iOS bar). A capsule is lit from above: a fill
-brighter at its top, a highlight along its top edge and a shadow under it, and the picture in its
+it (`StickySectionHeader` draws nothing, as under the iOS bar). A capsule is plain: a flat fill, a
+hairline and a shadow of a pixel or two, over a blur that barely saturates, and the picture in its
 round end a circle (`CircularCorner`: the continuous curve at half a tile's side is a rounded
-square). A flat wash in an even outline read as a sticker. The fade is what keeps a cover scrolling
+square). Lit from above, with a gradient, a top highlight and a deep shadow, it read as imitation
+glass. The fade is what keeps a cover scrolling
 under the bar from reading against the capsules and the window's own buttons, so it stays wherever
 content passes under; Home goes without it over its poster (below). The desktop has ONE search field,
 at the end of that bar on every tab: the shell's (`ShellSearchField` in `sidebar-search.tsx`, drawn

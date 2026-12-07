@@ -10,32 +10,33 @@ export const SHELL_SEARCH_WIDTH = 240;
 /** What a bar's row keeps clear at its trailing end for that field. */
 export const SHELL_SEARCH_RESERVE = SHELL_SEARCH_WIDTH + 12;
 
-const blur = (px: number) => (GLASS_BLUR ? ({ backdropFilter: `blur(${px}px) saturate(1.8)` } as ViewStyle) : null);
-const CAPSULE_BLUR = blur(24);
-const PANEL_BLUR = blur(40);
+const blur = (px: number, saturate: number) =>
+  GLASS_BLUR ? ({ backdropFilter: `blur(${px}px) saturate(${saturate})` } as ViewStyle) : null;
+// Barely saturated: at the panel's 1.8 a capsule over a cover took on its colours.
+const CAPSULE_BLUR = blur(20, 1.2);
+const PANEL_BLUR = blur(40, 1.8);
 
 /**
  * A surface of the desktop chrome, over a blur of whatever is behind it. `panel` is the sidebar's:
- * a wash with a hairline edge, heavier and shadowed. A capsule is lit from above instead, its edge
- * a highlight along the top and a shadow beneath: an even outline round a flat wash read as a
- * sticker on the page. Its border stays, clear, for a focused field to colour. Without a blur to
- * stand on (Android) either is the opaque panel colour, since a wash alone would leave its rows
- * over the page's own content.
+ * a wash with a hairline edge, heavier and shadowed. A capsule is plainer: a flat fill, a hairline
+ * and a shadow of a pixel or two. Lit from above, with a gradient, a highlight along its top and a
+ * deep shadow, it read as imitation glass. Without a blur to stand on (Android) either is the
+ * opaque panel colour, since a wash alone would leave its rows over the page's own content.
  */
 export function GlassSurface({ panel, style, ...props }: ViewProps & { panel?: boolean }) {
   const theme = useTheme();
-  const lit = GLASS_BLUR && !panel;
+  const capsule = GLASS_BLUR && !panel;
   return (
     <View
       {...props}
       style={[
         styles.glass,
-        lit
-          ? ({
-              borderColor: 'transparent',
-              backgroundImage: `linear-gradient(${theme.glassFillTop}, ${theme.glassFill})`,
-              boxShadow: `inset 0 1px 0 ${theme.glassHighlight}, inset 0 0 0 1px ${theme.glassRim}, 0 8px 22px ${theme.glassShadow}, 0 1px 2px ${theme.glassShadow}`,
-            } as ViewStyle)
+        capsule
+          ? {
+              backgroundColor: theme.glassFill,
+              borderColor: theme.glassCapsuleEdge,
+              boxShadow: `0 1px 3px ${theme.glassShadow}`,
+            }
           : { backgroundColor: GLASS_BLUR ? theme.glassPanel : theme.backgroundPanel, borderColor: theme.glassEdge },
         panel ? PANEL_BLUR : CAPSULE_BLUR,
         panel && styles.panel,
