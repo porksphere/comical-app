@@ -31,7 +31,7 @@ import { HoldActionTarget } from '@/components/hold-action-target';
 import { BrowseNativeToolbar } from '@/components/browse-native-toolbar';
 import { NativeTabHeader } from '@/components/native-tab-header';
 import { WebCheckPrompt } from '@/components/web-check-prompt';
-import { BarContentGap, BottomTabInset, MaxTopLevelWidth, Spacing, TopLevelGutter } from '@/constants/theme';
+import { BarContentGap, BottomTabInset, CircularCorner, MaxTopLevelWidth, Spacing, TopLevelGutter } from '@/constants/theme';
 import {
   bridgePageOptions,
   comicalPageOptions,
@@ -694,6 +694,10 @@ export default function BrowseScreen() {
       borderBottomColor: stickyPinned.value ? 'transparent' : interpolateColor(solid, [0, 1], [`${theme.barHairline}00`, theme.barHairline]),
     };
   }, [heroUnderBar, theme.background, theme.barHairline]);
+  const bareFadeStyle = useAnimatedStyle(
+    () => ({ opacity: heroUnderBar ? Math.min(1, Math.max(0, scrollY.value / BARE_BAR_SCROLL)) : 1 }),
+    [heroUnderBar],
+  );
 
   const selectors = (
     <>
@@ -743,8 +747,12 @@ export default function BrowseScreen() {
     // surface is off with it (barSurfaceStyle above) — it used to fade in over the first 8px of
     // scroll on every page so the bar read as part of the page while at rest, which made this the
     // one bar in the app whose divider came and went with nothing else to explain it. Beside the
-    // desktop's sidebar it is bare throughout (`bare`), so it takes none of that.
-    <BarSurface bare={glass} style={[styles.topBar, { height: headerHeight }, headerStyle, glass ? null : barSurfaceStyle]}>
+    // desktop's sidebar it is bare throughout (`bare`), and what comes and goes over the hero is
+    // its fade (`bareFadeStyle`).
+    <BarSurface
+      bare={glass}
+      fadeStyle={bareFadeStyle}
+      style={[styles.topBar, { height: headerHeight }, headerStyle, glass ? null : barSurfaceStyle]}>
       {/* Inner row capped to the content width so the selectors line up with the
           grid below, while the bar background stays full-bleed. */}
       {/* Cap+centre only on web; native fills the width so the bar aligns with the full-width grid. */}
@@ -1018,6 +1026,7 @@ const styles = StyleSheet.create({
   // Round in the capsule's round end, where the opaque bar's tile keeps its own corner.
   capsuleThumb: {
     borderRadius: BridgeThumbSize / 2,
+    ...CircularCorner,
   },
   selectorRow: {
     flexDirection: 'row',

@@ -71,7 +71,7 @@ export function SelectorCaret({ size = 'subtitle', font }: { size?: SelectorProp
   const theme = useTheme();
   const compact = useCompactType();
   const glass = useGlassChrome();
-  const px = size === 'title' ? 11 : size === 'subtitle' ? (compact || glass ? 9 : 10) : 8;
+  const px = size === 'title' ? 16 : size === 'subtitle' ? (compact || glass ? 13 : 15) : 12;
   const fontSize = size === 'title' ? 48 : size === 'subtitle' ? (glass ? 17 : compact ? 22.4 : 28) : 14;
   const { ascender, descender, xHeight } = fontMetrics(font);
   const drop = ((ascender - descender - xHeight) / 2) * fontSize;

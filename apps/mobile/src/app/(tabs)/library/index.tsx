@@ -17,7 +17,7 @@ import { NativeTabHeader } from '@/components/native-tab-header';
 import { BridgeThumbRadius, BridgeThumbSize, useSubtitleSelectorStyle } from '@/components/selector';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BarContentGap, BottomTabInset, Spacing } from '@/constants/theme';
+import { BarContentGap, BottomTabInset, CircularCorner, Spacing } from '@/constants/theme';
 import {
   ALL_VIEW_NAME,
   effectiveItemKind,
@@ -230,6 +230,7 @@ const styles = StyleSheet.create({
   // Round in the glass capsule's round end.
   capsuleThumb: {
     borderRadius: BridgeThumbSize / 2,
+    ...CircularCorner,
   },
   container: {
     flex: 1,
