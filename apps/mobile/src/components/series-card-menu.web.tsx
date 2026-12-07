@@ -12,13 +12,14 @@ import type { SeriesCardMenuProps } from '@/components/series-card-menu';
  * `children` never gets a long-press handler or `hidden`: only `menuOpen`, while THIS card's menu
  * is open.
  */
-export function SeriesCardMenu({ enabled, bridgeId, bridge, entry, direct, rowActions, children }: SeriesCardMenuProps) {
+export function SeriesCardMenu({ enabled, bridgeId, bridge, entry, direct, rowActions, coverTop, children }: SeriesCardMenuProps) {
   if (!enabled || !bridgeId) return <>{children({ onLongPress: undefined, hidden: false, menuOpen: false })}</>;
 
   return (
     <CardMenuTrigger
       testID="series.card-menu.trigger"
       label="Series actions"
+      {...(coverTop !== undefined && { coverTop })}
       rows={(render) => (
         <SeriesCardMenuRows
           bridgeId={bridgeId}
