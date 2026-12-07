@@ -26,16 +26,14 @@ export const Colors = {
     /**
      * The desktop chrome's glass: the floating sidebar (`glassPanel`), its edge, and a row's hover
      * and selection on it or on a capsule. Washes, because what is behind them shows through a
-     * blur and an opaque step would hide it. A bar's capsule is lit from above: a fill brighter at
-     * its top (`glassFillTop` to `glassFill`), the light its top edge catches (`glassHighlight`),
-     * a hairline inside its edge (`glassRim`) and the shadow under it (`glassShadow`).
+     * blur and an opaque step would hide it. A bar's capsule is a flat fill (`glassFill`), denser
+     * than the panel's since it holds a title over whatever scrolls by, with a hairline
+     * (`glassCapsuleEdge`) and a shadow that only seats it (`glassShadow`).
      */
     glassPanel: 'rgba(246,246,248,0.66)',
-    glassFillTop: 'rgba(255,255,255,0.82)',
-    glassFill: 'rgba(255,255,255,0.56)',
-    glassHighlight: 'rgba(255,255,255,0.95)',
-    glassRim: 'rgba(0,0,0,0.06)',
-    glassShadow: 'rgba(0,0,0,0.12)',
+    glassFill: 'rgba(255,255,255,0.74)',
+    glassCapsuleEdge: 'rgba(0,0,0,0.07)',
+    glassShadow: 'rgba(0,0,0,0.06)',
     glassEdge: 'rgba(0,0,0,0.1)',
     glassHover: 'rgba(0,0,0,0.05)',
     glassSelected: 'rgba(0,0,0,0.09)',
@@ -118,11 +116,9 @@ export const Colors = {
     backgroundSelected: '#2E3135',
     tileWash: 'rgba(255,255,255,0.12)',
     glassPanel: 'rgba(28,28,30,0.5)',
-    glassFillTop: 'rgba(255,255,255,0.17)',
-    glassFill: 'rgba(255,255,255,0.07)',
-    glassHighlight: 'rgba(255,255,255,0.34)',
-    glassRim: 'rgba(255,255,255,0.09)',
-    glassShadow: 'rgba(0,0,0,0.32)',
+    glassFill: 'rgba(30,30,33,0.62)',
+    glassCapsuleEdge: 'rgba(255,255,255,0.08)',
+    glassShadow: 'rgba(0,0,0,0.25)',
     glassEdge: 'rgba(255,255,255,0.14)',
     glassHover: 'rgba(255,255,255,0.08)',
     glassSelected: 'rgba(255,255,255,0.16)',
