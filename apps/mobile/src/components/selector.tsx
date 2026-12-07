@@ -64,17 +64,17 @@ export function useSubtitleSelectorStyle(text: string) {
   };
 }
 
-/** The trigger's dropdown caret. Centred on the label's x-height rather than its line box, which
- *  sits nearer the cap height — so it lines up with a word that ends in lowercase. The line box
- *  centres the face's ascender-to-descender span, so the x-height's middle sits that far off it. */
+/** The trigger's dropdown caret, centred on the label's capitals: the line box centres the face's
+ *  ascender-to-descender span, so the cap height's middle sits that far off it. On the x-height
+ *  instead, the chevron hung below a word that starts with a capital. */
 export function SelectorCaret({ size = 'subtitle', font }: { size?: SelectorProps['size']; font?: string }) {
   const theme = useTheme();
   const compact = useCompactType();
   const glass = useGlassChrome();
   const px = size === 'title' ? 16 : size === 'subtitle' ? (compact || glass ? 13 : 15) : 12;
   const fontSize = size === 'title' ? 48 : size === 'subtitle' ? (glass ? 17 : compact ? 22.4 : 28) : 14;
-  const { ascender, descender, xHeight } = fontMetrics(font);
-  const drop = ((ascender - descender - xHeight) / 2) * fontSize;
+  const { ascender, descender, capHeight } = fontMetrics(font);
+  const drop = ((ascender - descender - capHeight) / 2) * fontSize;
   return (
     <View style={[styles.caret, { transform: [{ translateY: Math.round(drop) }] }]}>
       <CaretDownIcon color={theme.textSecondary} size={px} />
