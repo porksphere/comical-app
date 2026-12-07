@@ -15,19 +15,28 @@ const CAPSULE_BLUR = blur(24);
 const PANEL_BLUR = blur(40);
 
 /**
- * A surface of the desktop chrome: a wash over a blur of whatever is behind it, with a hairline
- * edge. `panel` is the sidebar's, heavier and shadowed. Without a blur to stand on (Android) it is
- * the opaque panel colour, since a wash alone would leave its rows over the page's own content.
+ * A surface of the desktop chrome, over a blur of whatever is behind it. `panel` is the sidebar's:
+ * a wash with a hairline edge, heavier and shadowed. A capsule is lit from above instead, its edge
+ * a highlight along the top and a shadow beneath: an even outline round a flat wash read as a
+ * sticker on the page. Its border stays, clear, for a focused field to colour. Without a blur to
+ * stand on (Android) either is the opaque panel colour, since a wash alone would leave its rows
+ * over the page's own content.
  */
 export function GlassSurface({ panel, style, ...props }: ViewProps & { panel?: boolean }) {
   const theme = useTheme();
-  const fill = !GLASS_BLUR ? theme.backgroundPanel : panel ? theme.glassPanel : theme.glassFill;
+  const lit = GLASS_BLUR && !panel;
   return (
     <View
       {...props}
       style={[
         styles.glass,
-        { backgroundColor: fill, borderColor: theme.glassEdge },
+        lit
+          ? ({
+              borderColor: 'transparent',
+              backgroundImage: `linear-gradient(${theme.glassFillTop}, ${theme.glassFill})`,
+              boxShadow: `inset 0 1px 0 ${theme.glassHighlight}, inset 0 0 0 1px ${theme.glassRim}, 0 8px 22px ${theme.glassShadow}, 0 1px 2px ${theme.glassShadow}`,
+            } as ViewStyle)
+          : { backgroundColor: GLASS_BLUR ? theme.glassPanel : theme.backgroundPanel, borderColor: theme.glassEdge },
         panel ? PANEL_BLUR : CAPSULE_BLUR,
         panel && styles.panel,
         style,

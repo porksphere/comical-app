@@ -320,7 +320,7 @@ function Caret({ open, color }: { open: boolean; color: string }) {
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * -90}deg` }] }));
   return (
     <Animated.View style={style}>
-      <CaretDownIcon color={color} size={8} />
+      <CaretDownIcon color={color} size={12} />
     </Animated.View>
   );
 }

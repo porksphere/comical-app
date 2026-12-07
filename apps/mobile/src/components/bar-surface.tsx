@@ -48,13 +48,15 @@ const alphaHex = (alpha: number) =>
  *
  * `bare` is the desktop's bar (`useGlassChrome`): no fill and no rule, since its title and controls
  * stand in glass capsules of their own. The page fades out under it instead, a soft edge that keeps
- * what scrolls past from reading against the capsules.
+ * what scrolls past from reading against the capsules and the window's own buttons. `fadeStyle` is
+ * that fade's, for a screen that goes without it for a while: Home's, over its poster.
  */
 export function BarSurface({
   children,
   style,
   safeAreaTop = true,
   bare = false,
+  fadeStyle,
 }: {
   children?: ReactNode;
   /** Positioning + any animated transform/border for this particular bar. Accepts Reanimated styles
@@ -65,6 +67,7 @@ export function BarSurface({
    *  add the inset a second time and sit too tall. */
   safeAreaTop?: boolean;
   bare?: boolean;
+  fadeStyle?: AnimatedProps<ViewProps>['style'];
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -96,12 +99,13 @@ export function BarSurface({
         style,
       ]}>
       {bare ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={BARE_FADE.map(([, alpha]) => `${theme.background}${alphaHex(alpha)}`) as [string, string, ...string[]]}
-          locations={BARE_FADE.map(([at]) => at) as [number, number, ...number[]]}
-          style={[StyleSheet.absoluteFill, { left: -leadBleed }]}
-        />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -leadBleed }, fadeStyle]}>
+          <LinearGradient
+            colors={BARE_FADE.map(([, alpha]) => `${theme.background}${alphaHex(alpha)}`) as [string, string, ...string[]]}
+            locations={BARE_FADE.map(([at]) => at) as [number, number, ...number[]]}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
       ) : null}
       {children}
     </Animated.View>

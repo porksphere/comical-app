@@ -24,12 +24,18 @@ export const Colors = {
      *  disappears into whichever of them it happens to equal. */
     tileWash: 'rgba(0,0,0,0.06)',
     /**
-     * The desktop chrome's glass: the floating sidebar (`glassPanel`), the bar's capsules
-     * (`glassFill`), their edge, and a row's hover and selection on either. Washes, because what
-     * is behind them shows through a blur and an opaque step would hide it.
+     * The desktop chrome's glass: the floating sidebar (`glassPanel`), its edge, and a row's hover
+     * and selection on it or on a capsule. Washes, because what is behind them shows through a
+     * blur and an opaque step would hide it. A bar's capsule is lit from above: a fill brighter at
+     * its top (`glassFillTop` to `glassFill`), the light its top edge catches (`glassHighlight`),
+     * a hairline inside its edge (`glassRim`) and the shadow under it (`glassShadow`).
      */
     glassPanel: 'rgba(246,246,248,0.66)',
-    glassFill: 'rgba(255,255,255,0.62)',
+    glassFillTop: 'rgba(255,255,255,0.82)',
+    glassFill: 'rgba(255,255,255,0.56)',
+    glassHighlight: 'rgba(255,255,255,0.95)',
+    glassRim: 'rgba(0,0,0,0.06)',
+    glassShadow: 'rgba(0,0,0,0.12)',
     glassEdge: 'rgba(0,0,0,0.1)',
     glassHover: 'rgba(0,0,0,0.05)',
     glassSelected: 'rgba(0,0,0,0.09)',
@@ -112,7 +118,11 @@ export const Colors = {
     backgroundSelected: '#2E3135',
     tileWash: 'rgba(255,255,255,0.12)',
     glassPanel: 'rgba(28,28,30,0.5)',
-    glassFill: 'rgba(60,60,66,0.45)',
+    glassFillTop: 'rgba(255,255,255,0.17)',
+    glassFill: 'rgba(255,255,255,0.07)',
+    glassHighlight: 'rgba(255,255,255,0.34)',
+    glassRim: 'rgba(255,255,255,0.09)',
+    glassShadow: 'rgba(0,0,0,0.32)',
     glassEdge: 'rgba(255,255,255,0.14)',
     glassHover: 'rgba(255,255,255,0.08)',
     glassSelected: 'rgba(255,255,255,0.16)',
@@ -217,6 +227,14 @@ export const Fonts = Platform.select({
 export const ContinuousCorner = Platform.select({
   ios: { borderCurve: 'continuous' },
   web: { cornerShape: 'squircle' },
+  default: {},
+}) as ViewStyle & ImageStyle;
+
+/** The plain arc, for a tile that is a circle: the continuous curve at half a tile's side is a
+ *  rounded square, which is what stood in the round end of the desktop's glass capsules. */
+export const CircularCorner = Platform.select({
+  ios: { borderCurve: 'circular' },
+  web: { cornerShape: 'round' },
   default: {},
 }) as ViewStyle & ImageStyle;
 
