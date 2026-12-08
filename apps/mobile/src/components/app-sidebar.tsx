@@ -34,7 +34,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { desktopShell } from '@/lib/desktop-shell';
 import { DISCLOSE_TIMING } from '@/lib/disclose';
 import { focusSkip } from '@/lib/focus-nav';
-import { windowDragRegion } from '@/lib/window-controls';
+import { windowControlsLayer, windowDragRegion } from '@/lib/window-controls';
 import { ContinuousCorner, Fonts, Spacing } from '@/constants/theme';
 
 /** A rail destination's height. Named because the rail's top padding is derived from it. */
@@ -112,6 +112,10 @@ export function AppSidebar({
   return (
     <View
       {...focusSkip}
+      // A tab's bare bar fades the page out to its leading edge, under this panel, and the fade is
+      // part of the bar the window is moved by: without this the window took every press on the
+      // rows at the panel's top.
+      {...windowControlsLayer}
       // The page's colour around the panel: what is behind the slot is the window's, not the theme's.
       style={[
         styles.floating,
