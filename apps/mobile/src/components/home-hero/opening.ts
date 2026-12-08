@@ -6,6 +6,7 @@ import { DIRECT_CHAPTER_ID } from '@/data/types';
 import { useBridgeMap } from '@/hooks/use-bridges';
 import type { HomeHeroEntry } from '@/hooks/use-home-hero';
 import { historySub } from '@/lib/history-sub';
+import { relTime } from '@/lib/rel-time';
 import { activityReadParams, historyResumeParams, seriesDetailParams } from '@/lib/series-links';
 
 type Push = { warm: () => void; params: Record<string, string> };
@@ -14,8 +15,10 @@ export type HeroOpening = {
   bridgeName: string;
   /** Whether reading it carries on where it was left, rather than starting on a new chapter. */
   resumes: boolean;
-  /** Where reading it goes, in a few words, and spelled out with when it was left. */
+  /** Where reading it goes, in a few words. */
   where: string;
+  /** That spelled out with when it was left; for a series with only new chapters, the one waiting
+   *  where it is the only one, and when the newest was found. How many wait is the badge's to say. */
   detail: string;
   /** The reader. None for a series with neither a place it was left nor a chapter waiting. */
   read: Push | null;
@@ -57,7 +60,11 @@ export function useHeroOpening(): (entry: HomeHeroEntry) => HeroOpening {
         bridgeName: bridge.name,
         resumes: !!h,
         where,
-        detail: h ? historySub(h, { withTime: true, long: true }) : where,
+        detail: h
+          ? historySub(h, { withTime: true, long: true })
+          : g && !g.removed
+            ? [g.newCount > 1 ? '' : where, relTime(g.latestAt)].filter(Boolean).join('  ·  ')
+            : where,
         read: read(),
         details,
       };
