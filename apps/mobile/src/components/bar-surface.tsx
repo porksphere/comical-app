@@ -11,13 +11,14 @@ import { windowDragRegion } from '@/lib/window-controls';
 
 // The bare bar's fade, as (share of the bar's height, share of the page's colour): eased out at the
 // foot. A straight ramp stopped dead at the bar's bottom edge, and over a poster's colour that
-// corner in the brightness read as a line across the page.
+// corner in the brightness read as a line across the page. A tint and no more: from the page's
+// whole colour at the top it was a dark band the covers scrolled into.
 const BARE_FADE = [
-  [0, 1],
-  [0.2, 0.86],
-  [0.4, 0.6],
-  [0.6, 0.32],
-  [0.8, 0.1],
+  [0, 0.4],
+  [0.2, 0.34],
+  [0.4, 0.24],
+  [0.6, 0.13],
+  [0.8, 0.04],
   [1, 0],
 ] as const;
 const alphaHex = (alpha: number) =>
