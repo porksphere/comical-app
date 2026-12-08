@@ -13,6 +13,30 @@ what the app shows under Settings → About → What's new. Keep the `## X.Y.Z �
 the extractor matches on the version field, and a section it can't find silently degrades to the
 release's title.
 
+## 0.11.2 — 2026-12-08
+
+- Home: on desktop the poster's book stands in the middle, covers to both sides (c5b7a98f)
+- Desktop: a far lighter fade under the top bar as the page scrolls (5b9b3161)
+- Desktop: the sidebar's Browse heading and top rows take clicks again (fe7b0722)
+- Desktop: on Linux the window buttons sit as far from the top as from the side (4363d5ef)
+- Home: the poster's arrows stand at the window's edges, and its words are one line with the new-chapter count (795f02d9)
+- Cards: the hover ring reads on a CG set's white paper (2073e934)
+- Cards: a cover's book form and glow wait until the cover has loaded (98933f5b)
+- Home: the per-source tinted background is gone, and its setting with it (458b4518)
+- Web: a card's menu opens with a right-click; the ⋮ button over its cover is gone (7a0b094e)
+- Web: a quieter hover ring on covers (2c2b2ab1)
+- Web: a card's ⋮ sits on its cover, not above it (d4882f25)
+- Library: saved chapters and pages can be sorted at random (ea426539)
+- Selector chevron centred on the label's capitals (6d6312c3)
+- Desktop: Library's filter and sort in a capsule (6bfa6027)
+- Desktop: overlay scrollbars, no dark strip beside the Home poster (e98f4e18)
+- Desktop: no block behind the window buttons beside the glass sidebar (e39cb170)
+- Desktop: plain capsules in the bar, not imitation glass (6805bf4b)
+- Desktop: lit glass capsules, a chevron for dropdowns, and no fade over the Home poster (68ca3c57)
+- Desktop: Settings at the sidebar's foot, and the Home poster's colour under the sidebar (234e89c8)
+- A downloaded series opens offline, and its chapters open from Downloads (8c6e3165)
+- Read downloaded chapters without the network (1e74e5d0)
+
 ## 0.11.1 — 2026-12-03
 
 - Android: a Search tab, and the filters in a bottom sheet (1fe535d1)
