@@ -560,7 +560,7 @@ function SeriesCardBody({
 
   // The quick-actions menu is only offered when there's a real bridge to act against (`bridgeId` —
   // absent in mock mode). Its status queries no longer touch the card at all: they run inside the
-  // menu's rows, which only mount while the menu is open (native long-press / web 3-dot), so a
+  // menu's rows, which only mount while the menu is open (native long-press / web right-click), so a
   // scrolling grid pays nothing for them. See `series-card-menu.tsx`.
   const menuEnabled = !!bridgeId;
 
@@ -904,7 +904,6 @@ function SeriesCardBody({
       direct={direct}
       coverAspect={coverAspect}
       startRadius={coverRadius}
-      coverTop={shelf && fillFactor > 0.001 ? fillFactor : 0}
       zoomSource={zoomSource}
       onOpen={openFromPreview}>
       {({ onLongPress, hidden, menuOpen }) => {
@@ -927,7 +926,7 @@ function SeriesCardBody({
             // nested navigator, which an anchor href can't express (see useDrillRelatedSeries).
             onPress={linked ? undefined : open}
             // Native long-press opens the shared quick-actions menu; undefined on web (which uses the
-            // hover 3-dot instead). A long-press suppresses the tap, so it never also navigates.
+            // right-click instead). A long-press suppresses the tap, so it never also navigates.
             onLongPress={onLongPress}
             {...handlers}
             // After the spread so it wins, and calls through to the held-state's own press-in.

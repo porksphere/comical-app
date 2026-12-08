@@ -219,14 +219,14 @@ const MIN_VISIBLE_ROWS = 4;
  * preview. The "panel" below is the preview's box, which the cover lands in and the menu tracks.
  */
 // DEV + WEB only: a handle to open this from a browser, where the long-press path doesn't exist (web
-// cards use the hover 3-dot affordance instead — see series-card-menu.web.tsx). Without it the popup
+// cards open a right-click menu instead — see series-card-menu.web.tsx). Without it the popup
 // is unreachable outside a device, which makes its gesture behaviour untestable in a browser.
 // Stripped from any release build, and from native entirely.
 if (__DEV__ && Platform.OS === 'web') {
   const g = globalThis as Record<string, unknown>;
   g.__openSeriesCardMenu = openSeriesCardMenu;
   // The peek-and-commit channel, so the hit-test/highlight/commit can be driven from a browser too.
-  // On web the CARD never writes these (web cards use the 3-dot affordance and never long-press), so
+  // On web the CARD never writes these (web cards open theirs with a right-click and never long-press), so
   // this is the only way to exercise them outside a device.
   g.__seriesCardMenuHold = { holdActive, holdArmed, holdX, holdY, hoveredRow, commitHoveredRow };
 }

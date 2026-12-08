@@ -21,8 +21,7 @@ import {
  * Android per-card quick-actions menu; iOS has the system's (`series-card-menu.ios.tsx`), typed by
  * the props here. A long-press anywhere on the card opens the hold-down menu — a dimmed backdrop,
  * the cover grown into a preview, and a rounded menu springing in (rendered by the root
- * `SeriesCardContextMenuHost`, driven by `openSeriesCardMenu`). Web has its own affordance (a hover
- * 3-dot button), in the `.web.tsx` file.
+ * `SeriesCardContextMenuHost`, driven by `openSeriesCardMenu`). Web's is a right-click, in the `.web.tsx` file.
  *
  * The long-press is detected with `react-native-gesture-handler` (not a `Pressable`'s `onLongPress`):
  * inside a scrolling list on iOS the Pressable's `onLongPress` doesn't fire reliably — the touch is
@@ -57,9 +56,6 @@ export type SeriesCardMenuProps = {
    *  New chapters' Mark read and Clear. They also sit behind the row's swipe (hover on web); here
    *  they are a hold or a right-click away too. */
   rowActions?: readonly MenuRowSpec[];
-  /** How far below the card's top its cover starts, as a fraction of its width (a cover on a
-   *  shelf). Where web's hover button sits; unused here. */
-  coverTop?: number;
   /** What tapping the item does. iOS's lifted preview does the same when tapped; unused here. */
   onOpen?: () => void;
   /** `hidden` is true while THIS card's menu is open — the child should hide just its COVER/thumbnail
