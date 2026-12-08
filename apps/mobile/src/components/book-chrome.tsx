@@ -74,7 +74,7 @@ export function BookStaples({ cover }: { cover: BookCover }) {
 const SHADOW = require('@/assets/images/book-shadow-light.png');
 const GLOW_RIM = require('@/assets/images/book-glow-rim.png');
 const GLOW_FOOT = require('@/assets/images/book-glow-foot.png');
-/** The glow before a cover's own tints are read, and for good where they can't be. The web draws it
+/** The glow where a cover's own tints can't be read. The web draws it
  *  with opacity rather than a tint: a tint there is an SVG filter per picture (see `CoverGlow`). */
 const NEUTRAL_GLOW = Platform.select<{ rim: ImageStyle; foot: ImageStyle }>({
   web: { rim: { opacity: 200 / 255 }, foot: { opacity: 138 / 255 } },
@@ -128,7 +128,7 @@ export function BookShadow({
     <View style={coverBox(aspect, fill)}>
       {!dark ? (
         <Image source={SHADOW} resizeMode="stretch" style={[styles.shadow, picture]} />
-      ) : glow?.picture ? (
+      ) : glow === undefined ? null : glow?.picture ? (
         <Image source={{ uri: glow.picture }} resizeMode="stretch" style={[styles.shadow, picture]} />
       ) : (
         <>
@@ -142,16 +142,20 @@ export function BookShadow({
 
 /**
  * A CG set's print: white paper, its picture in a window with a border the same width all round.
- * `children` is the picture. `tipped` turns it to lie behind the front one.
+ * `children` is the picture. `tipped` turns it to lie behind the front one. `blank` leaves the paper
+ * undrawn around the window, for a print whose picture hasn't arrived: the window stays where it is,
+ * so the picture in it is not mounted again when the paper is drawn.
  */
 export function PrintPaper({
   aspect,
   tipped,
+  blank,
   windowStyle,
   children,
 }: {
   aspect: number;
   tipped?: boolean;
+  blank?: boolean;
   windowStyle?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
@@ -164,7 +168,8 @@ export function PrintPaper({
         styles.print,
         ContinuousCorner,
         tipped && styles.tipped,
-        { borderRadius: radius, backgroundColor: theme.coverPaper, borderColor: theme.coverPaperEdge },
+        { borderRadius: radius },
+        blank ? styles.blankPaper : { backgroundColor: theme.coverPaper, borderColor: theme.coverPaperEdge },
       ]}>
       <View
         style={[
@@ -267,8 +272,8 @@ function plainBox(content: ReactNode, { bare, radius }: CoverArtFrame): ReactNod
 export function ThumbLift({ width, radius, cover }: { width: number; radius: number; cover: string | undefined }) {
   const dark = useActiveColorScheme() === 'dark';
   const glow = useCoverGlow(dark ? cover : undefined);
-  const shade = !dark ? LIFT_SHADE : glow ? liftGlow(glow) : NEUTRAL_LIFT_GLOW;
-  return <View style={[styles.fill, ContinuousCorner, { borderRadius: radius, boxShadow: liftShadows(width, shade) }]} />;
+  const shade = !dark ? LIFT_SHADE : glow ? liftGlow(glow) : glow === null ? NEUTRAL_LIFT_GLOW : null;
+  return shade ? <View style={[styles.fill, ContinuousCorner, { borderRadius: radius, boxShadow: liftShadows(width, shade) }]} /> : null;
 }
 
 const styles = StyleSheet.create({
@@ -313,6 +318,9 @@ const styles = StyleSheet.create({
   },
   tipped: {
     transform: [{ rotate: `${PRINT.tilt}deg` }],
+  },
+  blankPaper: {
+    borderColor: 'transparent',
   },
   printWindow: {
     position: 'absolute',
