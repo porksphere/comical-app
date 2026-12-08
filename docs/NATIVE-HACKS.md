@@ -41,7 +41,7 @@ the end of this doc is the only guard.
 | 12 | `shaped-image` and `menu-thumb-files` | Bitmaps baked to shape | Keep | [ ] |
 | 13 | `in-tab/` route copies | 51 duplicate route files | Keep | [ ] |
 | 14 | `BarExtent` | Measuring through the safe area | Keep | [ ] |
-| 15 | Browse backdrop inside the list | Layout bent around a library walk | Keep | [ ] |
+| 15 | Nothing ahead of a tab root's list | Layout bent around a library walk | Keep | [ ] |
 | 16 | Reader bar options in both modes | Avoids a library remount | Keep | [ ] |
 | 17 | Status bar through the root screen | Routing around React Native's StatusBar | Keep | [ ] |
 | 18 | Tab badge rendered only above zero | Library bug | Keep | [ ] |
@@ -343,13 +343,13 @@ These use public APIs, but the shape exists only because of a gap somewhere.
   window size, shown or hidden, the measure, what was known). Remove once the tabs' first frame is
   confirmed on a device.
 
-### 15. Browse backdrop inside the list
+### 15. Nothing ahead of a tab root's list
 
-- **What:** on iOS Browse draws its colour backdrop inside the list's content.
-- **Where:** `BACKDROP_IN_LIST` in `src/components/content-feed.tsx`.
+- **What:** a tab root renders nothing ahead of its list.
+- **Where:** every tab root screen. (Browse's colour backdrop was drawn inside the list's content for
+  this, `BACKDROP_IN_LIST`, until the backdrop was removed.)
 - **Why:** react-native-screens finds the list by walking first subviews, and anything laid in ahead of
-  the list ends that walk. This replaced a module that reached into the bar, so it is the better of the
-  two. The rule still applies to every tab root: **nothing renders ahead of the list.**
+  the list ends that walk.
 - **How it fails:** silent. The scroll-edge effect disappears from that screen, which shows once the bar
   has slid away: nothing backs the status bar.
 
