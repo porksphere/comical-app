@@ -90,9 +90,7 @@ edge hidden (`'bar'` in `bar-scrolled`). The folded iPhone Duo's bar takes the m
 other: the gap above it (FB24859353) is gone on the current iOS, checked on a device. The soft
 edge stays on under the material, which hides it while the bar is there; it backs the status bar
 once the bar has slid away. Nothing
-may be laid in ahead of the list there, so on iOS
-Browse's colour backdrop is drawn inside the list's content, behind its rows (`BACKDROP_IN_LIST`
-in `components/content-feed.tsx`). Liquid Glass bars tint from the
+may be laid in ahead of the list there. Liquid Glass bars tint from the
 WINDOW's interface style, not from the content, so `ThemeSchemeProvider` mirrors the theme
 preference into `Appearance.setColorScheme` on iOS — without that a dark theme sits over a light
 window and the bar glares white. It is
@@ -482,8 +480,7 @@ end in a straight edge short of the panel. A scroller clips what it holds at its
 list holding such a backdrop reaches under the sidebar itself, its content padded back to where it
 was (`RecyclerList`'s `leadBleed`). The page's colour under the sidebar is then the navigator's,
 not the sidebar column's, and it comes back over the screen's while a pane covers the content
-region (`SidebarPaneCover` in `app-tabs`). The feed's tint bands stop short on purpose: they fade
-into the page at both sides (`SIDE_FADE` in `feed-backdrop`). At the window's other edge nothing is reserved for a
+region (`SidebarPaneCover` in `app-tabs`). At the window's other edge nothing is reserved for a
 scrollbar: the desktop shell asks Chromium for overlay scrollbars on Windows and Linux (macOS has
 them already), since a classic one's gutter stood beside the poster as a dark strip. Styling
 `::-webkit-scrollbar` at all brings the gutter back.
@@ -1302,8 +1299,8 @@ system's on iOS (`modules/page-dots`, UIPageControl, which takes a tap or a scru
 only tell.
 
 **It is the feed's header, not a row of it** (`ContentFeed`'s `hero`): the list never unmounts its
-header, and its height is given rather than measured (`homePosterHeight`), so the sticky heading
-and the tint bands below keep their offsets.
+header, and its height is given rather than measured (`homePosterHeight`), so the sticky headings
+below keep their offsets.
 
 **The bar is bare over the poster at the top of the page, on every platform.** Its colours run up
 under the bar and are even enough out of focus to read the bar's title on. On iOS that is the

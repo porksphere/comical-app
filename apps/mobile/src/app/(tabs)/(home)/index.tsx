@@ -76,7 +76,6 @@ import { useSlidingBar } from '@/hooks/use-sliding-bar';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useRevealDim } from '@/hooks/use-reveal-dim';
 import { useScrollToTopOnReselect } from '@/hooks/use-scroll-to-top-on-reselect';
-import { useFeedTint } from '@/hooks/use-feed-tint';
 import { useTheme } from '@/hooks/use-theme';
 import { useRouter } from '@/lib/nav';
 import { useTitleFont } from '@/lib/title-font';
@@ -101,7 +100,6 @@ export default function BrowseScreen() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const titleFont = useTitleFont();
-  const feedTint = useFeedTint();
   const listRef = useRef<LegendListRef>(null);
   useScrollToTopOnReselect('browse', listRef);
 
@@ -947,7 +945,6 @@ export default function BrowseScreen() {
           stickyHeaderTop={headerHeight}
           stickyBarOffset={barOffset}
           stickyPinned={stickyPinned}
-          ambient={feedTint}
           sharedValues={sharedValues}
           onScroll={onListScroll}
           // Drives terminalQuery.fetchNextPage — `loadMore` self-guards to the terminal-home mode.
