@@ -34,12 +34,16 @@ type CaptionSize = 'poster' | 'wide';
 
 /** A poster's words under its book, from the title's top to the button's foot: given, so the
  *  hero's height is known before any of it is laid out. */
-export const POSTER_CAPTION_HEIGHT = 16 + 6 + 30 + 4 + 20 + 8 + 3 + 14 + BUTTON;
+export const POSTER_CAPTION_HEIGHT = 30 + 4 + 20 + 8 + 3 + 14 + BUTTON;
+
+/** As much as a wide hero's words take beside its book, under a title of two lines. */
+export const WIDE_CAPTION_HEIGHT = 2 * 48 + 4 + 20 + 8 + 3 + 14 + BUTTON;
 
 /**
- * What a hero says of the series in front and the buttons that open it: whether it is being read or
- * has chapters waiting, its title, where reading it goes, how far through that chapter it was left,
- * and Resume (or Read) beside its details.
+ * What a hero says of the series in front and the buttons that open it: its title, how many new
+ * chapters wait and where reading it goes on one line, how far through that chapter it was left,
+ * and Resume (or Read) beside its details. Nothing over the title says which kind of series it is:
+ * the count and the button already do.
  */
 export function HeroCaption({
   entry,
@@ -69,24 +73,21 @@ export function HeroCaption({
   const verb = opening.resumes ? 'Resume' : 'Read';
   return (
     <View style={[centred && styles.centred, style]}>
-      <View style={styles.eyebrow}>
-        {entry.unread > 0 && (
-          <View style={[styles.badge, { backgroundColor: theme.badgeNew }]}>
-            <ThemedText style={[styles.badgeText, { color: theme.badgeNewOn }]}>{entry.unread > 99 ? '99+' : entry.unread} NEW</ThemedText>
-          </View>
-        )}
-        <ThemedText themeColor="textSecondary" style={styles.eyebrowText}>
-          {opening.resumes ? 'CONTINUE READING' : 'NEW CHAPTERS'}
-        </ThemedText>
-      </View>
       <ThemedText
         numberOfLines={centred ? 1 : 2}
         style={[TITLE[size], centred && styles.centredText, titleFont ? { fontFamily: titleFont } : undefined]}>
         {entry.title}
       </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={[styles.meta, centred && styles.centredText]}>
-        {[opening.bridgeName, opening.detail].filter(Boolean).join(' · ')}
-      </ThemedText>
+      <View style={styles.meta}>
+        {entry.unread > 0 && (
+          <View style={[styles.badge, { backgroundColor: theme.badgeNew }]}>
+            <ThemedText style={[styles.badgeText, { color: theme.badgeNewOn }]}>{entry.unread > 99 ? '99+' : entry.unread} NEW</ThemedText>
+          </View>
+        )}
+        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.metaText}>
+          {[opening.bridgeName, opening.detail].filter(Boolean).join(' · ')}
+        </ThemedText>
+      </View>
       <View style={[styles.track, centred && styles.centredTrack, progress !== undefined && { backgroundColor: theme.hairline }]}>
         {progress !== undefined && <View style={[styles.fill, { width: `${Math.round(progress * 100)}%`, backgroundColor: theme.text }]} />}
       </View>
@@ -129,12 +130,35 @@ export function HeroFades({ foot }: { foot: number }) {
   );
 }
 
+/** A margin beside the feed's column wide enough to stand an arrow in, clear of the words. */
+const ARROW = 40;
+const ARROW_ROOM = ARROW + 2 * Spacing.three;
+
 /** The next and the previous series, for a mouse: a finger drags the hero, and a wheel scrolls the
- *  feed under it. */
-export function HeroArrows({ pager, count, lead, trail, testID }: { pager: HeroPager; count: number; lead: number; trail: number; testID: string }) {
+ *  feed under it. They stand at the stage's own edges, level with the book's middle, wherever the
+ *  feed's column leaves a margin for them (`lead`, `trail`): at the column's edges they lay over the
+ *  title and the covers. In a window with no margin they keep to the column, `over` what stands at
+ *  the stage's foot there (a wide hero's words), measured from the foot. */
+export function HeroArrows({
+  pager,
+  count,
+  lead,
+  trail,
+  over,
+  testID,
+}: {
+  pager: HeroPager;
+  count: number;
+  lead: number;
+  trail: number;
+  over?: number;
+  testID: string;
+}) {
   const theme = useTheme();
   const fine = usePointerFine();
   if (!fine || count < 2) return null;
+  const outside = Math.min(lead, trail) >= ARROW_ROOM;
+  const height: ViewStyle = outside ? styles.arrowMiddle : over !== undefined ? { top: 'auto', bottom: over + Spacing.two } : {};
   const arrow = (to: number, side: ViewStyle, id: string, label: string, Icon: typeof ChevronLeftIcon) =>
     to < 0 || to >= count ? null : (
       <Pressable
@@ -148,8 +172,8 @@ export function HeroArrows({ pager, count, lead, trail, testID }: { pager: HeroP
     );
   return (
     <>
-      {arrow(pager.index - 1, { left: lead + Spacing.two }, 'previous', 'Previous series', ChevronLeftIcon)}
-      {arrow(pager.index + 1, { right: trail + Spacing.two }, 'next', 'Next series', ChevronRightIcon)}
+      {arrow(pager.index - 1, { left: outside ? Spacing.three : lead + Spacing.two, ...height }, 'previous', 'Previous series', ChevronLeftIcon)}
+      {arrow(pager.index + 1, { right: outside ? Spacing.three : trail + Spacing.two, ...height }, 'next', 'Next series', ChevronRightIcon)}
     </>
   );
 }
@@ -165,11 +189,10 @@ const TITLE = StyleSheet.create({
 const styles = StyleSheet.create({
   centred: { alignItems: 'center' },
   centredText: { textAlign: 'center' },
-  eyebrow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, height: 16, marginBottom: 6 },
-  eyebrowText: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 1 },
   badge: { paddingHorizontal: 6, borderRadius: 5, height: 16, justifyContent: 'center' },
   badgeText: { fontSize: 11, lineHeight: 14, fontWeight: '900', letterSpacing: 0.4 },
-  meta: { marginTop: 4 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, height: 20, marginTop: 4, maxWidth: '100%' },
+  metaText: { flexShrink: 1 },
   track: { height: 3, borderRadius: 1.5, marginTop: Spacing.two, alignSelf: 'stretch', overflow: 'hidden' },
   centredTrack: { alignSelf: 'center', width: 200 },
   fill: { height: '100%', borderRadius: 1.5 },
@@ -191,11 +214,12 @@ const styles = StyleSheet.create({
   arrow: {
     position: 'absolute',
     top: '38%',
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: ARROW,
+    height: ARROW,
+    borderRadius: ARROW / 2,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? { cursor: 'pointer' as const } : {}),
   },
+  arrowMiddle: { top: '50%', marginTop: -ARROW / 2 },
 });

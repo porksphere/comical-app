@@ -30,7 +30,7 @@ import {
 } from '@/lib/home-hero';
 import { testId } from '@/lib/test-id';
 
-import { HeroArrows, HeroCaption, HeroFades, POSTER_CAPTION_HEIGHT, heroInset, useHeroStage } from './hero-parts';
+import { HeroArrows, HeroCaption, HeroFades, POSTER_CAPTION_HEIGHT, WIDE_CAPTION_HEIGHT, heroInset, useHeroStage } from './hero-parts';
 import { PAGE_DOTS_HEIGHT, PageDots } from './page-dots';
 import { useHeroOpen } from './use-hero-open';
 import { useHeroPager } from './use-hero-pager';
@@ -294,7 +294,14 @@ export function HomePoster({
                 : [styles.caption, { left: inset.left, right: inset.right, top: HEAD + box.height + UNDER_BOOK }]
             }
           />
-          <HeroArrows pager={pager} count={entries.length} lead={stage.lead} trail={stage.trail} testID={testID} />
+          <HeroArrows
+            pager={pager}
+            count={entries.length}
+            lead={stage.lead}
+            trail={stage.trail}
+            over={wide ? WIDE_BOOK_MARGIN + WIDE_CAPTION_HEIGHT : undefined}
+            testID={testID}
+          />
         </View>
       </GestureDetector>
       <PageDots count={entries.length} page={pager.index} onPage={pager.goTo} />
