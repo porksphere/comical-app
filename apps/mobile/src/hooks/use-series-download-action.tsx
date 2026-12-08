@@ -1,5 +1,5 @@
 /**
- * The download action for a series' quick-actions menu (the long-press popover / web 3-dot menu),
+ * The download action for a series' quick-actions menu (the long-press popover / web right-click menu),
  * shared by the native popup and the web `SeriesCardMenuRows`. The download-status query is gated on
  * `enabled` so it runs ONLY while a menu is actually open — never once per card in the grid (the whole
  * point of the lazy, open-only menu). Reports a label/active state for the row and an `onPress` that:

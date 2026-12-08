@@ -16,7 +16,7 @@
  *    (RNW suppresses the click after its own long-press; a wrapping gesture can't), plus an
  *    `onContextMenu` so a right-click opens the same menu in place of the browser's.
  *
- * Web opens the same object from a click (a series card's 3-dot button, a chapter row's long-press or
+ * Web opens the same object from a click (a card's right-click, a chapter row's long-press or
  * right-click): no hold to peek through, but the same panel, rows and placement, so a menu looks like
  * one menu on every platform.
  */

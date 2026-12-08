@@ -97,7 +97,7 @@ export const CheckAllIcon = ({ color, size = 16 }: IconProps) => <CheckCheck col
 export const ListPlusIcon = ({ color, size = 16 }: IconProps) => <ListPlus color={color} size={size} />;
 /** "Currently reading" — the tracker import's reading-only filter. */
 export const ReadingIcon = ({ color, size = 16 }: IconProps) => <BookOpen color={color} size={size} />;
-// Vertical 3-dot "more actions" trigger — the web series-card context-menu affordance.
+// Vertical 3-dot "more actions" trigger.
 export const MoreVerticalIcon = ({ color, size = 16 }: IconProps) => <MoreVertical color={color} size={size} />;
 export const ChevronDownIcon = ({ color, size = 16 }: IconProps) => <ChevronDown color={color} size={size} />;
 /** A site's anti-bot check — the verification prompt. */

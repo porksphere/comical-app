@@ -11,7 +11,7 @@ import type { ApiSavedItem } from '@/data/api';
 import { useRouter } from '@/lib/nav';
 
 /**
- * The menu on a saved CHAPTER or PAGE tile: the card's 3-dot button and right-click on web, a hold
+ * The menu on a saved CHAPTER or PAGE tile: a right-click on web, a hold
  * on native. Not the series card's menu: every row of that one acts on a series — its save row would
  * file the series rather than the tile's item, and its preview lifts a cover neither of them has.
  */
@@ -95,7 +95,7 @@ export function CollectedItemMenu({
 
   if (Platform.OS === 'web') {
     return (
-      <CardMenuTrigger testID="collected.tile-menu.trigger" label="Item actions" rows={rows}>
+      <CardMenuTrigger rows={rows}>
         {(menuOpen) => children({ menuOpen })}
       </CardMenuTrigger>
     );
