@@ -457,7 +457,12 @@ round end a circle (`CircularCorner`: the continuous curve at half a tile's side
 square). Lit from above, with a gradient, a top highlight and a deep shadow, it read as imitation
 glass. The fade is what keeps a cover scrolling
 under the bar from reading against the capsules and the window's own buttons, so it stays wherever
-content passes under; Home goes without it over its poster (below). Beside that sidebar the strip
+content passes under; Home goes without it over its poster (below). It is a tint, two fifths of
+the page's colour at the top: from the whole colour it was a dark band the covers scrolled into.
+The fade runs on under the glass sidebar with the bar's backdrop, and it is part of the bar the
+window is moved by (`windowDragRegion`; a drag region takes the mouse whatever is painted over
+it), so the sidebar is marked `windowControlsLayer` and its rows are cut back out: unmarked, the
+window took every press on the panel's top rows. Beside that sidebar the strip
 the shell paints behind its caption buttons is clear (`useClearWindowControls`, the shell's
 `clearCaptionStrip`): painted the page's `theme-color`, it stood in the bare bar as a block. The desktop has ONE search field,
 at the end of that bar on every tab: the shell's (`ShellSearchField` in `sidebar-search.tsx`, drawn
@@ -1268,8 +1273,11 @@ for that reason).
 Comical Home opens on what you are reading as a POSTER (`components/home-hero/home-poster.tsx`):
 the series in front as its cover whole, as the book its card draws (`BookCoverArt`), over that
 cover's own colours out of focus, the others smaller and fainter to either side, a sideways drag
-running along them; in a feed too wide for a cover to cross (`HERO_WIDE_FROM`) its words stand
-beside the book. Not on Favorites or a custom page, which are the reader's own arrangements.
+running along them. A feed too wide for a cover to cross (`HERO_WIDE_FROM`) has two layouts
+(`heroLayout`): on a device (a phone on its side, an open Duo: wide and short, the nav an icon
+column) its words stand beside the book and the row runs on to the right; beside the desktop's
+labelled sidebar it is the phone's arrangement at a desktop's size, the book in the middle, the
+row fading out both ways and the words centred under it. Not on Favorites or a custom page, which are the reader's own arrangements.
 Settings → General → Home poster turns it off. A 3D bookshelf (three.js on WebGPU) and a splash
 of the front cover across the page stood beside it as trials and were taken out for it.
 

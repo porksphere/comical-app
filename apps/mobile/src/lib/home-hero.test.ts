@@ -3,9 +3,11 @@ import { describe, expect, test } from 'bun:test';
 import {
   HERO_WIDE_FROM,
   arrangeHeroSeries,
+  centredBookBox,
   draggedPosition,
   fitCover,
   heroIsWide,
+  heroLayout,
   heroMiddle,
   keptFront,
   layerOpacity,
@@ -16,12 +18,20 @@ import {
   posterReach,
   restingPosition,
   wideHeroHeight,
+  type HeroLayout,
 } from '@/lib/home-hero';
 
 describe('wide heroes', () => {
   test('the wide layout starts at its width', () => {
     expect(heroIsWide(HERO_WIDE_FROM - 1)).toBe(false);
     expect(heroIsWide(HERO_WIDE_FROM)).toBe(true);
+  });
+
+  test('words beside the book on a device, the row centred beside the labelled sidebar', () => {
+    expect(heroLayout(HERO_WIDE_FROM - 1, false)).toBe('phone');
+    expect(heroLayout(HERO_WIDE_FROM - 1, true)).toBe('phone');
+    expect(heroLayout(900, false)).toBe('beside');
+    expect(heroLayout(900, true)).toBe('centred');
   });
 
   test('about half the window, within its bounds', () => {
@@ -58,6 +68,14 @@ describe('fitCover', () => {
   });
 });
 
+describe('centredBookBox', () => {
+  test('about a third of the window, a volume’s shape, within its bounds', () => {
+    expect(centredBookBox(900)).toEqual({ width: 204, height: 306 });
+    expect(centredBookBox(500).height).toBe(240);
+    expect(centredBookBox(1600)).toEqual({ width: 253, height: 380 });
+  });
+});
+
 describe('posterStep', () => {
   test('half the front book, half a side one, and the gap in points', () => {
     expect(posterStep(150)).toBeCloseTo(1);
@@ -66,7 +84,7 @@ describe('posterStep', () => {
 
   test('the side book stands clear of the front one at every width', () => {
     for (const bookWidth of [150, 176, 215, 240, 253]) {
-      const { x, scale } = posterPlace(1, false, posterStep(bookWidth));
+      const { x, scale } = posterPlace(1, 'phone', posterStep(bookWidth));
       // The side book's near edge, less the front book's far one, in points.
       expect((x - scale / 2 - 0.5) * bookWidth).toBeCloseTo(15);
     }
@@ -75,14 +93,15 @@ describe('posterStep', () => {
 
 describe('posterPlace', () => {
   const step = posterStep(250);
+  const LAYOUTS: HeroLayout[] = ['phone', 'beside', 'centred'];
 
   test('the front book is whole and where it stands', () => {
-    for (const wide of [false, true]) expect(posterPlace(0, wide, step)).toEqual({ x: 0, scale: 1, opacity: 1 });
+    for (const layout of LAYOUTS) expect(posterPlace(0, layout, step)).toEqual({ x: 0, scale: 1, opacity: 1 });
   });
 
   test('on a phone the row is the same either way', () => {
-    const before = posterPlace(-1, false, step);
-    const after = posterPlace(1, false, step);
+    const before = posterPlace(-1, 'phone', step);
+    const after = posterPlace(1, 'phone', step);
     expect(before.x).toBe(-after.x);
     expect(before.opacity).toBe(after.opacity);
     expect(after.x).toBeCloseTo(0.96);
@@ -91,22 +110,34 @@ describe('posterPlace', () => {
   });
 
   test('the books past the first stand closer, between two small ones', () => {
-    expect(posterPlace(2, false, step).x).toBeCloseTo(1.78);
-    expect(posterPlace(-2, false, step).x).toBeCloseTo(-1.78);
+    expect(posterPlace(2, 'phone', step).x).toBeCloseTo(1.78);
+    expect(posterPlace(-2, 'phone', step).x).toBeCloseTo(-1.78);
+  });
+
+  test('a centred hero’s row is the same either way, and runs a book further', () => {
+    for (const away of [1, 2, 3]) {
+      const before = posterPlace(-away, 'centred', step);
+      const after = posterPlace(away, 'centred', step);
+      expect(before.x).toBe(-after.x);
+      expect(before.opacity).toBe(after.opacity);
+    }
+    expect(posterPlace(1, 'centred', step).opacity).toBeCloseTo(0.6);
+    expect(posterPlace(3, 'centred', step).opacity).toBeCloseTo(0.16);
+    expect(posterPlace(3, 'phone', step).opacity).toBe(0);
   });
 
   test('a wide hero’s row runs on to the right and a passed book is gone', () => {
-    expect(posterPlace(-1, true, step).opacity).toBe(0);
-    expect(posterPlace(-0.5, true, step).opacity).toBeCloseTo(0.5);
-    expect(posterPlace(1, true, step).x).toBeCloseTo(0.96);
-    expect(posterPlace(2, true, step).x).toBeCloseTo(1.78);
-    expect(posterPlace(2, true, step).opacity).toBeCloseTo(0.36);
+    expect(posterPlace(-1, 'beside', step).opacity).toBe(0);
+    expect(posterPlace(-0.5, 'beside', step).opacity).toBeCloseTo(0.5);
+    expect(posterPlace(1, 'beside', step).x).toBeCloseTo(0.96);
+    expect(posterPlace(2, 'beside', step).x).toBeCloseTo(1.78);
+    expect(posterPlace(2, 'beside', step).opacity).toBeCloseTo(0.36);
   });
 
   test('nothing past its reach is drawn', () => {
-    for (const wide of [false, true]) {
-      expect(posterPlace(posterReach(wide), wide, step).opacity).toBe(0);
-      expect(posterPlace(posterReach(wide) + 2, wide, step).opacity).toBe(0);
+    for (const layout of LAYOUTS) {
+      expect(posterPlace(posterReach(layout), layout, step).opacity).toBe(0);
+      expect(posterPlace(posterReach(layout) + 2, layout, step).opacity).toBe(0);
     }
   });
 });

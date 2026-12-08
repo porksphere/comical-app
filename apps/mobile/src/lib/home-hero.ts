@@ -12,6 +12,18 @@ export const HERO_WIDE_FROM = 700;
 
 export const heroIsWide = (width: number): boolean => width >= HERO_WIDE_FROM;
 
+/**
+ * How a hero is laid out. A `phone`'s book stands in the middle with its words under it. A wide
+ * feed's is `beside`, its words beside the book and the row running on from it, wherever the
+ * window is a device's: a phone on its side or an open Duo, wide and short, the nav an icon column.
+ * Beside the labelled sidebar the window is a desktop's, with the height for the phone's own
+ * arrangement at a desktop's size: `centred`, the row running both ways from the middle.
+ */
+export type HeroLayout = 'phone' | 'beside' | 'centred';
+
+export const heroLayout = (width: number, labelledSidebar: boolean): HeroLayout =>
+  !heroIsWide(width) ? 'phone' : labelledSidebar ? 'centred' : 'beside';
+
 /** A volume's cover, width over height: what a hero is sized for before any picture has loaded. */
 export const HERO_COVER_ASPECT = 2 / 3;
 
@@ -37,6 +49,13 @@ export function posterBookBox(width: number, wideHeight?: number): { width: numb
   }
   const bookWidth = clamp(Math.round(width * 0.55), 150, 240);
   return { width: bookWidth, height: Math.round(bookWidth / HERO_COVER_ASPECT) };
+}
+
+/** The box a centred hero's cover is fitted in: about a third of the window's height, so the words
+ *  under it and the first rail's heading are on screen with it. */
+export function centredBookBox(windowHeight: number): { width: number; height: number } {
+  const height = clamp(Math.round(windowHeight * 0.34), 240, 380);
+  return { width: Math.round(height * HERO_COVER_ASPECT), height };
 }
 
 /** A cover of this shape as large as fits in `box`. */
@@ -75,22 +94,28 @@ export function posterStep(bookWidth: number): number {
  * Where a book of the poster's row sits, `away` places from the one in front (negative before
  * it): `x` in book widths from the front book's place, its scale and its opacity. `step` is
  * `posterStep`, which the first book either side stands at; those past it are between two small
- * books and stand closer, a third of the gap apart. On a phone the row runs both ways from the
- * middle of the stage. In a wide hero the front book stands beside the words, so the row runs on to
- * the right of it only, and a book that has been passed is gone by the time it would reach them.
+ * books and stand closer, a third of the gap apart. On a phone and in a centred hero the row runs
+ * both ways from the middle of the stage, further in the centred one, which has the width. Beside
+ * its words the front book has the row run on to the right of it only, and a book that has been
+ * passed is gone by the time it would reach them.
  */
-export function posterPlace(away: number, wide: boolean, step: number): { x: number; scale: number; opacity: number } {
+export function posterPlace(away: number, layout: HeroLayout, step: number): { x: number; scale: number; opacity: number } {
   'worklet';
   const far = Math.abs(away);
   const scale = 1 - (1 - POSTER_SIDE_SCALE) * Math.min(1, far);
   const gap = step - (1 + POSTER_SIDE_SCALE) / 2;
   const x = far <= 1 ? away * step : Math.sign(away) * (step + (far - 1) * (POSTER_SIDE_SCALE + gap / 3));
-  const opacity = wide ? along(away, [-1, 0, 1, 2, 3, 4], [0, 1, 0.62, 0.36, 0.18, 0]) : along(far, [0, 1, 2, 3], [1, 0.55, 0.28, 0]);
+  const opacity =
+    layout === 'beside'
+      ? along(away, [-1, 0, 1, 2, 3, 4], [0, 1, 0.62, 0.36, 0.18, 0])
+      : layout === 'centred'
+        ? along(far, [0, 1, 2, 3, 4], [1, 0.6, 0.34, 0.16, 0])
+        : along(far, [0, 1, 2, 3], [1, 0.55, 0.28, 0]);
   return { x, scale, opacity };
 }
 
 /** How many books either side of the front one the poster draws: those `posterPlace` shows. */
-export const posterReach = (wide: boolean) => (wide ? 4 : 3);
+export const posterReach = (layout: HeroLayout) => (layout === 'phone' ? 3 : 4);
 
 /**
  * How opaque the out-of-focus cover behind series `index` is at `position`. The covers lie one over

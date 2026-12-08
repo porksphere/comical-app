@@ -64,7 +64,7 @@ import { isRailLayout, useDataSource, useMockActive } from '@/data/source';
 import type { Bridge, BridgeList } from '@/data/types';
 import { waitingChecks$ } from '@/data/web-check';
 import { friendlyError } from '@/lib/friendly-error';
-import { useHasSidebar } from '@/hooks/use-content-width';
+import { useHasSidebar, useSidebarListsScopes } from '@/hooks/use-content-width';
 import { useGlassChrome } from '@/hooks/use-glass-chrome';
 import { useGridLayout } from '@/hooks/use-grid-layout';
 import { useHomeHero, useHomeHeroEntries } from '@/hooks/use-home-hero';
@@ -664,6 +664,7 @@ export default function BrowseScreen() {
   const heroShown = heroOn && isComical && !activeFavoritesPage && !activeCustomPage;
   const heroEntries = useHomeHeroEntries(heroShown);
   const { height: windowHeight } = useWindowSize();
+  const labelledSidebar = useSidebarListsScopes();
   // The poster's colours run up under the bar, which is bare over them at the top of the page: the
   // system's bar on iOS, and the app's own elsewhere (`heroUnderBar` below).
   const heroTop = headerHeight + BarContentGap;
@@ -671,9 +672,9 @@ export default function BrowseScreen() {
     if (!heroShown || !heroEntries.length) return null;
     return {
       element: <HomePoster entries={heroEntries} width={railViewport} bleed={heroTop} pulled={pull.pulled} />,
-      height: homePosterHeight(railViewport, windowHeight),
+      height: homePosterHeight(railViewport, windowHeight, labelledSidebar),
     };
-  }, [heroShown, heroEntries, railViewport, heroTop, windowHeight, pull.pulled]);
+  }, [heroShown, heroEntries, railViewport, heroTop, windowHeight, labelledSidebar, pull.pulled]);
   const heroUnderBar = !NATIVE_HEADER && !!hero;
   // A pinned section heading sits flush under the bar and draws its own rule, so the bar YIELDS its
   // own while one is up — otherwise the chrome reads as two banded edges a heading apart instead of

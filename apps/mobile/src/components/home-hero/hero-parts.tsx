@@ -30,11 +30,14 @@ export function useHeroStage(width: number): { width: number; lead: number; trai
 
 const BUTTON = 48;
 
-type CaptionSize = 'poster' | 'wide';
+type CaptionSize = 'poster' | 'centred' | 'wide';
 
 /** A poster's words under its book, from the title's top to the button's foot: given, so the
  *  hero's height is known before any of it is laid out. */
 export const POSTER_CAPTION_HEIGHT = 30 + 4 + 20 + 8 + 3 + 14 + BUTTON;
+
+/** The same under a centred hero's book, whose title is larger. */
+export const CENTRED_CAPTION_HEIGHT = 38 + 4 + 20 + 8 + 3 + 14 + BUTTON;
 
 /** As much as a wide hero's words take beside its book, under a title of two lines. */
 export const WIDE_CAPTION_HEIGHT = 2 * 48 + 4 + 20 + 8 + 3 + 14 + BUTTON;
@@ -68,7 +71,7 @@ export function HeroCaption({
 }) {
   const theme = useTheme();
   const titleFont = useTitleFontFor(entry.title);
-  const centred = size === 'poster';
+  const centred = size !== 'wide';
   const progress = entry.history ? historyProgress(entry.history) : undefined;
   const verb = opening.resumes ? 'Resume' : 'Read';
   return (
@@ -138,13 +141,15 @@ const ARROW_ROOM = ARROW + 2 * Spacing.three;
  *  feed under it. They stand at the stage's own edges, level with the book's middle, wherever the
  *  feed's column leaves a margin for them (`lead`, `trail`): at the column's edges they lay over the
  *  title and the covers. In a window with no margin they keep to the column, `over` what stands at
- *  the stage's foot there (a wide hero's words), measured from the foot. */
+ *  the stage's foot there (a wide hero's words), measured from the foot. `middle` is the book's
+ *  middle from the stage's top where that is not the stage's own, and the arrows keep to it. */
 export function HeroArrows({
   pager,
   count,
   lead,
   trail,
   over,
+  middle,
   testID,
 }: {
   pager: HeroPager;
@@ -152,13 +157,21 @@ export function HeroArrows({
   lead: number;
   trail: number;
   over?: number;
+  middle?: number;
   testID: string;
 }) {
   const theme = useTheme();
   const fine = usePointerFine();
   if (!fine || count < 2) return null;
   const outside = Math.min(lead, trail) >= ARROW_ROOM;
-  const height: ViewStyle = outside ? styles.arrowMiddle : over !== undefined ? { top: 'auto', bottom: over + Spacing.two } : {};
+  const height: ViewStyle =
+    middle !== undefined
+      ? { top: middle - ARROW / 2 }
+      : outside
+        ? styles.arrowMiddle
+        : over !== undefined
+          ? { top: 'auto', bottom: over + Spacing.two }
+          : {};
   const arrow = (to: number, side: ViewStyle, id: string, label: string, Icon: typeof ChevronLeftIcon) =>
     to < 0 || to >= count ? null : (
       <Pressable
@@ -183,6 +196,7 @@ export const heroInset = (stage: { lead: number; trail: number }) => ({ left: st
 
 const TITLE = StyleSheet.create({
   poster: { fontSize: 24, lineHeight: 30 },
+  centred: { fontSize: 30, lineHeight: 38 },
   wide: { fontSize: 40, lineHeight: 48 },
 });
 
