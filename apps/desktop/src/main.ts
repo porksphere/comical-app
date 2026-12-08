@@ -74,10 +74,18 @@ const DRAG_REGION_CSS = `
  *  which leaves them `TRAFFIC_LIGHTS_WIDTH` of room). */
 const TRAFFIC_LIGHTS = { x: 24, y: 25 };
 
-/** The caption buttons are as tall as the bar they sit in — `useTopBarHeight` in the app: the
- *  desktop bar from 768px of window width (`LARGE_SCREEN_BREAKPOINT`), the compact one below — less
- *  the bar's 1px bottom rule, which the strip would otherwise paint over beneath the buttons. */
-const captionHeight = (win: BrowserWindow): number => (win.getContentBounds().width >= 768 ? 64 : 60) - 1;
+/** Linux: the strip the caption buttons are centred in. Chromium draws the desktop theme's own small
+ *  buttons there, a fixed way in from the window's edge (a 12px glyph 11px in under KDE's Breeze, a
+ *  24px circle 10px in with no theme), so in a strip as tall as the bar they stood twice as far from
+ *  the top as from the side. At this height either kind is within 3px of as far down as it is in. */
+const LINUX_CAPTION_HEIGHT = 40;
+
+/** On Windows the caption buttons are as tall as the bar they sit in — `useTopBarHeight` in the app:
+ *  the desktop bar from 768px of window width (`LARGE_SCREEN_BREAKPOINT`), the compact one below —
+ *  less the bar's 1px bottom rule, which the strip would otherwise paint over beneath the buttons.
+ *  Windows fills each button's whole height on hover, so there they belong to the bar. */
+const captionHeight = (win: BrowserWindow | null): number =>
+  process.platform === "linux" ? LINUX_CAPTION_HEIGHT : ((win?.getContentBounds().width ?? 768) >= 768 ? 64 : 60) - 1;
 
 /** How much of the glyphs' contrast survives while the page has its own chrome hidden: Windows
  *  can't hide the buttons short of fullscreen, so they recede instead — the strip goes clear, so
@@ -338,7 +346,7 @@ async function openWindow(): Promise<void> {
     icon: shellIcon(),
     titleBarStyle: CAPTION_OVERLAY ? "hidden" : "hiddenInset",
     ...(CAPTION_OVERLAY
-      ? { titleBarOverlay: { ...captionColors("#000000"), height: 63 } }
+      ? { titleBarOverlay: { ...captionColors("#000000"), height: captionHeight(null) } }
       : { trafficLightPosition: TRAFFIC_LIGHTS }),
     show: false,
     webPreferences: {
