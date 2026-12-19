@@ -1,7 +1,9 @@
 # Third-party notices
 
 Comical includes work by others. This file carries the notices their licences ask to travel with
-it, for what is in this repository. The packages a build pulls in carry their own.
+it, for what is in this repository. The packages a build pulls in are listed, each with its
+licence text, in `apps/mobile/src/data/licenses/notices.json`, which the app shows under
+Settings → About → Open-source licenses.
 
 ## Expo
 

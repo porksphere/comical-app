@@ -1320,6 +1320,24 @@ desktop's bare bar gives up its fade the same way (`bareFadeStyle`, `BarSurface`
 over the poster the fade was a dark band across the top of the picture, with nothing under it to
 keep from the capsules.
 
+# Licence notices: every bundle is checked against a committed list
+
+`src/data/licenses/notices.json` holds every package the bundles ship and every hand-listed
+component, each with its licence text; Settings → About → Open-source licenses shows it. A
+production bundle that holds a package the file does not list stops the build
+(`scripts/licenses/metro.js`; the desktop shell's in `build-main.ts`), so a new or changed
+dependency means `bun run licenses` in `apps/mobile` and committing the file. See
+`docs/DEVELOPMENT.md` → "Licence notices". Rules:
+
+- **A licence the generator refuses is the owner's decision.** The app ships without source, so
+  the policy passes permissive licences only. Don't add to `ALLOWED` or `REVIEWED` in
+  `scripts/licenses/policy.js` to get a build through.
+- **Code copied or adapted from another project, and anything inside a prebuilt binary, is listed
+  by hand**: an entry in `scripts/licenses/components.json` with its licence text beside it, and in
+  `THIRD_PARTY_NOTICES.md`. No bundler sees either.
+- **Never edit `notices.json` by hand.** `check:licenses` compares it with `components.json`, and
+  the next `bun run licenses` rewrites it.
+
 # Testing: new screens need a flow
 
 A new top-level screen, tab, or interactive feature needs a Maestro e2e flow, not just a testID.

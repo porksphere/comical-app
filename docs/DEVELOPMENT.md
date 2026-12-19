@@ -367,6 +367,44 @@ signer reads what to register off the binary's signature (see AGENTS.md → "Hom
 The widget extension is one more App ID out of the ten a free account may register in a week. A future TestFlight/App Store path can be added as an extra `eas.json` profile + signed
 CI job without reworking the pipeline.
 
+## Licence notices
+
+The app ships other people's code, and their licences ask for their text to be kept with every
+copy. It is kept in `apps/mobile/src/data/licenses/notices.json`: every package the bundles hold,
+and every component in `apps/mobile/scripts/licenses/components.json`, each with its licence text.
+The app shows it under Settings → About → Open-source licenses, and the desktop installer, the web
+image and the site carry it as `third-party-licenses.txt`.
+
+The file is generated and committed. Every production bundle, Metro's and the desktop shell's, is
+checked against it as it is written, and stops if it holds a package the file does not list for
+that platform or lists under another licence. When a build says so:
+
+```sh
+cd apps/mobile && bun run licenses
+```
+
+That builds each platform's bundle (a few minutes), reads what each one holds, and rewrites the
+file. It writes nothing, and says why, when:
+
+- **A package's licence is not one the app ships under** (`scripts/licenses/policy.js`). The app
+  is distributed without its source, so only licences that ask for no more than their notice pass.
+  This is a decision to make, not a list to extend: replace the package, or read its licence and
+  record the review in `REVIEWED` there.
+- **A package ships no licence file and names no author.** Add its copyright holder to
+  `scripts/licenses/holders.json`.
+
+What no bundler sees is listed by hand in `components.json`, each with its text beside it: the
+libraries inside a package's prebuilt binary (Skia and what Skia is built with, QuickJS), the font,
+the Material Symbols, and source adapted from another project. Code copied or adapted into the
+repository gets an entry there and in `THIRD_PARTY_NOTICES.md`.
+
+`bun run check:licenses` (CI) confirms the committed file is well formed, within the policy, in
+step with `components.json`, and covers the native harness, which is built in the submodule and so
+is the one bundle not checked as it is written.
+
+The native libraries CocoaPods and Gradle link (the image loaders, OkHttp, the crash reporter's
+native half) are not in the file yet.
+
 ## Crash monitoring
 
 Crashes report to Sentry (org `comical`, project `comical-app`; SDK init in

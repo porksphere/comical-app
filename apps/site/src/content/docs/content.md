@@ -29,6 +29,12 @@ Comical is not affiliated with or endorsed by the servers, trackers, publishers 
 pages name. Their names and logos belong to their owners and are used only to say what a bridge
 connects to.
 
+## Open-source licenses
+
+Comical is built on other people's open-source work. The app lists each piece with its license under
+**Settings → About → Open-source licenses**, and the same list is
+[here as one file](../third-party-licenses.txt).
+
 ## Rights holders
 
 The project holds no copy of anything read through a third-party bridge, so a request about a work
