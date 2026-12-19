@@ -66,6 +66,10 @@ Front both services with a reverse proxy and TLS, then:
 - set `COMICAL_ORIGIN` to the app's public origin (`https://comical.example.com`) instead of `*`,
 - drop the `ports:` mappings if the proxy shares a network with the containers.
 
+The backend has no accounts: anyone who can reach it can read its library and fetch through its
+bridges. Keep it on your own network or a VPN, or put sign-in in front of it at the proxy. Don't
+leave it open to the internet.
+
 ## Image tags
 
 `latest` and `sha-<commit>` follow the default branch. `X.Y.Z` and `X.Y` are cut from `v*` git
