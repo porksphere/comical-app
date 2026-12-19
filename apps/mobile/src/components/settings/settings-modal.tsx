@@ -59,6 +59,8 @@ import BridgeSettingsScreen from '@/app/bridge-settings';
 import CustomPageEditorScreen from '@/app/custom-page-editor';
 import CustomSectionEditorScreen from '@/app/custom-section-editor';
 import GestureTraceScreen from '@/app/gesture-trace';
+import LicenseTextScreen from '@/app/license-text';
+import LicensesScreen from '@/app/licenses';
 import RegistryBrowseScreen from '@/app/registry-browse';
 import SeriesDownloadsScreen from '@/app/series-downloads';
 import TrackerSettingsScreen from '@/app/tracker-settings';
@@ -66,7 +68,10 @@ import WhatsNewScreen from '@/app/settings-whats-new';
 
 /** Every screen the settings pane can push to. A push to anything NOT in here falls through to the
  *  router — which is how something that genuinely does leave settings still can. */
-const SUB_PAGES: Record<string, { title: string; Screen: () => React.ReactNode }> = {
+const SUB_PAGES: Record<
+  string,
+  { title: string; titleOf?: (params: PaneParams) => string | undefined; Screen: () => React.ReactNode }
+> = {
   '/bridge-settings': { title: 'Bridge', Screen: BridgeSettingsScreen },
   '/registries': { title: 'Registries', Screen: RegistriesScreen },
   '/registry-browse': { title: 'Registry', Screen: RegistryBrowseScreen },
@@ -78,6 +83,8 @@ const SUB_PAGES: Record<string, { title: string; Screen: () => React.ReactNode }
   '/series-downloads': { title: 'Downloads', Screen: SeriesDownloadsScreen },
   '/gesture-trace': { title: 'Gesture trace', Screen: GestureTraceScreen },
   '/settings-whats-new': { title: "What's new", Screen: WhatsNewScreen },
+  '/licenses': { title: 'Open-source licenses', Screen: LicensesScreen },
+  '/license-text': { title: 'License', titleOf: (params) => params.name, Screen: LicenseTextScreen },
 };
 
 /** The same categories, in the same order, with the same ICONS as the Settings tab's own list — this
@@ -214,7 +221,7 @@ function SettingsPanel() {
             <View style={[styles.paneHeader, { borderBottomColor: theme.barHairline }]}>
               {top ? <PaneBackButton onPress={() => setStack((s) => s.slice(0, -1))} /> : null}
               <ThemedText type="smallBold" numberOfLines={1} style={styles.paneTitle}>
-                {top ? SUB_PAGES[top.pathname]?.title : current.label}
+                {top ? (SUB_PAGES[top.pathname]?.titleOf?.(top.params) ?? SUB_PAGES[top.pathname]?.title) : current.label}
               </ThemedText>
               {/* The screen's own top-bar actions portal in here (see `SettingsPaneActionsContext`). */}
               <View ref={actionsRef} style={styles.paneActions} />

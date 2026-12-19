@@ -156,6 +156,8 @@ const SETTINGS_PATHS = new Set([
   '/settings-developer',
   '/settings-about',
   '/settings-whats-new',
+  '/licenses',
+  '/license-text',
   '/scan-sync-server',
   '/bridges',
   '/trackers',

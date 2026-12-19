@@ -258,6 +258,8 @@ function RootNavigation() {
           <Stack.Screen name="settings-developer" options={settingsScreen('Developer')} />
           <Stack.Screen name="settings-about" options={settingsScreen('About')} />
           <Stack.Screen name="settings-whats-new" options={settingsScreen("What's new")} />
+          <Stack.Screen name="licenses" options={settingsScreen('Open-source licenses')} />
+          <Stack.Screen name="license-text" options={settingsScreen('License')} />
           <Stack.Screen name="scan-sync-server" options={settingsScreen('Scan a code')} />
           <Stack.Screen name="bridges" options={settingsScreen('Bridges')} />
           <Stack.Screen name="trackers" options={settingsScreen('Trackers')} />

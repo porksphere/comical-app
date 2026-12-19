@@ -24,7 +24,7 @@ import { getResolvedModeSync } from '@/data/embedded/preference';
 import { IS_DEMO_MODE, useMockActive } from '@/data/source';
 import { useAppUpdateAction, useAppUpdateCheck, useAppUpdateRecheck } from '@/data/use-app-update';
 import { deviceLabel } from '@/lib/device-name';
-import { router } from '@/lib/nav';
+import { useRouter } from '@/lib/nav';
 import {
   APP_VERSION,
   BUILD_COMMIT,
@@ -66,6 +66,7 @@ export default function AboutScreen() {
     const timer = setTimeout(() => setCopied(false), 2000);
     return () => clearTimeout(timer);
   }, [copied]);
+  const router = useRouter();
   const [apiBase] = useApiBase();
   const mockActive = useMockActive();
   const appUpdate = useAppUpdateCheck();
@@ -185,6 +186,9 @@ export default function AboutScreen() {
           onPress: () => void exportReport(),
         },
       ],
+    },
+    {
+      fields: [{ kind: 'link', testID: 'about.licenses', label: 'Open-source licenses', onPress: () => router.push('/licenses') }],
     },
   ];
 
