@@ -1,0 +1,8 @@
+{
+  "@react-native/asset-utils": "Meta Platforms, Inc. and affiliates.",
+  "@react-native/js-polyfills": "Meta Platforms, Inc. and affiliates.",
+  "@react-native/normalize-colors": "Meta Platforms, Inc. and affiliates.",
+  "@react-native/virtualized-lists": "Meta Platforms, Inc. and affiliates.",
+  "fast-base64-decode": "2018, 2020, 2022 Linus Unnebäck",
+  "metro-runtime": "Meta Platforms, Inc. and affiliates."
+}

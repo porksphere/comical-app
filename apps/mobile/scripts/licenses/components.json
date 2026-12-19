@@ -1,0 +1,149 @@
+[
+  {
+    "name": "Skia",
+    "license": "BSD-3-Clause",
+    "url": "https://skia.org",
+    "via": "@shopify/react-native-skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/skia.txt"
+  },
+  {
+    "name": "Expat",
+    "license": "MIT",
+    "url": "https://libexpat.github.io",
+    "via": "Skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/expat.txt"
+  },
+  {
+    "name": "libjpeg-turbo",
+    "license": "IJG AND BSD-3-Clause AND Zlib",
+    "url": "https://libjpeg-turbo.org",
+    "via": "Skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/libjpeg-turbo.txt"
+  },
+  {
+    "name": "libpng",
+    "license": "libpng-2.0",
+    "url": "http://www.libpng.org/pub/png/libpng.html",
+    "via": "Skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/libpng.txt"
+  },
+  {
+    "name": "libwebp",
+    "license": "BSD-3-Clause",
+    "url": "https://chromium.googlesource.com/webm/libwebp",
+    "via": "Skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/libwebp.txt"
+  },
+  {
+    "name": "zlib",
+    "license": "Zlib",
+    "url": "https://zlib.net",
+    "via": "Skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/zlib.txt"
+  },
+  {
+    "name": "HarfBuzz",
+    "license": "MIT-Modern-Variant",
+    "url": "https://harfbuzz.github.io",
+    "via": "Skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/harfbuzz.txt"
+  },
+  {
+    "name": "FreeType",
+    "license": "FTL",
+    "url": "https://freetype.org",
+    "via": "Skia",
+    "in": ["android"],
+    "text": "scripts/licenses/components/freetype.txt"
+  },
+  {
+    "name": "libgrapheme",
+    "license": "ISC",
+    "url": "https://libs.suckless.org/libgrapheme",
+    "via": "Skia",
+    "in": ["ios"],
+    "text": "scripts/licenses/components/libgrapheme.txt"
+  },
+  {
+    "name": "PIEX",
+    "license": "Apache-2.0",
+    "url": "https://github.com/google/piex",
+    "via": "Skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "DNG SDK",
+    "license": "DNG SDK License",
+    "url": "https://helpx.adobe.com/camera-raw/digital-negative.html",
+    "via": "Skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/dng-sdk.txt"
+  },
+  {
+    "name": "Wuffs",
+    "license": "Apache-2.0",
+    "url": "https://github.com/google/wuffs",
+    "via": "Skia",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "quickjs-kt",
+    "license": "Apache-2.0",
+    "url": "https://github.com/dokar3/quickjs-kt",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "QuickJS",
+    "license": "MIT",
+    "url": "https://bellard.org/quickjs",
+    "via": "quickjs-kt",
+    "in": ["android"],
+    "text": "scripts/licenses/components/quickjs.txt"
+  },
+  {
+    "name": "c-vector",
+    "license": "MIT",
+    "url": "https://github.com/eteran/c-vector",
+    "via": "quickjs-kt",
+    "in": ["android"],
+    "text": "scripts/licenses/components/c-vector.txt"
+  },
+  {
+    "name": "Shippori Antique B1",
+    "license": "OFL-1.1",
+    "url": "https://github.com/fontdasu/ShipporiAntique",
+    "in": ["android", "ios", "web"],
+    "text": "assets/fonts/ShipporiAntiqueB1-OFL.txt"
+  },
+  {
+    "name": "Material Symbols",
+    "license": "Apache-2.0",
+    "url": "https://fonts.google.com/icons",
+    "in": ["android"],
+    "text": "assets/material-symbols/LICENSE"
+  },
+  {
+    "name": "react-native-screen-transitions",
+    "license": "MIT",
+    "url": "https://github.com/eds2002/react-native-screen-transitions",
+    "in": ["android", "ios", "web"],
+    "text": "scripts/licenses/components/react-native-screen-transitions.txt"
+  },
+  {
+    "name": "Electron",
+    "license": "MIT",
+    "url": "https://www.electronjs.org",
+    "in": ["desktop"],
+    "text": "scripts/licenses/components/electron.txt"
+  }
+]
