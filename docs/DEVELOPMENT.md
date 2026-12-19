@@ -367,12 +367,7 @@ signer reads what to register off the binary's signature (see AGENTS.md → "Hom
 The widget extension is one more App ID out of the ten a free account may register in a week. A future TestFlight/App Store path can be added as an extra `eas.json` profile + signed
 CI job without reworking the pipeline.
 
-## Crash monitoring & Sentry autofix
+## Crash monitoring
 
 Crashes report to Sentry (org `comical`, project `comical-app`; SDK init in
-`apps/mobile/src/lib/sentry.ts` / `_layout.tsx`). New **production** error-level issues (dev-client
-and local-testing crashes are logged but exempt) automatically trigger a
-Claude Code run that investigates the stack trace and opens a **draft fix PR**: Sentry webhook →
-Cloudflare Worker relay → `repository_dispatch` → `sentry-autofix.yml`. Event-driven (no polling),
-authenticated with a Claude subscription token. Setup, secrets, and tuning:
-[infra/sentry-relay/README.md](../infra/sentry-relay/README.md).
+`apps/mobile/src/lib/sentry.ts` / `_layout.tsx`).
