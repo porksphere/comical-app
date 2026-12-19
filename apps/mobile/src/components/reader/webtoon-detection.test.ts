@@ -22,6 +22,10 @@ describe('looksLikeWebtoon', () => {
   test('a cover ahead of strips does not hide them', () => {
     expect(looksLikeWebtoon([page, strip, strip])).toBe(true);
   });
+  test('strips have to be most of what was seen, not half of it', () => {
+    expect(looksLikeWebtoon([page, page, strip, strip])).toBe(false);
+    expect(looksLikeWebtoon([page, page, strip, strip, strip])).toBe(true);
+  });
   test('manga pages', () => expect(looksLikeWebtoon(times(page, 6))).toBe(false));
   test('large manga scans', () => expect(looksLikeWebtoon(times(phoneScan, 6))).toBe(false));
   test('manga with spreads', () => expect(looksLikeWebtoon([page, spread, page, page, spread])).toBe(false));
