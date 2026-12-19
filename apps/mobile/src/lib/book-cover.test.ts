@@ -88,7 +88,7 @@ describe('bookRadius', () => {
 
 describe('shuffledHints', () => {
   test('is the same for a series every time', () => {
-    expect(shuffledHints('mangadex:abc')).toEqual(shuffledHints('mangadex:abc'));
+    expect(shuffledHints('source:abc')).toEqual(shuffledHints('source:abc'));
   });
   test('reaches every form and both bindings across a shelf of series', () => {
     const picks = Array.from({ length: 200 }, (_, i) => shuffledHints(`bridge:${i}`));

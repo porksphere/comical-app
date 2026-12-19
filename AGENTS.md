@@ -129,7 +129,7 @@ strong colour (the cover glow's `accent`, counted pixel by pixel over the reader
 `accentFromPixels`), at one lightness and a capped saturation for every card, and the plain surface
 for a picture with no colour to speak of. Mixing a tone into the page kept the picture's lightness,
 so a white icon's card came out a washed grey and a dark one's was lost on the page; and the glow's
-tones are band averages, in which a mark on a plain ground (MangaDex's cat) averaged away to grey. The desktop's shell field shows the same cards, compact and three across, in a panel under it
+tones are band averages, in which a mark on a plain ground averaged away to grey. The desktop's shell field shows the same cards, compact and three across, in a panel under it
 while it is focused with nothing typed (`SourcePanel` in `sidebar-search.tsx`): Everything hands
 focus back, since the field already searches everything, and any other opens that bridge's own
 search in the pane through an `open` search intent, leaving Browse on its bridge. The first letter
@@ -1184,13 +1184,13 @@ hwui logs "Bitmap too large to be uploaded into a texture" and draws NOTHING. No
 `onError` — a blank page, and the reader has no way to find out. It is the failure behind every
 "black screen on long strip" report a webtoon reader collects.
 
-It is not rare. A survey of the most-followed Long Strip titles on a large aggregator (90 pages, 13 titles)
-found a median page 760x5508 and **a third of pages over 8192 tall**, clustered by TITLE rather
-than scattered — 7 of 13 titles had one, and within those most pages did, so an affected series is
-blank *everywhere* while its neighbours are perfect. Eleven pages sat at exactly 10000, which is
-that site's upload ceiling and not a preference: the distribution is censored, and a source without
-that cap goes higher. Official platforms are fine (WEBTOON slices everything to 800x1280); this is
-an aggregator problem.
+It is not rare. A sample of long-strip pages (90 pages, 13 titles) found a median page 760x5508
+and **a third of pages over 8192 tall**, clustered by TITLE rather than scattered — 7 of 13 titles
+had one, and within those most pages did, so an affected series is blank *everywhere* while its
+neighbours are perfect. Eleven pages sat at exactly 10000, which is an upload ceiling and not a
+preference: the distribution is censored, and a source without that cap goes higher. A platform
+that slices its own pages never shows it (WEBTOON cuts everything to 800x1280); it comes from
+pages stitched into one picture before they were uploaded.
 
 So `page-slicing.ts` cuts a page that can't be drawn into equal pieces that can, and
 `use-sliced-page.ts` performs the cut. Three things about it are load-bearing:
@@ -1213,7 +1213,7 @@ is the exact shape `shouldDownscale` already decodes down.
 
 **ANDROID ONLY, because Android is the only platform that can't draw one.** A browser tiles a large
 image itself and iOS renders a 10000px page correctly. Running it everywhere was tried and crashed
-the reader on Dungeon Reset: a cut costs a SECOND full decode of the biggest picture in the chapter
+the reader on a long-strip chapter: a cut costs a SECOND full decode of the biggest picture in the chapter
 plus its pieces, alive together, on top of the copy the view holds and the full-size one in
 expo-image's memory cache — so on a platform with nothing to gain it only raised the peak. The
 "it also bounds per-slice memory" argument for doing it on iOS was simply wrong, in the direction
