@@ -145,5 +145,498 @@
     "url": "https://www.electronjs.org",
     "in": ["desktop"],
     "text": "scripts/licenses/components/electron.txt"
+  },
+  {
+    "name": "Boost",
+    "license": "BSL-1.0",
+    "url": "https://www.boost.org",
+    "via": "react-native",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/boost.txt"
+  },
+  {
+    "name": "Folly",
+    "license": "Apache-2.0",
+    "url": "https://github.com/facebook/folly",
+    "via": "react-native",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "glog",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/google/glog",
+    "via": "react-native",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/glog.txt"
+  },
+  {
+    "name": "double-conversion",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/google/double-conversion",
+    "via": "react-native",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/double-conversion.txt"
+  },
+  {
+    "name": "{fmt}",
+    "license": "MIT",
+    "url": "https://fmt.dev",
+    "via": "react-native",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/fmt.txt"
+  },
+  {
+    "name": "fast_float",
+    "license": "Apache-2.0 OR MIT OR BSL-1.0",
+    "url": "https://github.com/fastfloat/fast_float",
+    "via": "react-native",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/fast-float.txt"
+  },
+  {
+    "name": "SocketRocket",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/facebookincubator/SocketRocket",
+    "via": "react-native",
+    "in": ["ios"],
+    "text": "scripts/licenses/components/socketrocket.txt"
+  },
+  {
+    "name": "Yoga",
+    "license": "MIT",
+    "url": "https://www.yogalayout.dev",
+    "via": "react-native",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/yoga.txt"
+  },
+  {
+    "name": "fbjni",
+    "license": "Apache-2.0",
+    "url": "https://github.com/facebookincubator/fbjni",
+    "via": "react-native",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "SoLoader",
+    "license": "Apache-2.0",
+    "url": "https://github.com/facebook/SoLoader",
+    "via": "react-native",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Infer annotations",
+    "license": "MIT",
+    "url": "https://fbinfer.com",
+    "via": "react-native",
+    "in": ["android"],
+    "text": "scripts/licenses/components/infer.txt"
+  },
+  {
+    "name": "Hermes",
+    "license": "MIT",
+    "url": "https://hermesengine.dev",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/hermes.txt"
+  },
+  {
+    "name": "LLVM",
+    "license": "Apache-2.0 WITH LLVM-exception",
+    "url": "https://llvm.org",
+    "via": "Hermes",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/llvm.txt"
+  },
+  {
+    "name": "dtoa",
+    "license": "dtoa",
+    "url": "https://www.netlib.org/fp",
+    "via": "Hermes",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/dtoa.txt"
+  },
+  {
+    "name": "SDWebImage",
+    "license": "MIT",
+    "url": "https://github.com/SDWebImage/SDWebImage",
+    "via": "expo-image",
+    "in": ["ios"],
+    "text": "scripts/licenses/components/sdwebimage.txt"
+  },
+  {
+    "name": "SDWebImageAVIFCoder",
+    "license": "MIT",
+    "url": "https://github.com/SDWebImage/SDWebImageAVIFCoder",
+    "via": "expo-image",
+    "in": ["ios"],
+    "text": "scripts/licenses/components/sdwebimage-avif.txt"
+  },
+  {
+    "name": "SDWebImageSVGCoder",
+    "license": "MIT",
+    "url": "https://github.com/SDWebImage/SDWebImageSVGCoder",
+    "via": "expo-image",
+    "in": ["ios"],
+    "text": "scripts/licenses/components/sdwebimage-svg.txt"
+  },
+  {
+    "name": "SDWebImageWebPCoder",
+    "license": "MIT",
+    "url": "https://github.com/SDWebImage/SDWebImageWebPCoder",
+    "via": "expo-image",
+    "in": ["ios"],
+    "text": "scripts/licenses/components/sdwebimage-webp.txt"
+  },
+  {
+    "name": "libavif",
+    "license": "BSD-2-Clause",
+    "url": "https://github.com/AOMediaCodec/libavif",
+    "via": "expo-image",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/libavif.txt"
+  },
+  {
+    "name": "dav1d",
+    "license": "BSD-2-Clause",
+    "url": "https://code.videolan.org/videolan/dav1d",
+    "via": "libavif",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/dav1d.txt"
+  },
+  {
+    "name": "libyuv",
+    "license": "BSD-3-Clause",
+    "url": "https://chromium.googlesource.com/libyuv/libyuv",
+    "via": "libavif",
+    "in": ["android"],
+    "text": "scripts/licenses/components/libyuv.txt"
+  },
+  {
+    "name": "ZXingObjC",
+    "license": "Apache-2.0",
+    "url": "https://github.com/zxingify/zxingify-objc",
+    "via": "expo-camera",
+    "in": ["ios"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Glide",
+    "license": "BSD-2-Clause AND Apache-2.0 AND MIT",
+    "url": "https://bumptech.github.io/glide",
+    "via": "expo-image",
+    "in": ["android"],
+    "text": "scripts/licenses/components/glide.txt"
+  },
+  {
+    "name": "Glide Transformations",
+    "license": "Apache-2.0",
+    "url": "https://github.com/wasabeef/glide-transformations",
+    "via": "expo-image",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "APNG4Android",
+    "license": "Apache-2.0",
+    "url": "https://github.com/penfeizhou/APNG4Android",
+    "via": "expo-image",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "AndroidSVG",
+    "license": "Apache-2.0",
+    "url": "https://bigbadaboom.github.io/androidsvg",
+    "via": "expo-image",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Fresco",
+    "license": "MIT",
+    "url": "https://frescolib.org",
+    "via": "react-native",
+    "in": ["android"],
+    "text": "scripts/licenses/components/fresco.txt"
+  },
+  {
+    "name": "GIFLIB",
+    "license": "MIT",
+    "url": "https://giflib.sourceforge.net",
+    "via": "Fresco",
+    "in": ["android"],
+    "text": "scripts/licenses/components/giflib.txt"
+  },
+  {
+    "name": "Sentry Cocoa SDK",
+    "license": "MIT",
+    "url": "https://github.com/getsentry/sentry-cocoa",
+    "via": "@sentry/react-native",
+    "in": ["ios"],
+    "text": "scripts/licenses/components/sentry-cocoa.txt"
+  },
+  {
+    "name": "Sentry Java SDK",
+    "license": "MIT",
+    "url": "https://github.com/getsentry/sentry-java",
+    "via": "@sentry/react-native",
+    "in": ["android"],
+    "text": "scripts/licenses/components/sentry-java.txt"
+  },
+  {
+    "name": "Sentry Native SDK",
+    "license": "MIT",
+    "url": "https://github.com/getsentry/sentry-native",
+    "via": "@sentry/react-native",
+    "in": ["android"],
+    "text": "scripts/licenses/components/sentry-native.txt"
+  },
+  {
+    "name": "epitaph",
+    "license": "MIT",
+    "url": "https://github.com/abovevacant/epitaph",
+    "via": "Sentry Java SDK",
+    "in": ["android"],
+    "text": "scripts/licenses/components/epitaph.txt"
+  },
+  {
+    "name": "Pulsar",
+    "license": "MIT",
+    "url": "https://github.com/software-mansion/pulsar",
+    "via": "react-native-pulsar",
+    "in": ["android", "ios"],
+    "text": "scripts/licenses/components/pulsar.txt"
+  },
+  {
+    "name": "AndroidX",
+    "license": "Apache-2.0",
+    "url": "https://developer.android.com/jetpack/androidx",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Protocol Buffers",
+    "license": "BSD-3-Clause",
+    "url": "https://protobuf.dev",
+    "via": "AndroidX",
+    "in": ["android"],
+    "text": "scripts/licenses/components/protobuf.txt"
+  },
+  {
+    "name": "Material Components for Android",
+    "license": "Apache-2.0",
+    "url": "https://github.com/material-components/material-components-android",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Kotlin",
+    "license": "Apache-2.0",
+    "url": "https://kotlinlang.org",
+    "in": ["android"],
+    "text": ["scripts/licenses/texts/Apache-2.0.txt", "scripts/licenses/components/kotlin-notice.txt"]
+  },
+  {
+    "name": "kotlinx libraries",
+    "license": "Apache-2.0",
+    "url": "https://github.com/Kotlin",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "JetBrains Java Annotations",
+    "license": "Apache-2.0",
+    "url": "https://github.com/JetBrains/java-annotations",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "OkHttp",
+    "license": "Apache-2.0",
+    "url": "https://square.github.io/okhttp",
+    "in": ["android"],
+    "text": ["scripts/licenses/texts/Apache-2.0.txt", "scripts/licenses/components/okhttp-notice.txt"]
+  },
+  {
+    "name": "Okio",
+    "license": "Apache-2.0",
+    "url": "https://square.github.io/okio",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "okio-zstd",
+    "license": "Apache-2.0",
+    "url": "https://github.com/square/okio-zstd",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Zstandard",
+    "license": "BSD-3-Clause OR GPL-2.0-only",
+    "url": "https://facebook.github.io/zstd",
+    "via": "okio-zstd",
+    "in": ["android"],
+    "text": "scripts/licenses/components/zstd.txt"
+  },
+  {
+    "name": "BlurView",
+    "license": "Apache-2.0",
+    "url": "https://github.com/Dimezis/BlurView",
+    "via": "expo-blur",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "ShortcutBadger",
+    "license": "Apache-2.0",
+    "url": "https://github.com/leolin310148/ShortcutBadger",
+    "via": "expo-notifications",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Brotli",
+    "license": "MIT",
+    "url": "https://github.com/google/brotli",
+    "in": ["android"],
+    "text": "scripts/licenses/components/brotli.txt"
+  },
+  {
+    "name": "Device Year Class",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/facebookarchive/device-year-class",
+    "in": ["android"],
+    "text": "scripts/licenses/components/yearclass.txt"
+  },
+  {
+    "name": "Bolts",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/BoltsFramework/Bolts-Android",
+    "in": ["android"],
+    "text": "scripts/licenses/components/bolts.txt"
+  },
+  {
+    "name": "Guava",
+    "license": "Apache-2.0",
+    "url": "https://github.com/google/guava",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Gson",
+    "license": "Apache-2.0",
+    "url": "https://github.com/google/gson",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Dagger",
+    "license": "Apache-2.0",
+    "url": "https://dagger.dev",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Tink",
+    "license": "Apache-2.0",
+    "url": "https://developers.google.com/tink",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Error Prone annotations",
+    "license": "Apache-2.0",
+    "url": "https://errorprone.info",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "J2ObjC annotations",
+    "license": "Apache-2.0",
+    "url": "https://developers.google.com/j2objc",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "AutoValue annotations",
+    "license": "Apache-2.0",
+    "url": "https://github.com/google/auto",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "JSR 305",
+    "license": "Apache-2.0",
+    "url": "https://github.com/findbugsproject/findbugs",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "JSR 330",
+    "license": "Apache-2.0",
+    "url": "https://github.com/javax-inject/javax-inject",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Jakarta Inject",
+    "license": "Apache-2.0",
+    "url": "https://github.com/jakartaee/inject",
+    "in": ["android"],
+    "text": ["scripts/licenses/texts/Apache-2.0.txt", "scripts/licenses/components/jakarta-inject-notice.txt"]
+  },
+  {
+    "name": "JSpecify",
+    "license": "Apache-2.0",
+    "url": "https://jspecify.dev",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Checker Framework qualifiers",
+    "license": "MIT",
+    "url": "https://checkerframework.org",
+    "in": ["android"],
+    "text": "scripts/licenses/components/checker-qual.txt"
+  },
+  {
+    "name": "Apache Commons Codec",
+    "license": "Apache-2.0",
+    "url": "https://commons.apache.org/proper/commons-codec",
+    "in": ["android"],
+    "text": ["scripts/licenses/texts/Apache-2.0.txt", "scripts/licenses/components/commons-codec-notice.txt"]
+  },
+  {
+    "name": "Apache Commons IO",
+    "license": "Apache-2.0",
+    "url": "https://commons.apache.org/proper/commons-io",
+    "in": ["android"],
+    "text": ["scripts/licenses/texts/Apache-2.0.txt", "scripts/licenses/components/commons-io-notice.txt"]
+  },
+  {
+    "name": "Firebase Android SDK",
+    "license": "Apache-2.0",
+    "url": "https://github.com/firebase/firebase-android-sdk",
+    "via": "expo-notifications",
+    "in": ["android"],
+    "text": "scripts/licenses/texts/Apache-2.0.txt"
+  },
+  {
+    "name": "Google Play services",
+    "license": "Android Software Development Kit License",
+    "url": "https://developers.google.com/android/guides/overview",
+    "in": ["android"],
+    "text": "scripts/licenses/components/android-sdk-license.txt"
+  },
+  {
+    "name": "Google ML Kit",
+    "license": "ML Kit Terms of Service",
+    "url": "https://developers.google.com/ml-kit",
+    "via": "expo-camera",
+    "in": ["android"],
+    "text": "scripts/licenses/components/ml-kit.txt"
   }
 ]

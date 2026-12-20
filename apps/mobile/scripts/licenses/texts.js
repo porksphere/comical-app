@@ -22,6 +22,14 @@ function tidy(text) {
     .trim();
 }
 
+const paragraphs = (text) => new Set(text.split(/\n\s*\n/).map((part) => part.replace(/\s+/g, ' ').trim()).filter(Boolean));
+
+/** Whether one text says everything another does, however each is wrapped, spaced and broken into paragraphs. */
+function holds(outer, inner) {
+  const said = outer.replace(/\s+/g, ' ');
+  return [...paragraphs(inner)].every((part) => said.includes(part));
+}
+
 function filesMatching(dir, pattern) {
   return fs
     .readdirSync(dir, { withFileTypes: true })
@@ -58,4 +66,4 @@ function licenseText({ dir, name, license, author }, holders = HOLDERS) {
   return { text };
 }
 
-module.exports = { SEPARATOR, tidy, standardText, licenseText };
+module.exports = { SEPARATOR, tidy, paragraphs, holds, standardText, licenseText };
