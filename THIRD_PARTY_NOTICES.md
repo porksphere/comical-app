@@ -70,6 +70,13 @@ SOFTWARE.
 Copyright 2020 The Shippori Antique Project Authors (https://github.com/fontdasu/ShipporiAntique),
 under the SIL Open Font License 1.1. The licence is beside it, in `ShipporiAntiqueB1-OFL.txt`.
 
+## BIZ UDPMincho
+
+The こ of the logo (`apps/mobile/assets/images/logo.svg` and the icons made from it) is the
+outline of that glyph in BIZ UDPMincho Bold, Copyright 2022 The BIZ UDMincho Project Authors
+(https://github.com/googlefonts/morisawa-biz-ud-mincho), under the SIL Open Font License 1.1, the
+licence whose text is in `apps/mobile/assets/fonts/ShipporiAntiqueB1-OFL.txt`.
+
 ## Material Symbols
 
 The vector drawables in `apps/mobile/assets/material-symbols/` are Google's Material Symbols, under
