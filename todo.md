@@ -1,3 +1,28 @@
+# Roadmap
+
+Last checked against the code on 2026-12-20. The open work is listed here; the entries below hold
+the detail and the record of what shipped. A note that starts "Checked 2026-12-20" says what that
+pass found.
+
+## Open
+
+- Series metadata: one model for credits and tag groups, and a normalized library series.
+- Cover decoding on iOS: early resizing for cards, measured (the downsampling item).
+- The `[Reanimated] Reading from 'value' during component render` warning.
+- Excluded tags lost across an iOS restart: needs a device.
+- Browse's selected bridge in the URL.
+- Related series scrolling on iOS: needs a device.
+- Mock data as an injected bridge.
+- Universal Links / App Links for the add-registry link.
+- Fixture-registry e2e harness.
+- Unit tests in CI.
+- Publishing `@comical/*`: a decision now, not a blocker (its section).
+- Zoom collapse: two unexplained threads (its section).
+- Sync: a real phone, a moved computer, sync while open, desktop flows (its section).
+- Page image bytes: a binary channel to the bridge (its section).
+
+## Entries
+
 - [x] Add "page" favoriting mechanism — shipped as universal COLLECTIONS (the runtime
       generalized it: a collection holds series, chapters or pages, and the library's custom
       lists retired into the same system). Save the page you're reading from the reader chrome,
@@ -19,6 +44,12 @@
       series shape into a more concrete, normalized "library series" shape — a
       stable projection the library can index and query, independent of how any
       given source happens to structure its metadata.
+      Checked 2026-12-20: still open. The contract has since gained `authors` / `artists`
+      (credits with optional ids), `infoCells`, `rating` and `altTitles`, beside the single
+      `author` / `artist` kept for older bridges, and `tagGroups` is still a separate list, so
+      both axes are still there. The library keeps display snapshots and cached details
+      (`seriesItemSnapshotSchema`, `cachedSeriesDetailSchema` in `@comical/library`), not a
+      normalized series it can query.
 - [x] Genericize "home" / page-surface behavior — the landing surface is wired up
       through the magic string `'home'` and ad-hoc `page: true` / `id === 'home'`
       special-casing scattered across `(tabs)/index.tsx` and `data/api.ts`, instead
@@ -88,6 +119,14 @@
       worth it — probably marginal now that the big source-side win landed (see A–D plan option D), but
       worth confirming on a fast fling through many cards. For a source whose only smaller variant is a
       square crop, downsampling its 2:3 variant app-side is the only remaining size lever.
+      Checked 2026-12-20: half answered. expo-image's `allowDownscaling` is on by default, so
+      Android already decodes a cover at its view's size, and the reader has its own `downsample`
+      setting (AGENTS.md → "Downsampling is the reader's choice"). On iOS the default decodes the
+      source whole and redraws it smaller afterwards unless `enforceEarlyResizing` is passed, and
+      only the reader passes it (`components/reader/reader-page.tsx`). What is left: try it on the
+      card's cover (`components/series-card.tsx`) and measure a fast fling on an iPhone. Early
+      resizing reads the box once, and a card's box can change when the cover's aspect is learned,
+      so look for a soft cover.
 - [ ] Hunt down the spammy `[Reanimated] Reading from 'value' during component render` warning.
       Something reads a shared value's `.value` (or `.get()`) on the JS render thread instead of in a
       worklet/`useAnimatedStyle`/`useDerivedValue`. It floods the Metro logs and can cost frames.
@@ -95,6 +134,9 @@
       widgets (`download-radial.tsx` / `cumulative-radial.tsx` / `disk-space-bar.tsx` / the swipe row's
       derived values) or a shared-value read in a render body. Reproduce with reanimated strict mode on,
       trace the offending component from the (JS) stack, and move the read into a worklet.
+      Checked 2026-12-20: not re-run, so whether it still fires is unknown. Of the suspects,
+      `disk-space-bar.tsx` is gone (the storage bars are `storage-breakdown-bar.tsx` and
+      `series-storage-bar.tsx` now); both radials are still in `components/downloads/`.
 - [x] Infinite paging loading skeleton doesn't add skeleton entries to incomplete rows,
       it should ideally finish an incomplete row then add an additional row (the
       loaded grid already padded a short last row with invisible spacer cells so it
@@ -165,6 +207,10 @@
       architecturally sound end-to-end from static inspection; confirming why it'd actually
       lose data across a real app-kill-and-relaunch on iOS needs on-device
       reproduction/logging, which wasn't done here.
+      Checked 2026-12-20: (1) still holds under a new name: the control is `TagExclusionsEditor`
+      in `components/settings/bridge-extras.tsx`, and its save invalidates
+      `queryKeys.bridgeSettings(bridgeId)`. The genre control it is compared with no longer
+      exists. (2) is unchanged: nobody has reproduced it on a device.
 - [x] Buggy behavior when opening a bridge sub-page then changing the bridge, it uses the old bridge sub-page data
       DONE, by the page-surface model above. The `page` state is a tagged `BrowsePage` now, and
       `(tabs)/index.tsx`'s landing-page effect is ref-guarded per **bridge id**
@@ -234,6 +280,10 @@
       the registry URL to the clipboard before redirecting to the store, and the app
       offering to add it from the clipboard on first cold launch (accepts iOS's one-time
       "pasted from Safari" banner). Deferred pending appetite for the domain/EAS work.
+- [ ] Universal Links / App Links for the add-registry link, so it also works before the app is
+      installed. This is half (2) of the item above, which describes the work; it sat under a
+      ticked box. Checked 2026-12-20: none of it exists. Nothing in `apps/mobile` sets
+      `associatedDomains` or `intentFilters`.
 - [ ] Have the URL show the bridge ID so we properly get back to the right bridge in various situations.
       STILL OPEN, but narrower than it was: the *series* route already carries `bridgeId` as a
       route param (`SeriesReaderParams` in `app/series/index.tsx`), as do the `/results` See-all
@@ -241,6 +291,8 @@
       in-memory Legend State observable (`observable`, not `persisted$`) with nothing in the URL,
       so a web reload or a deep link into `/` always falls back to the first visible bridge. Its
       own header notes the persistence swap is a one-line change; the URL half is the real work.
+      Checked 2026-12-20: unchanged. `data/selected-bridge.ts` is still an in-memory observable
+      and Browse's screen reads no route param.
 - [x] A fair amount of flashing occurs when switching bridges ( on bot hthe filters and the cards )
       DONE — `(tabs)/index.tsx` now runs a full-home crossfade on a bridge OR page switch instead
       of hard-cutting. The key move is that the switch is *deferred*: `beginCrossfade` stashes the
@@ -278,6 +330,9 @@
       they're the `ListFooterComponent` of the `ChapterScrollList`/`PageThumbList` LegendList that
       now IS the screen's scroller. That's exactly the nesting the original bug is likely to have
       come from, so confirm it still reproduces on device before chasing it.
+      Checked 2026-12-20: the structure is still as described (`ListFooterComponent` of both lists
+      in `components/series/chapters-section.tsx`), and one more thing has changed since: inside
+      an iOS tab the series page is a native push now. Still not re-checked on a device.
 - [x] When there aren't any related series / any content below a direct series page thumbnails, don't show the "Show all" button at all, just paginate
 - [x] Virtual recycled page thumbnails don't show the loading placeholder, they show stale images. Look at how the bridge series cards do it.
 - [x] Add hovering to UI elements in series details view
@@ -379,6 +434,8 @@
       "Off" label; number gets an inline −/+ stepper; string gets an inline text field. Same
       row height/radius/label styling preserved throughout.
 - [ ] Mock data isn't really well mocked right now, it should instead be an artificially injected bridge that serves data exactly the same way (with delays internal to it)
+      Checked 2026-12-20: unchanged. Mock mode is still `data/mock.ts` (about 2,000 lines, with
+      its own simulated delays) chosen in `data/source.ts`, not a bridge.
 - [x] Add a bool filter to a fake bridge so the toggle-filter control can actually be tested.
       First added to the `direct-example` demo bridge ("Illustration Gallery (Demo)"), but it
       still wasn't reachable through the running app after a rebuild+restart, so per feedback
@@ -460,6 +517,12 @@
       registry and asserts the `registry-browse.{bridge,tracker}.<id>.unsupported` / `.install`
       testIDs. The same fixture then unlocks the other registry states real data can't reach: an
       entry with a pending update, a discontinued entry, and an id colliding across two registries.
+      Checked 2026-12-20: still open. `app/registry-browse.tsx` still draws the unsupported state
+      and no flow reaches it. The contract is at `2.1.0` now.
+- [ ] Run the app's unit tests in CI. `apps/mobile` has a `bun test --isolate` suite (955 tests on
+      2026-12-20) and no workflow runs it: `checks.yml` typechecks, lints, and checks testIDs,
+      routes and licence notices, and the build workflows don't test. The core repo's CI does run
+      its own tests. Found by the 2026-12-20 check.
 - [x] Add an **app update notifier** — the app never tells you a newer version exists. iOS gets this
       free from the AltStore/SideStore source (it polls `ios-release` and shows an update badge), so
       this is really an **Android** gap: the only delivery path is the rolling
@@ -498,58 +561,29 @@
 
 ## Publish `@comical/*` packages instead of tsconfig-paths/local-stub hacks
 
-Shipped in PR #32 (`import-comical-contract-types`): `apps/mobile/src/data/api.ts`'s
-hand-rolled `Api*` types (duplicating `@comical/contract`'s zod-inferred shapes) are
-now `import type`/`export type` re-exports of the real types, resolved via a
-`tsconfig.json` `paths` entry pointing straight at the sibling `comical` repo's
-source (`../../../comical/packages/contract/src/index.ts`) — no new dependency, no
-Metro config change. Being type-only, the import is fully erased by Babel before
-Metro bundles anything, so this has zero runtime/CI impact today: confirmed
-`expo export --platform web` builds clean and the served bundle has zero
-`require("@comical/contract")` references.
+Checked 2026-12-20: what this section was written to fix has been fixed another way, and what is
+left is a choice, not a blocker.
 
-- **The catch, confirmed by testing:** this only works because nothing in CI
-  currently runs `tsc`/`bun run typecheck` — verified by temporarily pointing the
-  `tsconfig.json` path at a nonexistent directory (simulating "no sibling `comical`
-  checkout," which is CI's actual state) and re-running `bun run typecheck`: it
-  fails with `TS2307: Cannot find module '@comical/contract'`. So a local `comical`
-  checkout next to `comical-app` is required for type-checking/editor support, but
-  is silently unnecessary for building/shipping — an easy footgun if a typecheck
-  CI step is ever added without also fixing this.
-  - **PARTLY OVERTAKEN (still worth reading, the conclusion changed):** `comical` is a
-    committed **submodule** at `external/comical` now, not a sibling checkout, and every
-    `@comical/*` path in `apps/mobile/tsconfig.json` points there
-    (`../../external/comical/packages/…`) — a dozen of them, not just `contract`. So the
-    "must have a repo checked out *next to* this one" footgun is gone: `git submodule
-    update --init` is enough, and CI can get it with `submodules: true`. What has NOT
-    changed is the second half — CI still runs no typecheck. `.github/workflows/checks.yml`
-    is deliberately only the testID gate + the advisory flow-coverage nudge, and its own
-    header says why: the repo carries unrelated pre-existing lint/type debt (the React
-    Compiler `react-hooks/*` rules, plus `@comical/*` types that need the submodule checked
-    out *and built*). Adding a `typecheck` job is therefore still gated on clearing that
-    debt, not on publishing anything.
-- **Future fix — once `comical` (starting with `@comical/contract`) is published:**
-  drop the `tsconfig.json` paths entry entirely and add it as a real
-  `package.json` dependency resolved through GitHub Packages. This needs the
-  scope-auth infra that used to live here for the (now-removed) `@porksphere/core`
-  stub: an `.npmrc` mapping the scope to `npm.pkg.github.com`, plus a
-  `NODE_AUTH_TOKEN` with `read:packages` on the `bun install` CI steps
-  (`build-android`/`build-ios`/`deploy-web`) — both were deleted when the stub went,
-  so re-add them then. A genuinely published package needs no
-  `watchFolders`/`nodeModulesPaths` Metro hacks (those remain only for the
-  `@comical/*` submodule source resolution). This removes the "must have a sibling
-  checkout" caveat above and makes it safe to add a `typecheck` CI step.
-- **`@comical/library`/`@comical/runtime` are a different, bigger lift:** unlike
-  `@comical/contract` (type-only usage today, could stay a `devDependency`), these
-  are real runtime code Metro must actually bundle for the on-device API→library
-  connectivity the app will eventually need — per `AGENTS.md`, blocked
-  until a Hermes/QuickJS-compatible `BundleEvaluator` exists
-  (`comical/packages/core/src/evaluator.ts`, Node-`vm`/browser-`new Function()`
-  evaluators only today). Once that lands, they'd need the full
-  published-GitHub-Packages-dependency treatment (real `dependency`, Metro resolves
-  through `node_modules` same as above) rather than any tsconfig-paths trick — but if the
-  publish pipeline is already built for `@comical/contract`, extending it to these
-  is close to free.
+- **How it works now.** `comical` is a committed submodule at `external/comical`, and every
+  `@comical/*` import (`contract`, `core`, `library`, `runtime`, `sync`, `downloads`, `registry`,
+  `host-rn`, `host-server`'s router) resolves to its source: through `paths` in
+  `apps/mobile/tsconfig.json` for types, and through `watchFolders` / `extraNodeModules` in
+  `metro.config.js` for the bundle. The runtime packages are bundled and run on device today, so
+  "blocked until a Hermes/QuickJS `BundleEvaluator` exists" no longer applies.
+- **CI typechecks.** The `types-and-lint` job in `checks.yml` checks out the submodule, installs
+  its dependencies, and runs typecheck (mobile and desktop) and lint at zero warnings. A broken
+  type import that nobody notices, which this section warned about, can't happen now.
+- **What publishing would still buy.** A real `package.json` dependency in place of the tsconfig
+  paths and the Metro settings, and no submodule bump for each core change. What it costs: a
+  publish pipeline in `comical`, and scope auth in this repo's CI (an `.npmrc` mapping the scope
+  to `npm.pkg.github.com` and a `NODE_AUTH_TOKEN` with `read:packages` on every `bun install`
+  step; both went when the old `@porksphere/core` stub did). The native hosts are consumed by
+  source from the submodule either way (comical's `CLAUDE.md`, "Native hosts"), so the submodule
+  would stay.
+- [ ] Decide: publish, or keep the submodule as the one way in and delete this section.
+
+History: PR #32 first replaced the hand-rolled `Api*` types in `data/api.ts` with re-exports of
+`@comical/contract`'s, through a tsconfig path at a sibling checkout.
 
 ## ~~Perf: virtualize composed-home rails (mount/memory — NOT scroll)~~ — SHIPPED
 
@@ -621,11 +655,16 @@ remount to crossfade. The rail heading itself became the drill-down (`46be4c8`).
 A **release** build was confirmed janky (2026-07) — so this is real, not dev-mode overhead. All the
 dev-profile wins (`8efaf7f`→`7f83bbb`) shipped; remaining plan, in order:
 
+Checked 2026-12-20: A is done, and its profile put the cost in render churn and allocation, both
+fixed (below). B, C and D were the branches to take depending on that profile, and are kept as
+what to reach for if a new release profile points there. Nothing here is open otherwise.
+
 - **A. Get a release profile (DO FIRST).** `react-native-release-profiler` works in release. Link
   its pod into a release build, expose start/stop behind the Settings toggle instead of `__DEV__`,
   and — release has no Metro to receive the upload — have `stopProfiling(true)` save the trace to
   device Files and share it out (OS share sheet). One capture of the janky moment ranks B/C/D:
-  Fabric commit vs image decode vs bridge marshaling. **In progress.**
+  Fabric commit vs image decode vs bridge marshaling. **Done**: a profiling release build exists
+  (`PROFILING_ENABLED`, `docs/PROFILING.md`), and what the capture led to is below.
 - **B. If it's the embedded bridge/fetch.** Scraping runs off-thread in the native engine
   (JSC/QuickJS), BUT the `@comical/host-server` router, the cross-engine proxy marshaling (JSON in/out),
   and result processing (`JSON.parse` + React-Query normalize/dehydrate) all run **on the Hermes JS
@@ -640,7 +679,9 @@ dev-profile wins (`8efaf7f`→`7f83bbb`) shipped; remaining plan, in order:
 - **D. If it's image decode.** Ensure bridges serve **thumbnail-sized** covers, not full-res
   (downsample at source / via expo-image); limit concurrent decodes. Many full-res decodes during a
   fast fling is a classic RN scroll killer. (Cover-size audit of the API-based bridge in progress —
-  it passes covers through from the source un-resized, so cover size = whatever the source stores.)
+  it passes covers through from the source un-resized, so cover size = whatever the source stores.
+  Checked 2026-12-20: that audit can't be followed up from here, the bridges live outside both
+  repos.)
 
 ### What actually shipped from A (release profile, 2026-07-12)
 Release profile (real binary, dev noise gone): **80% idle** — the felt jank is spikes, not load. Top
@@ -678,6 +719,12 @@ turned out to be the reading strip growing a segment mid-gesture (fixed — `col
 `addPrev`/`addNext` in `SeriesReaderInstance`'s stitching memo). Neither of these is that bug, and
 neither blocks anything; they're the two things in that trace still unexplained.
 
+Checked 2026-12-20: both are still unexplained, and the code has moved. The stitching memo is in
+`components/series/reader-page.tsx` now; the `page mount` / `page loaded` traces still exist. The
+reveal is `useZoomSurfaceList` in `lib/zoom-surface-list.ts`, still centring with
+`viewPosition: 0.5`. Inside an iOS tab the series page opens by native push and none of this runs,
+so both threads concern Android, the web and the root `/series` route.
+
 ### The same page reports `loaded` five times
 
 `page loaded p=25` fires at 10578, 10655, 11041, 12370 and 12372 in one collapse, and eleven
@@ -709,6 +756,11 @@ trade is the lever.
 Sync is built and covered end to end by tests (two in-process phones against a real server), and
 has been run in the browser and the desktop app. None of the below blocks it; the first item is the
 one that decides whether it can be trusted.
+
+Checked 2026-12-20: the four open items are still open. Rounds still run only on launch, on return
+to the foreground and after local writes (`data/sync/index.ts`, `controller.ts`). The sync flows
+are `scan-sync-server` and `library-sync`, both under `e2e/mobile`; nothing runs inside the
+desktop shell.
 
 - [ ] **Sync a real phone.** Never done. Export a backup first (Settings → General → Library
       backup), pair with the dev host-server or the desktop app, and check: the phone's library
@@ -754,19 +806,19 @@ work to do before one that matters does.
 **What a page costs today.** One image, each way:
 
 1. Hermes encodes the bytes to base64 in JS and `JSON.stringify`s the call
-   (`pageImageToWire` in `@comical/host-rn`'s `proxy-bridge.ts`).
+   (`pageImageToWire`, called from `@comical/host-rn`'s `proxy-bridge.ts`).
 2. The Expo module takes the string, and the native context escapes it into a JS string literal
    and evaluates `comical_call("processPageImage", "<that literal>")`
    (`callJson` in `ComicalBridgeContext.swift` / `.kt`): the engine parses megabytes of source.
 3. The harness `JSON.parse`s it and decodes the base64 in JS (`pageImageFromWire` in
    `host-native`'s `runtime.ts`), in an engine with no JIT.
-4. The same four steps back, for the bytes the bridge returns.
+4. The same three steps in reverse, for the bytes the bridge returns.
 
 Timed for a 1.5 MB image, on a desktop CPU and not a phone: the harness's half alone (steps 3 and
 its mirror) is about 145 ms in JavaScriptCore without its JIT and about 315 ms in QuickJS (its
 WebAssembly build, slower than the native one the app links). Hermes pays about the same again
 for its half, and step 2 is on top and unmeasured. A bridge's own work on the bytes comes after
-that: a table-driven AES-CTR in plain JS took 700–950 ms for the same image in those engines.
+that: a block cipher written in plain JS took 700–950 ms for the same image in those engines.
 
 - [ ] **Measure it on a device first.** A dev build, a test bridge that declares `bytes` and
       returns what it was given, and the time from the image route's fetch to its response, on an
