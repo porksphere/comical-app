@@ -741,3 +741,57 @@ one that decides whether it can be trusted.
 - [ ] **Maestro flow for the desktop-only settings rows** ("Sync with your phone", "Pair a
       phone" and the paired-phone list, tray, open at login). They only render inside the desktop
       shell, which the flows don't run in.
+
+## Page image bytes: a binary channel to the bridge (2026-12-20)
+
+A bridge that declares `images.process.bytes` is handed each marked page's image and answers with
+bytes of its own (`processPageImage`, see `docs/ARCHITECTURE.md` → "Processed page images"). On a
+server and in the desktop shell the bridge runs in the host's process and the bytes are passed as
+they are. On a phone every call to a bridge is JSON text, so the bytes go as base64, and that is
+the whole cost of the feature there. No bridge in either repo declares `bytes` yet; this is the
+work to do before one that matters does.
+
+**What a page costs today.** One image, each way:
+
+1. Hermes encodes the bytes to base64 in JS and `JSON.stringify`s the call
+   (`pageImageToWire` in `@comical/host-rn`'s `proxy-bridge.ts`).
+2. The Expo module takes the string, and the native context escapes it into a JS string literal
+   and evaluates `comical_call("processPageImage", "<that literal>")`
+   (`callJson` in `ComicalBridgeContext.swift` / `.kt`): the engine parses megabytes of source.
+3. The harness `JSON.parse`s it and decodes the base64 in JS (`pageImageFromWire` in
+   `host-native`'s `runtime.ts`), in an engine with no JIT.
+4. The same four steps back, for the bytes the bridge returns.
+
+Timed for a 1.5 MB image, on a desktop CPU and not a phone: the harness's half alone (steps 3 and
+its mirror) is about 145 ms in JavaScriptCore without its JIT and about 315 ms in QuickJS (its
+WebAssembly build, slower than the native one the app links). Hermes pays about the same again
+for its half, and step 2 is on top and unmeasured. A bridge's own work on the bytes comes after
+that: a table-driven AES-CTR in plain JS took 700–950 ms for the same image in those engines.
+
+- [ ] **Measure it on a device first.** A dev build, a test bridge that declares `bytes` and
+      returns what it was given, and the time from the image route's fetch to its response, on an
+      iPhone and on a mid-range Android phone. Nothing above was timed on one.
+- [ ] **Carry the bytes as binary.** The JSON call stays as it is, and the bytes ride beside it:
+      - `@comical/host-rn`: `NativeBridgeRuntime.callBridge` gains an optional `Uint8Array`
+        argument and result, and `proxy-bridge.ts` stops calling `pageImageToWire`.
+      - The Expo module (`modules/comical-runtime`): Expo modules take and return typed arrays
+        without a copy through base64.
+      - iOS (`ComicalBridgeContext.swift`): call `comical_call` as a function with arguments
+        (`JSValue.call(withArguments:)`), not as evaluated source, and hand the bytes over with
+        `JSObjectMakeTypedArrayWithBytesNoCopy`.
+      - Android (`ComicalBridgeContext.kt`): quickjs-kt maps `ByteArray` to `Int8Array` and
+        `UByteArray` to `Uint8Array` in both directions; pass the bytes as a bound function's
+        argument or result, not inside the evaluated call.
+      - `host-native`'s `runtime.ts` takes the array as it comes and stops calling
+        `pageImageFromWire` / `pageImageToWire`. Both native contexts change together, then
+        `bun run build:native` and a fresh dev-client build (comical's `CLAUDE.md`, "Native hosts").
+      - Nothing a bridge sees changes: it is handed a `Uint8Array` today and would be then.
+- [ ] **`crypto.subtle` in the bridge's sandbox, only if a real bridge needs it.** With the
+      crossing gone, what is left is the bridge's own arithmetic in an interpreter. The standard
+      WebCrypto interface over CommonCrypto and `javax.crypto` would make a cipher native on the
+      phones; Node, Bun and browsers have it already. It is a general platform feature and names
+      no source, but it is a new capability in four places (`buildBridgeGlobals`, both native
+      contexts, the docs), so it waits for a bridge that is too slow without it.
+- [ ] **A cheaper Hermes half, if binary is far off.** `proxy-bridge.ts` could take a base64
+      codec from the embedder (a native one) in place of the plain-JS one. Smaller than the real
+      fix and thrown away by it.

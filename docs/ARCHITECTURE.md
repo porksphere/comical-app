@@ -63,19 +63,31 @@ with no registry (for local dev, seed one via a gitignored `.env.local`'s `EXPO_
 
 ## Processed page images
 
-Some sources serve page images that can't be shown as fetched: encrypted, or cut into pieces and
-reassembled out of order. Comical handles them the way other sandboxed readers do — the bridge
-holds the logic, the client the pixels — and the app's half is drawing.
+A bridge can have a say in how a page's image is shown: which bytes are served for it, and how its
+picture is laid out. Comical splits that the way other sandboxed readers do — the bridge holds the
+logic, the client the pixels — and the app's half is drawing.
 
-**The split.** A bridge marks such a page `Page.process` and implements the processing hooks it
-declares in `BridgeInfo.images.process`. The host's image route fetches the page, runs the bridge's
-byte transforms (data, applied by core in plain JS), reads the decoded image's size, asks the bridge
-for a layout — an output size and a list of draw operations, today only `copy` one rectangle to
-another — checks it, and serves the decoded bytes with the layout in the `Comical-Page-Layout`
-header (`encodePageLayout` / `decodePageLayout` in `@comical/contract`). The host never touches a
-pixel; the bridge never sees one. Pixels in a bridge would mean decoding images in plain JS on
-JavaScriptCore and QuickJS, which run without a JIT inside an app — seconds a page, and no decoder
-at all for some formats sources serve.
+**The split.** A bridge marks such a page `Page.process` and implements `processPageImage`, which it
+declares in `BridgeInfo.images.process`. The host's image route fetches the page, reads its size
+from its header and asks the bridge once: with the size and the response alone, or, for a bridge
+that declares `bytes`, with the image itself, which the bridge may answer with bytes of its own to
+serve in its place. What a bridge does to those bytes is its own code; the core and the app hold
+none of it and know nothing of any source's format. The bridge can also answer with a layout — an
+output size and a list of draw operations, today only `copy` one rectangle to another — which the
+route checks and serves beside the bytes in the `Comical-Page-Layout` header (`encodePageLayout` /
+`decodePageLayout` in `@comical/contract`). The host never touches a pixel, and a bridge never
+draws one: pixels in a bridge would mean decoding images in plain JS on JavaScriptCore and QuickJS,
+which run without a JIT inside an app — seconds a page, and no decoder at all for some formats
+sources serve.
+
+**On a phone the bytes cross as text.** There the bridge runs in an engine of its own behind a call
+channel that carries JSON, so a bridge that asks for bytes gets them as base64 and answers the same
+way, encoded and decoded at both ends (`pageImageToWire` / `pageImageFromWire` in
+`@comical/contract`, called by `@comical/host-rn`'s proxy and by the native harness). In engines
+with no JIT that is on the order of a tenth of a second a megabyte at each end (timed in those
+engines on a desktop CPU, not on a phone), before the bridge has done anything. A bridge that asks
+for no bytes pays nothing, and a server or the desktop shell, where the bridge runs in the host's
+own process, passes the bytes as they are. Carrying them as binary on device is in `todo.md`.
 
 **Drawn once, where it's decoded.** `resolveAssetSource` (`src/data/api.ts`) is where every page
 the reader shows already turns into something `<Image>` can load. A response carrying a layout is
@@ -95,7 +107,7 @@ there whether or not the URL is marked — which is what makes the device's down
 already drawn.
 
 **Downloads.** A page downloaded on this device is stored drawn (the downloader resolves it like the
-reader does), so offline it is an ordinary file. A server's download engine stores the decoded bytes
+reader does), so offline it is an ordinary file. A server's download engine stores the served bytes
 with the layout beside them and serves a downloaded page's file with the same header; its chapter
 summary says `processed`, which is how the remote offline index knows to mark those pages. A layout
 holding an operation this client doesn't know is shown as it came, never guessed at.

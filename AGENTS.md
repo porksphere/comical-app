@@ -1148,7 +1148,7 @@ transport and `peekResolvedAssetSource` never answers it synchronously. Rules th
   any of them sees it.
 - **`draw-layout` is imported lazily.** It brings Skia, and `api.ts` is loaded by plain-JS tests.
 - **The device's downloads are stored drawn; a server's are not.** A page saved on the device came
-  through the resolver; a server keeps decoded bytes plus the layout and sends the header with the
+  through the resolver; a server keeps the served bytes plus the layout and sends the header with the
   file. Don't mark device downloads; do mark a server's processed chapters (`index-cache.ts`).
 - **An operation the client doesn't know shows the page as it came** (`layoutCopies` returns
   undefined). Adding one is a contract variant first, then a case in `layoutCopies` and both drawers.
