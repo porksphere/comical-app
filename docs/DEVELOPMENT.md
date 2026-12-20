@@ -398,12 +398,73 @@ libraries inside a package's prebuilt binary (Skia and what Skia is built with, 
 the Material Symbols, and source adapted from another project. Code copied or adapted into the
 repository gets an entry there and in `THIRD_PARTY_NOTICES.md`.
 
-`bun run check:licenses` (CI) confirms the committed file is well formed, within the policy, in
-step with `components.json`, and covers the native harness, which is built in the submodule and so
-is the one bundle not checked as it is written.
+`bun run check:licenses` (CI) confirms the committed file is well formed, within the policy, and
+in step with `components.json` and `embedded.json`, and that it covers the native harness (built
+in the submodule, so the one bundle not checked as it is written) and every package the
+autolinkers link.
 
-The native libraries CocoaPods and Gradle link (the image loaders, OkHttp, the crash reporter's
-native half) are not in the file yet.
+### What the native builds link
+
+A native build links more than its bundle holds: the pods CocoaPods resolves on iOS, and Gradle's
+release classpath on Android. They are of three kinds.
+
+- **An installed package's own native code** (`expo-image`, `react-native-screens`). The two
+  autolinkers name these, and `bun run licenses` lists each for the platform that links it,
+  whether or not its JavaScript reached the bundle. The packages only a development build links
+  are among them.
+- **A library a package brings with it** (OkHttp, Glide, Folly, Hermes, AndroidX): somebody
+  else's work, fetched by CocoaPods or Gradle. Each has an entry in `components.json`, and
+  `scripts/licenses/native.json` says which entry accounts for which library. `pods` goes by pod
+  name. `maven` goes by `group:artifact`, by group, or by `prefix.*` for a group and every group
+  under it, the most exact winning. `swift` holds the Swift packages Expo's prebuilt frameworks
+  were built with, read from each package's `spm.config.json`. The entry named can be a package,
+  where the library is that package under another name (`com.facebook.react` is `react-native`).
+- **Notices inside a library**, below.
+
+Each build checks itself:
+
+- **Android.** `plugins/with-licence-notices.js` applies `scripts/licenses/android.gradle` to the
+  app. A release build lists what its classpath resolved to and stops on an artifact `native.json`
+  does not name, a project whose package is not listed for Android, or a notice that is not kept.
+  `./gradlew :app:checkLicenceNotices` runs that alone, with nothing compiled.
+- **iOS.** `node scripts/licenses/cli.js linked ios ios/Podfile.lock`, a step of the iOS build
+  after `pod install`. A pod installed from a package's folder is that package, and a pod from
+  one of the app's own modules is the app's. Every other pod has to be named in `native.json`.
+
+When one stops on a package, run `bun run licenses`. When it stops on anything else: find the
+library's licence at the version linked, put its text under `scripts/licenses/components/`, add
+its entry to `components.json` and its line to `native.json`, and then run it. A hand-kept entry
+is not put to the policy, so read the licence first. The same decision applies to it as to a
+package.
+
+Two of those entries are not open-source licences. Google Play services (with the Install
+Referrer and ODML libraries) is under the Android Software Development Kit License, and ML Kit
+under Google's ML Kit terms. `expo-camera` brings ML Kit and the Play services it scans with,
+`expo-application` the Install Referrer, and `expo-notifications` Firebase Messaging, whose own
+code is Apache-2.0.
+
+### Notices inside Android libraries
+
+Google's Android libraries are closed binaries, and each carries the notices of the open-source
+work inside it as `third_party_licenses.json` in its AAR. The Gradle task reads them out, and
+`scripts/licenses/embedded.json` keeps them: a text that a longer one of the same name already
+holds is dropped, and names whose texts say the same thing share one. Each name becomes an entry
+of its own, its licence given as “See its notice”, or joins the entry of that name where the file
+already has one.
+
+A release build stops when a library carries a notice `embedded.json` does not hold, which a
+version bump of those libraries can bring. The build has written what it read to
+`android/app/build/licence-notices/embedded.json`, and CI uploads that folder as
+`licence-notices-linked` when the build fails:
+
+```sh
+cd apps/mobile
+node scripts/licenses/cli.js embedded android/app/build/licence-notices/embedded.json
+bun run licenses
+```
+
+The first command rewrites `embedded.json` whole from what was read, so it also drops a notice
+the libraries no longer carry.
 
 ## Crash monitoring
 

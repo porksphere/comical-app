@@ -1322,8 +1322,8 @@ keep from the capsules.
 
 # Licence notices: every bundle is checked against a committed list
 
-`src/data/licenses/notices.json` holds every package the bundles ship and every hand-listed
-component, each with its licence text; Settings → About → Open-source licenses shows it. A
+`src/data/licenses/notices.json` holds every package the bundles ship or the native builds link
+and every hand-listed component, each with its licence text; Settings → About → Open-source licenses shows it. A
 production bundle that holds a package the file does not list stops the build
 (`scripts/licenses/metro.js`; the desktop shell's in `build-main.ts`), so a new or changed
 dependency means `bun run licenses` in `apps/mobile` and committing the file. See
@@ -1335,8 +1335,15 @@ dependency means `bun run licenses` in `apps/mobile` and committing the file. Se
 - **Code copied or adapted from another project, and anything inside a prebuilt binary, is listed
   by hand**: an entry in `scripts/licenses/components.json` with its licence text beside it, and in
   `THIRD_PARTY_NOTICES.md`. No bundler sees either.
-- **Never edit `notices.json` by hand.** `check:licenses` compares it with `components.json`, and
-  the next `bun run licenses` rewrites it.
+- **A library a native build links is named in `scripts/licenses/native.json`** with the entry
+  that accounts for it: a pod CocoaPods fetches, a Maven artifact, a Swift package inside one of
+  Expo's prebuilt frameworks. The Android release build (`scripts/licenses/android.gradle`) and
+  the iOS build's step after `pod install` stop on one that is not. An installed package's own
+  native code needs no line: the autolinkers name it and `bun run licenses` lists it.
+- **`scripts/licenses/embedded.json` is written by `cli.js embedded`**, from the notices the
+  Gradle build reads out of Google's Android libraries. Never by hand.
+- **Never edit `notices.json` by hand.** `check:licenses` compares it with `components.json` and
+  `embedded.json`, and the next `bun run licenses` rewrites it.
 
 # Testing: new screens need a flow
 

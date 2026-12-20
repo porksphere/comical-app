@@ -295,6 +295,13 @@ jobs:
         run: pod install
         working-directory: apps/mobile/ios
 
+      # The pods are the one part of the app no bundler sees and no Linux job can resolve, so
+      # this is where they are held to the licence notices (docs/DEVELOPMENT.md → "Licence
+      # notices"). Android's half runs inside its Gradle build.
+      - name: Check the licence notices cover the pods
+        run: node scripts/licenses/cli.js linked ios ios/Podfile.lock
+        working-directory: apps/mobile
+
       # Version precedence: an explicit `version` input (release.yml passes the git tag) wins;
       # otherwise nightly and ios-pr builds get `<app.json base>.<Nth build of this
       # release series>` — see .github/scripts/compute-build-version.sh for how N is derived and
