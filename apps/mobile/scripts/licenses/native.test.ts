@@ -29,6 +29,8 @@ const LOCK = `PODS:
   - boost (1.84.0)
   - EXConstants (18.0.9):
     - ExpoModulesCore
+  - ExpoImage (58.0.12):
+    - ExpoModulesCore
   - ExpoModulesCore (3.0.21):
     - React-Core
   - HomeWidgets (1.0.0):
@@ -55,6 +57,8 @@ EXTERNAL SOURCES:
     :podspec: "../node_modules/react-native/third-party-podspecs/boost.podspec"
   EXConstants:
     :path: "../node_modules/expo-constants/ios"
+  ExpoImage:
+    :podspec: "../node_modules/expo-image/ios/ExpoImage.podspec"
   ExpoModulesCore:
     :path: "../node_modules/expo-modules-core"
   HomeWidgets:
@@ -77,7 +81,7 @@ describe('parsePodfileLock', () => {
   const { pods, sources } = parsePodfileLock(LOCK);
 
   test('each pod once, a subspec under its pod, a dependency not counted for itself', () => {
-    expect(pods).toEqual(['EXConstants', 'ExpoModulesCore', 'HomeWidgets', 'RNSentry', 'React-Core', 'SocketRocket', 'boost']);
+    expect(pods).toEqual(['EXConstants', 'ExpoImage', 'ExpoModulesCore', 'HomeWidgets', 'RNSentry', 'React-Core', 'SocketRocket', 'boost']);
   });
 
   test('where each pod outside the spec repositories comes from', () => {
@@ -147,12 +151,13 @@ describe('packageAt', () => {
 
 describe('podsUncovered', () => {
   install('expo-constants');
+  install('expo-image');
   install('expo-modules-core');
   install('react-native');
   install('@sentry/react-native');
   const lockfile = write('ios/Podfile.lock', LOCK);
   const listed = (name: string, surfaces = ['ios'], license = 'MIT') => ({ name, license, in: surfaces, text: 'T' });
-  const packages = [listed('expo-constants'), listed('expo-modules-core'), listed('react-native'), listed('@sentry/react-native')];
+  const packages = [listed('expo-constants'), listed('expo-modules-core'), listed('react-native'), listed('@sentry/react-native'), listed('expo-image')];
   const claims = { pods: { boost: 'Boost', SocketRocket: 'SocketRocket' } };
 
   test('every pod accounted for', () => {
@@ -165,7 +170,12 @@ describe('podsUncovered', () => {
     expect(podsUncovered(lockfile, document, claims)).toEqual(['expo-constants (MIT)']);
   });
 
-  test('a pod from a spec repository or a podspec is named, or reported', () => {
+  test("a pod from a podspec inside a package is that package's too", () => {
+    const document = toDocument([...packages.slice(0, 4), listed('Boost'), listed('SocketRocket')]);
+    expect(podsUncovered(lockfile, document, claims)).toEqual(['expo-image (MIT)']);
+  });
+
+  test('a pod from a spec repository or a third-party podspec is named, or reported', () => {
     const document = toDocument([...packages, listed('Boost'), listed('SocketRocket')]);
     expect(podsUncovered(lockfile, document, { pods: { boost: 'Boost' } })).toEqual(['SocketRocket (nothing in scripts/licenses/native.json names the entry that covers it)']);
     expect(podsUncovered(lockfile, document, {})).toHaveLength(2);

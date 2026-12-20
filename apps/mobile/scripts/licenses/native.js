@@ -83,10 +83,15 @@ function unclaimed(libraries, table, surface, document) {
   return missing;
 }
 
+// Where React Native keeps the podspecs of other people's libraries: each fetches its source from
+// elsewhere, so a pod from one is never react-native's own.
+const THIRD_PARTY = /(^|\/)third-party-podspecs\//;
+
 /**
- * What an iOS build links that the notices do not cover. A pod installed from a folder is that
- * folder's package, or the app's own module where no package holds it. Every other pod (a spec
- * repository's, or one a podspec fetches) is somebody else's work and has to be named.
+ * What an iOS build links that the notices do not cover. A pod installed from a package's folder,
+ * or from a podspec inside one (how a prebuilt module is installed), is that package, and the
+ * app's own module where no package holds it. Every other pod (a spec repository's, or one of the
+ * third-party podspecs) is somebody else's work and has to be named.
  */
 function podsUncovered(lockfile, document, claims) {
   const { pods, sources } = parsePodfileLock(fs.readFileSync(lockfile, 'utf8'));
@@ -94,8 +99,8 @@ function podsUncovered(lockfile, document, claims) {
   const dirs = [];
   for (const pod of pods) {
     const source = sources.get(pod);
-    const folder = source?.kind === 'path' && !claimed(claims.pods, pod);
-    if (!folder) named.push(pod);
+    const local = source && !claimed(claims.pods, pod) && !(source.kind === 'podspec' && THIRD_PARTY.test(source.at));
+    if (!local) named.push(pod);
     else dirs.push(packageAt(path.resolve(path.dirname(lockfile), source.at)));
   }
   return [...unclaimed(named, claims.pods, 'ios', document), ...uncovered(dirs.filter(Boolean), 'ios', document)];

@@ -428,8 +428,10 @@ Each build checks itself:
   does not name, a project whose package is not listed for Android, or a notice that is not kept.
   `./gradlew :app:checkLicenceNotices` runs that alone, with nothing compiled.
 - **iOS.** `node scripts/licenses/cli.js linked ios ios/Podfile.lock`, a step of the iOS build
-  after `pod install`. A pod installed from a package's folder is that package, and a pod from
-  one of the app's own modules is the app's. Every other pod has to be named in `native.json`.
+  after `pod install`. A pod installed from a package's folder, or from a podspec inside one (how
+  a prebuilt module arrives), is that package, and a pod from one of the app's own modules is the
+  app's. Every other pod has to be named in `native.json`: one from a spec repository, or from
+  React Native's `third-party-podspecs`.
 
 When one stops on a package, run `bun run licenses`. When it stops on anything else: find the
 library's licence at the version linked, put its text under `scripts/licenses/components/`, add
