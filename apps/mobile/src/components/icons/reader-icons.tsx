@@ -4,7 +4,7 @@ import type { IconProps } from './ui-icons';
 
 export const SettingsIcon = ({ color, size = 16 }: IconProps) => <Settings color={color} size={size} />;
 // The chapter-skip pair flanking the reader's page slider — lucide's equivalents of
-// Material's SkipPrevious/SkipNext, which is what Mihon's chapter navigator uses.
+// Material's SkipPrevious/SkipNext.
 export const SkipBackIcon = ({ color, size = 16 }: IconProps) => <SkipBack color={color} size={size} />;
 export const SkipForwardIcon = ({ color, size = 16 }: IconProps) => <SkipForward color={color} size={size} />;
 export const WarnIcon = ({ color, size = 16 }: IconProps) => <AlertTriangle color={color} size={size} />;

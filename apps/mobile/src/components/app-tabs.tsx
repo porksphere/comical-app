@@ -422,7 +422,7 @@ export default function AppTabs() {
   }, []);
 
   // Native only: slide the whole bar off-screen as the screen scrolls down, back in as it scrolls up,
-  // tracking the finger 1:1 (X/Twitter-style) rather than flipping between two states. Read straight
+  // tracking the finger 1:1 rather than flipping between two states. Read straight
   // off the shared value on the UI thread — no store subscription, no state, and so no render on the
   // frames the bar moves. `tabBarProgress` stays 0 on web, where the opacity fade above hides it
   // instead, and while a desktop viewport shows the top nav there is no bar mounted to move.
@@ -599,7 +599,7 @@ export default function AppTabs() {
                   paddingBottom: Math.max(insets.bottom, Spacing.two),
                   // Web: fade to a faint ghost (still touchable, so tapping where it sits brings it
                   // back) while scrolling down. Native: slide the whole bar down out of view instead
-                  // (`slideStyle`), continuously tracking scroll position X/Twitter-style. Either way
+                  // (`slideStyle`), continuously tracking scroll position. Either way
                   // the bar is an absolute overlay (see styles.bottomBar), so screen content scrolls
                   // behind it rather than being clipped by a dead strip — and, now that the bar is
                   // opaque, is revealed by the bar getting out of the way.

@@ -100,14 +100,13 @@ export function printWindow(aspect: number): { left: number; right: number; top:
   return { left: PRINT.border, right: PRINT.border, top: ends, bottom: ends };
 }
 
-/** A bound book's corner: Apple Books' own, measured on an iPhone at about 1.2 pt whatever the book's
- *  size. A rounder corner is the quickest way to make a book read as an app tile. (These were once
- *  fitted against the web build, whose squircle cuts far less than iOS's continuous corner, and came
- *  out two and a half times rounder on a device.) */
+/** A bound book's corner: about 1.2 pt on an iPhone, whatever the book's size. A rounder corner is
+ *  the quickest way to make a book read as an app tile. (These were once fitted against the web
+ *  build, whose squircle cuts far less than iOS's continuous corner, and came out two and a half
+ *  times rounder on a device.) */
 export const BOUND_CORNER = { phone: 1.5, desktop: 2 } as const;
 
-/** An unbound webtoon pane rounds further, as Apple Books rounds a square audiobook cover (about 3 pt)
- *  against its books. */
+/** An unbound webtoon pane rounds further (about 3 pt), as a square cover does beside bound books. */
 export const LOOSE_CORNER = { phone: 3, desktop: 5 } as const;
 
 /** A photo print's corner: barely rounded, as paper is. */

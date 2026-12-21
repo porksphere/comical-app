@@ -165,7 +165,7 @@ export function useInlineHeadingStyle(hidden: boolean, pin?: InlineHeadingPin) {
  * That is not a preference, it is the convention: iOS pins the header itself and fades a MATERIAL
  * in behind it (Photos does exactly this; `.listStyle(.plain)` did it for free through iOS 18), and
  * the floating-pill treatment belongs to surfaces whose separator is a pill inline as well
- * (WhatsApp's date bubble). This tried the in-between — a heading morphing into a differently
+ * (a chat's date bubble). This tried the in-between — a heading morphing into a differently
  * styled chip — and every mismatch it produced (type size, then baseline, then gutter) had to be
  * hand-corrected, because no convention was keeping them the same. Rendering one component in two
  * places keeps them the same by construction.

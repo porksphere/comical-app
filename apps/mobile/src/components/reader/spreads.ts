@@ -47,7 +47,7 @@ export function isStripPage(size: Size | undefined): boolean {
 }
 
 // Halves of one printed sheet scan alike; a page whose shape differs by more than this (a credits
-// page, an insert from another source) is a different sheet and doesn't pair. Mihon's tolerance.
+// page, an insert from another source) is a different sheet and doesn't pair.
 const PAIR_ASPECT_TOLERANCE = 0.1;
 
 /** Whether two pages are shaped alike enough to share a spread. Unknown pairs, like it's portrait. */
@@ -128,7 +128,7 @@ export function lastPageOf<T extends SpreadPage>(spread: Spread<T>): number {
 }
 
 /**
- * The page a spread reports as read: its FIRST, as Tachiyomi's forks, Kavita and YACReader record a
+ * The page a spread reports as read: its FIRST, as readers commonly record a
  * spread — except a chapter's final spread, which reports its last, since a chapter is finished
  * only once its last page has been reported. `pages` is the list the spread indexes into.
  */
@@ -138,8 +138,8 @@ export function reportedPage<T extends SpreadPage>(spread: Spread<T>, pages: rea
   return !after || after.pageNumber === 1 ? last : spread.first;
 }
 
-/** The counter's text for a spread on screen, 1-based and in screen order, as Tachiyomi's forks
- *  and Suwayomi print it: "3-4", or "4-3" right-to-left. */
+/** The counter's text for a spread on screen, 1-based and in screen order, as readers commonly
+ *  print it: "3-4", or "4-3" right-to-left. */
 export function spreadRangeLabel(first: number, last: number, rtl: boolean): string {
   return rtl ? `${last + 1}-${first + 1}` : `${first + 1}-${last + 1}`;
 }

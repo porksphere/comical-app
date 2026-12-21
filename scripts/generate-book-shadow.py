@@ -1,12 +1,12 @@
 """Generate the soft shadow drawn under a book cover, and its dark-mode glow (Settings -> General ->
 Book covers).
 
-A soft shadow is most of what makes Apple Books' covers read as objects, and a live one is what a
+A soft shadow is most of what makes a book cover read as an object, and a live one is what a
 scrolling grid can't afford: a boxShadow is a masked shadow layer per card on iOS and a BlurMaskFilter
 paint on Android, rebuilt whenever a recycled card changes size. So the blur happens once, here, and
 every card stretches the same pictures under itself.
 
-Measured off Apple Books on an iPhone, in units of the cover's width:
+In units of the cover's width:
   light: a neutral shadow, about 0.22 at the foot, half that a tenth of the way down and gone by
          about 0.2; about 0.08 at the sides, gone within about 0.07.
   dark:  the same shape as a glow in the COVER'S OWN COLOURS — the foot about a quarter of the

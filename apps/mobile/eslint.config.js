@@ -11,7 +11,7 @@ module.exports = defineConfig([
     // A suppression that outlives its reason is worse than the warning it silenced — it reads as
     // "we thought about this" when nobody has since the code moved on. ESLint only warns about a
     // directive that no longer suppresses anything; make it fail instead, so the reasons attached to
-    // every `-- …` (see AGENTS.md → "Suppressing a React Compiler rule") stay true or get deleted.
+    // every `-- …` (see docs/ARCHITECTURE.md → "Suppressing a React Compiler rule") stay true or get deleted.
     linterOptions: {
       reportUnusedDisableDirectives: "error",
     },

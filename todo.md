@@ -121,7 +121,7 @@ pass found.
       square crop, downsampling its 2:3 variant app-side is the only remaining size lever.
       Checked 2026-12-20: half answered. expo-image's `allowDownscaling` is on by default, so
       Android already decodes a cover at its view's size, and the reader has its own `downsample`
-      setting (AGENTS.md → "Downsampling is the reader's choice"). On iOS the default decodes the
+      setting (docs/READER.md → "Downsampling is the reader's choice"). On iOS the default decodes the
       source whole and redraws it smaller afterwards unless `enforceEarlyResizing` is passed, and
       only the reader passes it (`components/reader/reader-page.tsx`). What is left: try it on the
       card's cover (`components/series-card.tsx`) and measure a fast fling on an iPhone. Early
@@ -578,7 +578,7 @@ left is a choice, not a blocker.
   publish pipeline in `comical`, and scope auth in this repo's CI (an `.npmrc` mapping the scope
   to `npm.pkg.github.com` and a `NODE_AUTH_TOKEN` with `read:packages` on every `bun install`
   step; both went when the old `@porksphere/core` stub did). The native hosts are consumed by
-  source from the submodule either way (comical's `CLAUDE.md`, "Native hosts"), so the submodule
+  source from the submodule either way (comical's `AGENTS.md`, "Native hosts"), so the submodule
   would stay.
 - [ ] Decide: publish, or keep the submodule as the one way in and delete this section.
 
@@ -617,7 +617,7 @@ already optimized in the perf commits `8efaf7f`→`7f83bbb`).
 **Fix (only if a rail-heavy composed home shows an enter/mount lag):** make the rails
 **virtualized items of the vertical list** instead of header children — outer `data` =
 `[rail-1 … rail-N, grid-rows…]`, `renderItem` switching on item type (`<Rail>` vs card-row), so
-off-screen rails unmount (the Netflix-home pattern).
+off-screen rails unmount.
 
 **Caveats / why it's not obviously worth it:**
 - Does **nothing** for the scroll-commit jank (rails don't commit during scroll).
@@ -836,7 +836,7 @@ that: a block cipher written in plain JS took 700–950 ms for the same image in
         argument or result, not inside the evaluated call.
       - `host-native`'s `runtime.ts` takes the array as it comes and stops calling
         `pageImageFromWire` / `pageImageToWire`. Both native contexts change together, then
-        `bun run build:native` and a fresh dev-client build (comical's `CLAUDE.md`, "Native hosts").
+        `bun run build:native` and a fresh dev-client build (comical's `AGENTS.md`, "Native hosts").
       - Nothing a bridge sees changes: it is handed a `Uint8Array` today and would be then.
 - [ ] **`crypto.subtle` in the bridge's sandbox, only if a real bridge needs it.** With the
       crossing gone, what is left is the bridge's own arithmetic in an interpreter. The standard
