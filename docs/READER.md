@@ -1,0 +1,222 @@
+# The reader
+
+How a page is fitted, zoomed, turned and decoded. Read it before changing anything under
+`apps/mobile/src/components/reader`.
+
+## Reader zoom: a page has a REST, and the box it is drawn in never changes
+
+Both paged readers (`use-zoomable.ts` on native, `paged-reader.web.tsx` on web) share
+`page-geometry.ts`, which answers two questions about a page from its picture's real dimensions:
+the box the picture occupies at 1× (what every pan is clamped to — a zoomed page stops at its own
+edge, never slides on into its letterbox), and where the page RESTS. The page fit is `auto`, or
+an AXIS — `fit-width` or `fit-height` — where the other axis is whatever the picture's shape makes
+it. There is no "fit page": on any screen that is just whichever of the two is smaller, so
+fit-width already shows an ordinary page whole on a phone and fit-height shows it whole on a
+landscape tablet. `auto`, the default, is the device-independent one: every page whole, and a
+SPREAD alone — a picture wider than it is tall — lifted to fit-height and panned sideways, since
+it would otherwise lie as a strip; and its mirror, a stitched STRIP of panels (more than
+`STRIP_ASPECT` times as tall as wide), laid to the width and panned down from its top, since whole
+it is a sliver a few points wide (`stripsUnder`). An ordinary page is never scrolled under it on
+any screen.
+
+**A page that fits is drawn in the contain box, under either axis, and that box is the viewport's
+size and never changes.** That is the whole reason the reader doesn't shift: a box sized from the
+picture's aspect is sized from a GUESS until the picture arrives, and re-centring it then moves
+the page (that was built, as the fit-width default, and was the "page shifting around"). Only a
+strip — a page that overflows the height under fit-width, or a stitched strip under `auto` — is
+drawn in a box its own height (`stripGeometry`; under `auto` the page remounts once its shape says
+it is one, so its decode is made against the strip's box, not the screen's), centred like every other box and panned DOWN by the same gesture that pans a
+zoomed page, from its top, with the same momentum and the same hand-off to the pager for a
+sideways drag. (It used to have a gesture of its own, composed alongside the pager's swipe rather
+than blocking it and with no momentum: a thumb drag that started slightly diagonal turned the
+page, and one that didn't stopped dead on release.)
+
+The fit itself is a TRANSFORM over that box, the rest. Most pages rest at 1×. Under `fit-height`
+every page whose height fit buys more than `FILL_HEIGHT_MIN_GAIN` over contain rests scaled to the
+viewport's height, at the edge reading starts from (left for L→R, right for R→L), and reads by
+panning sideways; a page near the screen's own shape rests whole, so nothing is zoomed a few
+percent for a few points of pan. Under `fit-width` nothing rests zoomed: a spread lies as a strip
+across the middle there, and the `switch-fit` double-tap is how it is read. (Laying the page out
+at its fit size instead, with the transform at 1×, was built and pulled back out: the box then
+changes on load and on every fit switch, the transform lands a frame after the layout, and each
+of those is a pop. A `smart` fit — an axis chosen per page from its shape — was pulled too.)
+
+**A rest that follows from the picture's shape is applied BEFORE the render that carries it**
+(`settle`, called from `onLoadDims` ahead of the state update), so a page is drawn at rest from
+its first frame; a rest that moves under a picture already on screen — a fit switched, the
+entrance settling — is animated, and that zoom IS the `switch-fit` double-tap: one gesture that
+fits the axis the page does NOT currently fill (`otherFit` — from `auto` that depends on the
+page), a zoom in where the other axis has room and a zoom out where it overflows. It is aimed at
+the TAP: the content under the finger stays under the finger, clamped to the new rest's bounds,
+rather than the page landing at its reading edge. And it is an OVERRIDE (`fitOverride$`), never a
+write to the setting — from `auto` there is no single axis to write, and a double-tap is a
+moment's choice: it holds across page turns, and the next double-tap, choosing a fit in the sheet,
+or leaving the reader clears it.
+
+Nothing locks the vertical axis. At fit-height the content's vertical overhang is zero, so the
+clamp is what holds it — the same clamp that stops a 2.5× page drifting into black. Don't add a
+rule for it.
+
+A page resting zoomed still has to be LEFT. Its side-zone taps stay live and TURN, exactly as
+they do at 1× — they never pan a step first (that was tried, and is not what a reader tapping
+"next" asked for). And it is still SWIPED between, the way every native reader does it: the
+pager's scroll is never frozen for a zoom but BLOCKED behind the page's pan, which decides on the
+UI thread (manual activation, after a short deadzone) whether the drag has anywhere to go. A drag
+that can pan activates and cancels the scroll; a drag past the edge the page already shows, or on
+an axis it doesn't overflow, FAILS, and the scroll takes the same touch and slides to the next
+page. So a spread is read by dragging to its far edge, and the next drag turns. (The first cut
+froze the scroll and let a release past the edge JUMP the page; the slide is what the hand-off
+should look like.)
+
+Double-tap toggles between the rest and a magnification of it (`DOUBLE_TAP_SCALE × rest`, capped
+at `WIDE_ZOOM_HEADROOM × rest` for a page whose rest is already above the old `MAX_SCALE`) — or,
+under the `switch-fit` double-tap mode, flips `pageFit` to the other axis (`onDoubleTap`). Either
+way a page that is NOT at rest goes back to rest first, so the toggle is always read against a
+settled page. Pinching OUT below a spread's rest is allowed, down to 1×, for a look at the whole
+thing.
+
+Only the ACTIVE page reports `onZoomChange`. A page leaving the screen is put back to rest
+silently and the page arriving reports its own rest on activation; the old arrangement, where the
+leaving page reported `false`, would race the arriving spread's `true` in the same commit, in tree
+order rather than reading order. A page under the pager's `standby` (the entrance, the collapsed
+strip) rests at 1×, to match the poster over it, and zooms to its rest once primary.
+
+## Page curl: a picture of the pager, turned over it
+
+`pageTurn: 'curl'` (Reader settings → Page turn, native only) turns pages as paper curling over,
+in single and two-page reading. The pager itself never animates a curl: scrolling is OFF under it,
+and a turn is drawn by Skia over a list standing still (`components/reader/use-page-curl.tsx`),
+from pictures of the two cells the turn runs between (`makeImageFromView` on each cell's wrapper),
+so it turns exactly what was on screen — zoom, fit and all. When the turn lands the list JUMPS to
+the spread turned to, under a curl that by then shows exactly that spread, and the curl goes two
+frames later. Taps and keys come in through `PagedReaderHandle.turnTo`; a drag is the curl's own
+pan, beside the edge pan and blocked by a zoomed page's pan exactly as the scroll is. Under Reduce
+Motion, and in the standby strip, it is the slide.
+
+All the geometry (`page-curl-geometry.ts`) is in TURN space, where the leaf lies right of the spine
+and goes left; a turn the other way across the screen is the same turn mirrored, and the effect
+(`page-curl-shader.ts`, SkSL, checked pixel for pixel through CanvasKit in its test) samples the
+pictures through the same flip. A two-page leaf is the page on the side the turn starts from, both
+sides printed; a lone page is paper, and turning BACK brings the previous page over the current one
+(the forward turn played in reverse). The leaf is bound at its spine — the pull is held inside the
+discs that keep the spine's ends down — and its corners are the screen's own wherever the page
+reaches into them (`concentric`, the rule iOS 26 rounds nested shapes by), read per corner by the
+local module `modules/screen-corners` (iOS 26's concentric corners, else the screen's one radius;
+Android's rounded-corner insets), so a folding phone's hard edge stays square. On dark paper —
+a black page, or one still loading — dark ink and shadows draw nothing, so there the outline is
+light, the roll catches a highlight and the shadows' screentone is grey dots, switched dot by dot at
+the brightness where both stand out alike; light paper draws exactly as it did. Pages that don't
+fill their halves meet at the spine by default: a drawing across both pages stays whole. The
+`spreadFill` reader setting (native only) fills a spread's spare width from the pages themselves:
+`sides` keeps the pages at the spine and fills each outer side from its page's outer edge, `middle`
+moves each page against the screen's edge and fills the gutter from their inner edges
+(`components/reader/spread-gutter.tsx`, `halfLayout`). A fill is one solid colour, the most
+frequent along the edge it is beside (colours bucketed, so paper speckle counts as one): the gutter
+one colour across both pages' inner edges, each side its own page's outer edge. It is read off the
+page as published — expo-image's original on disk (`getCachePathAsync`), or a downloaded page's
+file — shrunk by the platform's decoder (expo-image-manipulator, off the main thread; Skia's own
+decoders don't read AVIF) and read with Skia on the JS thread, never the UI thread the turns are
+drawn on. It is drawn inside each page's half, so under the curl
+a filled spread's leaf is the whole half, page and fill (`halfPageBox`): the fill turns with its
+page, and the leaf never hinges in empty space.
+
+**What keeps the curl responsive — don't undo any of it.** Each of these was a stall, a freeze or a
+missing turn before it was a rule:
+
+- Everything a turn draws comes from the UI thread: the pictures are staged by cell in a shared
+  value, the armed turn names its cells by key, the landed turn is held there, and the next turns'
+  plans are handed over at the landing. A turn waiting on a React render was 40–120ms of nothing.
+- A derived value follows only the shared values read directly in it, never through a helper it
+  calls: through one, the curl kept drawing a replaced, disposed picture (black, or nothing).
+- A cell's picture (`makeImageFromView`) stops the main thread — the curl's own — for 30–100ms.
+  Never take one while anything moves: they are taken at a landing, while the landed spread lies
+  flat, or once nothing moves and no finger is down (`whenStill`), and kept until the cell changes,
+  not for a set time. A scrub draws its own pictures off the main thread (`scrub-pictures.ts`).
+- A picture goes only after the UI thread has drawn without it, and only a cell that has really
+  unmounted forgets that its pages have drawn (a new ref every render runs the old one's cleanup).
+- The JS side cleans up after a landing a frame and more late: what it clears, it clears on the UI
+  thread, and only the turn that landed (`putAway`).
+- A scrub's turns run on their own clock after the scrubber (`SCRUB_MAX_SPEED`), and never wait on
+  a picture: each pair is handed over at once with one shared blank sheet for any page not drawn
+  yet, and again with the pages once they are; only the last turns before the scrubber wait a
+  moment for them. A stand-in drawn per page (its placeholder) held enough memory to run out.
+- A scrub's pictures are drawn from the pages on disk first, and only a page that wasn't there is
+  fetched: a fetch asked for first, of pages already there too, took half a second a pair.
+- The pager stands still under a scrub and the release jumps it to where the turns land. Moved
+  with the scrub — under the finger, or a spread at a time after the turns — it mounted and
+  rendered dozens of times a second, and the JS thread the pictures are drawn on stalled.
+- More than `SCRUB_CAP` turns behind, the turns finish the one under way and cut, between two
+  spreads lying flat, to a few short of the scrubber, once the pair they land on is in. Every page
+  turned ran on for seconds after a fling; the cut that dropped the turn first showed the pager.
+
+The scroller standing still under the curl is also what stops holding off iOS 26's swipe back from
+anywhere on a page: the slide's UIScrollView claimed every sideways drag first, so the reader never
+noticed it was on (react-native-screens turns it on by default there). The reader turns it off
+(`fullScreenGestureEnabled: false`); its swipe away is the swipe down and the edge's. A drag that
+doesn't turn — another gesture took it, it was too steep, the JS side or the pictures lagged — goes
+in the Diagnostics log as `page-curl`, which a development build also prints to Metro, along with a
+line for every drag.
+
+## Downsampling is the reader's choice, not expo-image's default
+
+`allowDownscaling` defaults to TRUE, so every page was already being decoded at the size of its box
+before anything here said so. That default is right for a cover and only half right for a reader,
+because a reader magnifies: zoom is a TRANSFORM on an ancestor (`useZoomable`), so the `<Image>`'s
+bounds never change and nothing re-decodes — a page pinched to 4x is a box-sized bitmap blown up,
+and a spread resting at `restScale > 1` is soft before you have touched it. A tiling image view escapes
+this by decoding tiles again as you zoom in; we can't, so it is a reader setting instead —
+`downsample`, on by default.
+
+`enforceEarlyResizing` is the iOS half and is not cosmetic. Without it SDWebImage decodes the page
+at full size and expo-image redraws it smaller AFTERWARDS, so the peak never drops and the
+full-size copy stays in the memory cache beside the one being drawn. It is passed ONLY where the
+box is exact at request time — it reads the view's bounds when the load starts and never
+re-decodes when they change — which means `fit="contain"` and never `fit="width"`, whose height is
+a guess (`DEFAULT_ASPECT`) until `onLoad` reports the real aspect. Android needs none of it:
+Glide's `ContentFitDownsampleStrategy` already downsamples during the decode.
+
+Neither half covers a strip NARROWER than the view: `shouldDownscale` requires the image to exceed
+the view on BOTH axes, so an 800x10000 webtoon page is decoded whole on every platform. That one is
+`page-slicing.ts`'s.
+
+## A stitched strip is CUT UP, because Android can't draw one
+
+A bitmap longer than the driver's `GL_MAX_TEXTURE_SIZE` cannot be uploaded as a texture at all:
+hwui logs "Bitmap too large to be uploaded into a texture" and draws NOTHING. No exception, no
+`onError` — a blank page, and the reader has no way to find out. It is the failure behind every
+"black screen on long strip" report a webtoon reader collects.
+
+It is not rare. A sample of long-strip pages (90 pages, 13 titles) found a median page 760x5508
+and **a third of pages over 8192 tall**, clustered by TITLE rather than scattered — 7 of 13 titles
+had one, and within those most pages did, so an affected series is blank *everywhere* while its
+neighbours are perfect. Eleven pages sat at exactly 10000, which is an upload ceiling and not a
+preference: the distribution is censored, and a source without that cap goes higher. A platform
+that slices its own pages never shows it (one cuts everything to 800x1280); it comes from
+pages stitched into one picture before they were uploaded.
+
+So `page-slicing.ts` cuts a page that can't be drawn into equal pieces that can, and
+`use-sliced-page.ts` performs the cut. Three things about it are load-bearing:
+
+- **`MAX_DRAWABLE_PX` is 4096, not the 8192 most phones report.** The limit is the driver's and
+  there is no floor to it. A cap that is wrong is worth nothing, because the page it is wrong about
+  is blank and silent.
+- **The strip test (`height > width * 3`) is not redundant with it.** Without it a genuinely huge
+  single page — a spread scanned at 300dpi — would also be cut, putting a seam through artwork
+  drawn to be seen whole. Nothing drawn as one picture is three times taller than it is wide.
+- **It runs off the already-loaded page, and one page at a time app-wide.** Deciding earlier means
+  knowing the picture's shape before it arrives, which costs a decode or a range request on every
+  page in the chapter to serve the few that need it. The queue is because a cut holds the whole
+  picture and its pieces at once, and a reader windows several rows ahead.
+
+The cut is only applied where the picture FILLS its box (`fillsBox`) — a `width` row, or the paged
+reader's strip box — since only there do bands that tile the box add back up to the picture. A
+contained page in a viewport-sized box is excluded and doesn't need it: containing a tall picture
+is the exact shape `shouldDownscale` already decodes down.
+
+**ANDROID ONLY, because Android is the only platform that can't draw one.** A browser tiles a large
+image itself and iOS renders a 10000px page correctly. Running it everywhere was tried and crashed
+the reader on a long-strip chapter: a cut costs a SECOND full decode of the biggest picture in the chapter
+plus its pieces, alive together, on top of the copy the view holds and the full-size one in
+expo-image's memory cache — so on a platform with nothing to gain it only raised the peak. The
+"it also bounds per-slice memory" argument for doing it on iOS was simply wrong, in the direction
+that matters. Where the page draws, leave it alone.

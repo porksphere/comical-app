@@ -5,7 +5,7 @@ import { MAX_DRAWABLE_PX, sliceBands, sliceCount, sliceRects } from './page-slic
 // Real measurements, from a sample of long-strip pages.
 const strip10k = { width: 800, height: 10000 }; // an upload ceiling; 6 of 13 titles hit it
 const stripMedian = { width: 760, height: 5508 };
-const shortSlice = { width: 800, height: 1280 }; // what WEBTOON itself slices everything down to
+const shortSlice = { width: 800, height: 1280 }; // what a platform that slices its own pages serves
 const page = { width: 1500, height: 2133 };
 const spread = { width: 3000, height: 2133 };
 const tallSpread = { width: 4000, height: 6000 }; // huge, but not a strip — must stay whole

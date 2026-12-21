@@ -21,7 +21,7 @@ const HIDDEN_MS = 7000;
 const QUIET_MS = 15000;
 const POLL_MS = 1000;
 // Cloudflare's challenge reports its progress to the page with `postMessage`; `interactiveBegin`
-// means it is waiting on a person (the signal the phone and Mihon read too; a check that passes by
+// means it is waiting on a person (the signal the phone reads too; a check that passes by
 // itself never sends it). The widget sits in a closed shadow root, so it can't be found in the DOM.
 const LISTEN = `if (!window.__comicalCheck) { window.__comicalCheck = { asks: false }; addEventListener("message", function (e) { var d = e && e.data; if (d && d.source === "cloudflare-challenge" && d.event === "interactiveBegin") window.__comicalCheck.asks = true; }); } true;`;
 const ASKS_FOR_A_PERSON = `!!(window.__comicalCheck && window.__comicalCheck.asks)`;

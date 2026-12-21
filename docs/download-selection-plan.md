@@ -13,7 +13,7 @@ chapters even though the screen holds the full list.
 
 ## Guiding UX
 
-The proven pattern for this exact domain (Tachiyomi/Mihon lineage) is: a **download menu** on the
+The proven pattern for this domain is: a **download menu** on the
 series action (all / unread / next-N / range), plus **"download from here" on a chapter row** for
 ranges. Both map cleanly onto what the app already has — the full chapter list with `read` flags and
 numbers, per-chapter download indicators, the manifest query, and the overlay/sheet system — and

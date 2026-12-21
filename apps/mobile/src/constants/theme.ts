@@ -208,7 +208,7 @@ export const Fonts = Platform.select({
  * The web value is NOT that shape. `squircle` is `superellipse(2)`, a true superellipse of exponent
  * 4, and Apple's corner is not a superellipse at all — the arc-to-edge transition differs, which is
  * the part that reads as iOS softness. Nothing available on the web is exact (the clip-path
- * libraries draw Figma's construction, also not Apple's, and clip borders and shadows besides), so
+ * libraries draw another construction, also not Apple's, and clip borders and shadows besides), so
  * this is the closest analogue rather than a match.
  *
  * `cornerShape` is not a React Native style prop, and doesn't need to be: react-native-web's style

@@ -18,7 +18,7 @@ const commentsPrefs$ = persisted$<{ enabled: boolean; hiddenBridges: Record<stri
 
 // Every read below is `useSelector`, never `use$`: the React Compiler knows a hook by its name,
 // and a `use$` it takes for a plain call is memoized and skipped on a later render, which changes
-// the hook count under whatever called it (see AGENTS.md on Legend State reads).
+// the hook count under whatever called it (docs/ARCHITECTURE.md → "Writing a store").
 export function useCommentsEnabled(): boolean {
   return useSelector(commentsPrefs$.enabled) ?? true;
 }

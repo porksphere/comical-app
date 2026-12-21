@@ -163,7 +163,7 @@ export function takeZoomOrigin(id: string | undefined): TakenZoom | null {
  * A surface that can bring one of its items into view — a card can say where it is, only the
  * scroller can fix being off screen. Called under a page that still covers the screen, so the
  * scroll is never seen. Takes the SERIES id, not a list key, so a list keyed on something else
- * (History's are `bridgeId:seriesId`) maps it itself. See AGENTS.md → Zoom transitions.
+ * (History's are `bridgeId:seriesId`) maps it itself. See docs/SERIES-ZOOM.md.
  */
 export type ZoomSurfaceReveal = (id: string) => void;
 

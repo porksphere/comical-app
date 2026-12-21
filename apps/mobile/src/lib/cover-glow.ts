@@ -1,9 +1,9 @@
 /**
- * The colours of a book's dark-mode glow. Apple Books doesn't put a shadow under a cover on a dark
- * page — a shadow on black is no shadow — but a glow in the cover's own colours: under the foot about
- * a quarter of its bottom colour, along the rim about a tenth of a paler top colour (measured off its
- * screenshots). So the glow is two white pictures tinted per cover (`BookShadow`), and these are the
- * tints, worked out from a copy of the cover a few pixels wide.
+ * The colours of a book's dark-mode glow. A cover on a dark page gets no shadow — a shadow on
+ * black is no shadow — but a glow in the cover's own colours: under the foot about a quarter of its
+ * bottom colour, along the rim about a tenth of a paler top colour. So the glow is two white
+ * pictures tinted per cover (`BookShadow`), and these are the tints, worked out from a copy of the
+ * cover a few pixels wide.
  *
  * Pure, so it can be tested; the platform readers (`cover-glow-reader`) do the decoding.
  */

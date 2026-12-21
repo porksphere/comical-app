@@ -45,7 +45,7 @@ export function useActivityContent({
   const queryClient = useQueryClient();
   const { nameOf, directOf } = useBridgeMap();
 
-  // This list as a zoom surface — see AGENTS.md → Zoom transitions.
+  // This list as a zoom surface — see docs/SERIES-ZOOM.md.
   const zoomSurface = useZoomSurfaceKey('activity');
 
   const { data: items = undefined, error, isLoading, refetch } = useQuery(activityQuery(ds, mock));

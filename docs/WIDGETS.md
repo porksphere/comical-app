@@ -22,8 +22,8 @@ archived SwiftUI view in the system's process, and Android draws `RemoteViews` i
 Expo's `expo-widgets` doesn't change that. Its layouts are written in JS, but from two different
 component sets (`@expo/ui/swift-ui` and `@expo/ui/jetpack-compose`), so a widget is still laid out
 once per platform. It is also ruled out here on other grounds: on iOS it reads the App Group from a
-fixed Info.plist key, which a sideload signer's renamed group breaks (AGENTS.md → "Home-screen
-widgets"), and its config plugin adds its iOS extension whenever the app has a bundle identifier,
+fixed Info.plist key, which a sideload signer's renamed group breaks ("Rules for a change",
+below), and its config plugin adds its iOS extension whenever the app has a bundle identifier,
 so it can't be taken for Android alone.
 
 So the widgets are specified here instead, and each platform draws to the specification.
@@ -148,11 +148,60 @@ NSFW is handled before the feed is written: rows of an NSFW bridge are left out 
 setting shows them. A session override never applies, since it ends as the app is left and the
 widget is what is on screen after that. A widget does not need to know any of this.
 
+## Rules for a change
+
+Continue Reading is the History tab's newest rows and New Chapters the Activity tab's unread ones,
+each in three layouts. The drawing is native and written once per platform, since a widget is not
+a React Native view on either: on iOS `apps/mobile/targets/widgets`, a WidgetKit extension in Swift
+(added to the generated project by `@bacons/apple-targets`; `expo-target.config.js` there is its
+settings), and on Android Jetpack Glance in `modules/home-widgets/android`. Everything before the
+drawing is one implementation in JS. A widget reads none of the app's state, only a folder the app
+writes the feed to (`data/home-widgets/`, through the local module `modules/home-widgets`):
+`snapshot.json` and a `covers` folder beside it. This file is the contract both platforms
+draw to: the feed's format, the module's functions, and what each widget shows in each layout. A
+change to a widget is made on both platforms and here.
+
+**The widget decides nothing.** A row's text and the link a tap opens are worked out in the app,
+from the helpers the tabs' own rows use (`lib/series-links.ts`, `lib/history-sub.ts`,
+`data/activity/feed-rows.ts`), so the widget's row and the tab's cannot say or open different
+things. A change to what a row says or opens goes in those helpers. The link is a plain `/series`
+deep link, the root route's.
+
+**The feed is written when it may have moved while a widget could be seen:** as the app is left
+(`installHomeWidgets`), and at the end of a background chapter check (`activity/background.ts`).
+A widget is never on screen while the app is, so nothing writes while it is in use. The module
+reloads the widgets only when the file changed: a reload from the background comes out of a daily
+budget. Covers are rendered by the app to small JPEGs (a widget can't send a bridge's headers, and
+its process has little memory), named for their URL so each is rendered once, and a row goes out
+without its cover rather than wait on one.
+
+**NSFW follows the STORED choice** (`hidesNsfwDurably`), never a session override: an override
+lasts until the app is left, and the widget is what is on screen after that.
+
+The rest is iOS's alone. On Android a widget's receiver runs in the app's own process and reads
+the app's files, so there is no shared container to find and nothing to sign.
+
+**The App Group's name is found at run time, never written down.** A sideload signer registers the
+group under the installing Apple ID and has to rename it (AltStore and SideStore append the team
+id), so `group.com.porksphere.comical` is not the group a sideloaded build has.
+`SharedContainer.swift` looks for the real one where a signer leaves it: the `ALTAppGroups`
+Info.plist key, then the embedded provisioning profile. The app's module compiles a copy of that
+one file (`plugins/with-widget-shared-sources.js`), so the two sides cannot resolve different
+folders. This is why the widgets are not `expo-widgets`: it reads the group from a fixed
+Info.plist key, in the extension too, and under a renamed group the app and its widgets share
+nothing.
+
+**The IPA is ad-hoc signed with the App Group entitlement** (`build-ios-reusable.yml`, the
+packaging step). A signer learns what an app asks for from the binary's signature; an unsigned
+binary has none, and the group is never registered. Only the group is in it. Don't add an
+entitlement a free Apple ID can't be given (push is already in the generated file, and is left out
+for that reason).
+
 ## iOS
 
 Built. A WidgetKit extension in Swift; the three layouts are the `systemSmall`, `systemMedium` and
 `systemLarge` families. The App Group, how it is found under a sideload signer, and the packaging
-step that makes one possible are in AGENTS.md → "Home-screen widgets".
+step that makes one possible are under "Rules for a change", above.
 
 ## Android
 

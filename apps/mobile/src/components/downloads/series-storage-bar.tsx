@@ -30,7 +30,7 @@ export function SeriesStorageBar({ bySeries, totalBytes }: { bySeries: StorageUs
   // append a newly-promoted one. So segment WIDTHS and sizes update in place while nothing jumps around.
   //
   // The remembered order is STATE, not a ref, for the same reason as the per-item resets elsewhere
-  // (AGENTS.md → "Suppressing a React Compiler rule"): the colours are assigned by POSITION in this
+  // (docs/ARCHITECTURE.md → "Suppressing a React Compiler rule"): the colours are assigned by POSITION in this
   // list, so if a render React discards could advance the memory without the output being kept, a
   // series could silently change colour. `order` is recomputed from `heldOrder` every render and used
   // directly, so this render already paints the right thing — the write-back only carries it forward.

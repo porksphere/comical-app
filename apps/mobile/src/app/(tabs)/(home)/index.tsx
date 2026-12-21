@@ -624,10 +624,10 @@ export default function BrowseScreen() {
   // Top bar: the bridge/page selectors sit in a fixed-height band (barHeight below
   // the safe-area inset), overlaid on the scrolling list. Unlike the old
   // expand-at-top/collapse-on-scroll animation, the bar itself never changes size —
-  // instead it slides as a whole (see `headerStyle` below), X/Twitter-style.
+  // instead it slides as a whole (see `headerStyle` below), tracking the scroll.
   const headerHeight = useTopChromeHeight();
 
-  // The bridge/page bar slides up 1:1 with scroll (X/Twitter-style) via the shared `useSlidingBar`
+  // The bridge/page bar slides up 1:1 with scroll via the shared `useSlidingBar`
   // helper — the same one the Search filter bar uses, so their motion can't drift. The slide
   // distance is `barHeight`, NOT `headerHeight`: the bar stops once its content band is gone,
   // leaving the bar's surface docked over the status-bar inset (which content keeps scrolling behind)

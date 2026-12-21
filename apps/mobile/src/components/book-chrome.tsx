@@ -94,7 +94,7 @@ const UNDER_PRINT = percent(shadowPlacement(true));
 const coverBox = (aspect: number, fill: boolean | undefined) => (fill ? styles.fill : [styles.shadowBox, { aspectRatio: aspect }]);
 
 /**
- * The soft shadow under a cover in light mode, and in dark mode the glow Apple Books draws instead —
+ * The soft shadow under a cover in light mode, and in dark mode a glow instead —
  * in the cover's own colours (`useCoverGlow`), since a shadow on black is no shadow. Pre-blurred
  * pictures stretched under each card: a live blur is a masked layer per card on iOS and a
  * BlurMaskFilter paint on Android.

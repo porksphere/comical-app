@@ -12,7 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
  * the system's segmented control instead (`recent-switch.ios`).
  *
  * In the list, not pinned under the bar: on iOS nothing may stand between the bar and the list it
- * follows (AGENTS.md → the TOP bar), and one placement for every platform keeps the views alike.
+ * follows (docs/CHROME.md → the TOP bar), and one placement for every platform keeps the views alike.
  * It is the first row of the tab's one list (`RecentFeed`), never of a view's, so a pick changes
  * what is under it and leaves the control itself in place.
  * Nothing where the sidebar lists the views as rows of its own.
