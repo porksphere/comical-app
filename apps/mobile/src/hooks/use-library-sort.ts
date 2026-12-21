@@ -6,6 +6,7 @@ import type { LibraryGrouping } from '@/data/library-grouping';
 import type { CollectionFilter } from '@/data/queries';
 import type { ReadState } from '@/data/types';
 import { persisted$ } from '@/lib/observable';
+import { shuffleBy } from '@/lib/shuffle';
 
 /**
  * The Library tab's sort choice, remembered **per collection** and persisted to AsyncStorage — so
@@ -39,7 +40,7 @@ export function useLibrarySort(collection: CollectionFilter): [LibraryViewSort, 
   const key = keyFor(collection);
   const sort = map[key] ?? DEFAULT_SORT;
   const setSort = (next: LibraryViewSort) => {
-    if (next === 'random') shuffleSeed$.set(newSeed());
+    if (next === 'random') dealShuffle();
     sortByCollection$.set({ ...sortByCollection$.peek(), [key]: next });
   };
   return [sort, setSort];
@@ -53,23 +54,13 @@ export function useShuffleSeed(): number {
   return use$(shuffleSeed$);
 }
 
-/**
- * `items` in the seed's random order. Each series sorts by a hash of (seed, identity) rather than a
- * Fisher–Yates pass over the list, so the order is a property of the series, not of its neighbours:
- * a refetch, a filter, or a series joining or leaving never reshuffles the rest.
- */
-export function shuffleLibrary<T extends { bridgeId: string; seriesId: string }>(items: T[], seed: number): T[] {
-  const rank = new Map(items.map((i) => [i, hash32(`${i.bridgeId}/${i.seriesId}`, seed)]));
-  return [...items].sort((a, b) => rank.get(a)! - rank.get(b)!);
+/** A fresh random order, for every Library view sorted by Random. */
+export function dealShuffle() {
+  shuffleSeed$.set(newSeed());
 }
 
-/** FNV-1a over the string, seeded, with a final avalanche so near-identical ids scatter. */
-function hash32(text: string, seed: number): number {
-  let h = (0x811c9dc5 ^ seed) >>> 0;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
+export function shuffleLibrary<T extends { bridgeId: string; seriesId: string }>(items: T[], seed: number): T[] {
+  return shuffleBy(items, seed, (i) => `${i.bridgeId}/${i.seriesId}`);
 }
 
 /** The series views' GROUPING choice, persisted. One value for every view (not per-collection like

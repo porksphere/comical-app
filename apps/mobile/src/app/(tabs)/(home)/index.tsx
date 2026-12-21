@@ -34,7 +34,7 @@ import { BrowseNativeToolbar } from '@/components/browse-native-toolbar';
 import { MaterialTabTitle } from '@/components/material-tab-header';
 import { NativeTabHeader } from '@/components/native-tab-header';
 import { WebCheckPrompt } from '@/components/web-check-prompt';
-import { BarContentGap, BottomTabInset, MaxTopLevelWidth, Spacing, TopLevelGutter } from '@/constants/theme';
+import { BarContentGap, BottomTabInset, CircularCorner, MaxTopLevelWidth, Spacing, TopLevelGutter } from '@/constants/theme';
 import {
   bridgePageOptions,
   comicalPageOptions,
@@ -67,7 +67,7 @@ import { isRailLayout, useDataSource, useMockActive } from '@/data/source';
 import type { Bridge, BridgeList } from '@/data/types';
 import { waitingChecks$ } from '@/data/web-check';
 import { friendlyError } from '@/lib/friendly-error';
-import { useHasSidebar } from '@/hooks/use-content-width';
+import { useHasSidebar, useSidebarListsScopes } from '@/hooks/use-content-width';
 import { useGlassChrome } from '@/hooks/use-glass-chrome';
 import { useGridLayout } from '@/hooks/use-grid-layout';
 import { useHomeHero, useHomeHeroEntries } from '@/hooks/use-home-hero';
@@ -79,7 +79,6 @@ import { useSlidingBar } from '@/hooks/use-sliding-bar';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useRevealDim } from '@/hooks/use-reveal-dim';
 import { useScrollToTopOnReselect } from '@/hooks/use-scroll-to-top-on-reselect';
-import { useFeedTint } from '@/hooks/use-feed-tint';
 import { useTheme } from '@/hooks/use-theme';
 import { MATERIAL_BAR_HEIGHT } from '@/lib/material-stack';
 import { useRouter } from '@/lib/nav';
@@ -105,7 +104,6 @@ export default function BrowseScreen() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const titleFont = useTitleFont();
-  const feedTint = useFeedTint();
   const listRef = useRef<LegendListRef>(null);
   useScrollToTopOnReselect('browse', listRef);
 
@@ -673,6 +671,7 @@ export default function BrowseScreen() {
   const heroShown = heroOn && isComical && !activeFavoritesPage && !activeCustomPage;
   const heroEntries = useHomeHeroEntries(heroShown);
   const { height: windowHeight } = useWindowSize();
+  const labelledSidebar = useSidebarListsScopes();
   // The poster's colours run up under the bar, which is bare over them at the top of the page: the
   // system's bar on iOS, and the app's own elsewhere (`heroUnderBar` below).
   const heroTop = headerHeight + BarContentGap;
@@ -680,9 +679,9 @@ export default function BrowseScreen() {
     if (!heroShown || !heroEntries.length) return null;
     return {
       element: <HomePoster entries={heroEntries} width={railViewport} bleed={heroTop} pulled={pull.pulled} />,
-      height: homePosterHeight(railViewport, windowHeight),
+      height: homePosterHeight(railViewport, windowHeight, labelledSidebar),
     };
-  }, [heroShown, heroEntries, railViewport, heroTop, windowHeight, pull.pulled]);
+  }, [heroShown, heroEntries, railViewport, heroTop, windowHeight, labelledSidebar, pull.pulled]);
   const heroUnderBar = !NATIVE_HEADER && !!hero;
   // A pinned section heading sits flush under the bar and draws its own rule, so the bar YIELDS its
   // own while one is up — otherwise the chrome reads as two banded edges a heading apart instead of
@@ -706,6 +705,7 @@ export default function BrowseScreen() {
       borderBottomColor: stickyPinned.value ? 'transparent' : interpolateColor(solid, [0, 1], [`${theme.barHairline}00`, theme.barHairline]),
     };
   }, [theme.background, theme.barHairline]);
+  const bareFadeStyle = useAnimatedStyle(() => ({ opacity: barSolid.value }), [barSolid]);
 
   const title = [currentBridge?.name, pageLabels[pageKey(page)]].filter(Boolean).join(' ');
   // Android's bars are in the iOS bar's shape, as its other tabs' native ones are: the title and the
@@ -774,10 +774,12 @@ export default function BrowseScreen() {
     // surface is off with it (barSurfaceStyle above) — it used to fade in over the first 8px of
     // scroll on every page so the bar read as part of the page while at rest, which made this the
     // one bar in the app whose divider came and went with nothing else to explain it. Beside the
-    // desktop's sidebar it is bare throughout (`bare`), so it takes none of that.
+    // desktop's sidebar it is bare throughout (`bare`), and what comes and goes over the hero is
+    // its fade (`bareFadeStyle`).
     <BarSurface
       bare={glass}
       surface={barSolid}
+      fadeStyle={bareFadeStyle}
       style={[styles.topBar, { height: headerHeight }, headerStyle, glass ? null : barSurfaceStyle]}>
       {/* Inner row capped to the content width so the selectors line up with the
           grid below, while the bar background stays full-bleed. */}
@@ -974,7 +976,6 @@ export default function BrowseScreen() {
           stickyHeaderTop={headerHeight}
           stickyBarOffset={barOffset}
           stickyPinned={stickyPinned}
-          ambient={feedTint}
           sharedValues={sharedValues}
           onScroll={onListScroll}
           // Drives terminalQuery.fetchNextPage — `loadMore` self-guards to the terminal-home mode.
@@ -1053,6 +1054,7 @@ const styles = StyleSheet.create({
   // Round in the capsule's round end, where the opaque bar's tile keeps its own corner.
   capsuleThumb: {
     borderRadius: BridgeThumbSize / 2,
+    ...CircularCorner,
   },
   materialTitle: {
     flex: 1,

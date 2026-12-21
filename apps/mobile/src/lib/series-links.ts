@@ -51,6 +51,28 @@ export function historyResumeParams(h: HistoryEntry, bridgeName: string): Record
   };
 }
 
+/**
+ * A Downloads row: the reader on that downloaded chapter, at the page it was left on when it is the
+ * chapter the history holds, else from its start. `chapterId` is the manifest's, so a direct series
+ * comes as the reserved id.
+ */
+export function downloadedReadParams(
+  s: SeriesRef,
+  chapter: { chapterId: string; chapterName?: string },
+  bridgeName: string,
+  left?: HistoryEntry,
+): Record<string, string> {
+  const isDirect = chapter.chapterId === DIRECT_CHAPTER_ID;
+  const leftHere = left && (isDirect ? left.chapterId === DIRECT_CHAPTER_ID || !left.chapterId : left.chapterId === chapter.chapterId);
+  return {
+    ...seriesParams(s, bridgeName),
+    reader: '1',
+    start: String((leftHere && left.lastPage) || 0),
+    picked: '1',
+    ...(isDirect ? { direct: '1' } : { chapterId: chapter.chapterId, chapterName: chapter.chapterName ?? '' }),
+  };
+}
+
 /** An Activity row: the reader on the row's chapter, or the details when the row has none. */
 export function activityReadParams(g: SeriesActivity, bridge: BridgeFacts): Record<string, string> {
   if (g.chapterId === undefined) return seriesDetailParams(g, bridge);

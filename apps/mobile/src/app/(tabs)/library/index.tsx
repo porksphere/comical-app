@@ -13,12 +13,13 @@ import { LibrarySeriesControls, LibrarySeriesView } from '@/components/library/l
 import { type TabFilter, TabFilterField, TabFilterTrigger, useTabFilter } from '@/components/tab-filter';
 import { TabTitleBar } from '@/components/tab-title-bar';
 import { CollectionThumb } from '@/components/collections/collection-thumb';
+import { GlassCapsule } from '@/components/glass-surface';
 import { HoldActionTarget } from '@/components/hold-action-target';
 import { NativeTabHeader } from '@/components/native-tab-header';
 import { BridgeThumbRadius, BridgeThumbSize, useSubtitleSelectorStyle } from '@/components/selector';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BarContentGap, BottomTabInset, Spacing } from '@/constants/theme';
+import { BarContentGap, BottomTabInset, CircularCorner, Spacing } from '@/constants/theme';
 import {
   ALL_VIEW_NAME,
   effectiveItemKind,
@@ -97,6 +98,13 @@ export default function LibraryScreen() {
     sharedValues,
     onScroll,
   };
+
+  const controls =
+    kind === 'series' ? (
+      <LibrarySeriesControls collection={collection} />
+    ) : (
+      <LibrarySavedControls collection={collection} kind={kind} />
+    );
 
   return (
     <ThemedView style={styles.container}>
@@ -177,11 +185,7 @@ export default function LibraryScreen() {
           right={
             <>
               <TabFilterTrigger filter={filter} testID="library.search" placeholder="Filter library…" />
-              {kind === 'series' ? (
-                <LibrarySeriesControls collection={collection} />
-              ) : (
-                <LibrarySavedControls collection={collection} kind={kind} />
-              )}
+              {glass ? <GlassCapsule style={styles.controls}>{controls}</GlassCapsule> : controls}
             </>
           }
         />
@@ -241,8 +245,14 @@ const styles = StyleSheet.create({
     borderRadius: BridgeThumbRadius,
   },
   // Round in the glass capsule's round end.
+  // The buttons' own round hover just inside the capsule's ends.
+  controls: {
+    paddingHorizontal: 2,
+    gap: 0,
+  },
   capsuleThumb: {
     borderRadius: BridgeThumbSize / 2,
+    ...CircularCorner,
   },
   container: {
     flex: 1,

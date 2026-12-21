@@ -1,0 +1,54 @@
+# Same journey as ../mobile/licenses.yaml, kept in sync by hand. Selectors hitting the web-only
+# aria-label quirk (see ../README.md):
+#   - tab bar: "Settings", not tab.settings (same as smoke.yaml).
+#   - settings.category.about sets accessibilityLabel={title} — select by the row's title, "About".
+#   - about.licenses and each licenses.entry.* are SettingsRows, so they set
+#     accessibilityLabel={label} — select by "Open-source licenses" and by the package's name.
+#   - top-bar.back sets accessibilityLabel="Go back" — same as every other flow using it.
+#
+# license.text is a plain View with no accessibility metadata, so its `id:` matches on both copies.
+url: http://localhost:4000/comical-app
+---
+- launchApp
+
+- tapOn:
+    id: "Settings"
+- assertVisible:
+    id: "screen-title.settings"
+
+- scrollUntilVisible:
+    element:
+      id: "About"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "About"
+
+- scrollUntilVisible:
+    element:
+      id: "Open-source licenses"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "Open-source licenses"
+
+- assertVisible:
+    id: "@babel/runtime"
+- takeScreenshot: licenses
+- tapOn:
+    id: "@babel/runtime"
+
+- assertVisible:
+    id: "license.text"
+- assertVisible:
+    text: ".*Permission is hereby granted.*"
+- takeScreenshot: license-text
+
+- tapOn:
+    id: "Go back"
+- assertVisible:
+    id: "@babel/runtime"
+- tapOn:
+    id: "Go back"
+- assertVisible:
+    id: "Open-source licenses"

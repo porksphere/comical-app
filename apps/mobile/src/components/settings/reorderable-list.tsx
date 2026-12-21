@@ -30,7 +30,6 @@ import { useSettingsScrollPadding } from '@/hooks/use-settings-scroll-padding';
 import { useTheme } from '@/hooks/use-theme';
 import { ROW_SPRING } from '@/lib/row-motion';
 import { hapticImpactLight } from '@/lib/haptics';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 import { testId } from '@/lib/test-id';
 
 import type { ReorderableListProps } from './reorderable-list.types';
@@ -148,7 +147,6 @@ export function ReorderableList<T>({ data, keyOf, renderRow, onReorder, refresh,
           // Fill the viewport even for a short list + always allow the bounce, so a pull anywhere on the
           // page engages the refresh — not only over the rows.
           alwaysBounceVertical
-          style={scrollbarInset(contentPadding.paddingTop)}
           contentContainerStyle={[contentPadding, styles.grow]}>
           <Animated.View style={[styles.grow, pull.listStyle]}>
             {/* The rows' card is exactly the rows' height: the filler that makes the pull reachable

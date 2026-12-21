@@ -533,7 +533,12 @@ export function isAbort(e: unknown): boolean {
   return e instanceof Error && e.name === 'AbortError';
 }
 
-type RequestErrorListener = (error: Error, path?: string) => void;
+/**
+ * `action`: the request was something the person did (a save, a delete, a setting), not the app
+ * loading what a screen shows. A screen says when its own load failed; nothing else says an action
+ * didn't take.
+ */
+type RequestErrorListener = (error: Error, path: string | undefined, info: { action: boolean }) => void;
 let requestErrorListener: RequestErrorListener | null = null;
 
 /** Hear every request that fails — unreachable, or answered with an error — but never a cancel. */
@@ -541,27 +546,41 @@ export function setRequestErrorListener(listener: RequestErrorListener | null): 
   requestErrorListener = listener;
 }
 
-function reportRequestError<E>(e: E, path?: string): E {
+function reportRequestError<E>(e: E, path?: string, action = false): E {
   if (e instanceof Error && !isAbort(e)) {
-    requestErrorListener?.(e, path);
+    requestErrorListener?.(e, path, { action });
     noteRequestFailure(path, e);
   }
   return e;
 }
 
+function isAction(init: RequestInit | undefined): boolean {
+  const method = init?.method?.toUpperCase() ?? 'GET';
+  return method !== 'GET' && method !== 'HEAD' && !isQuiet(init?.signal);
+}
+
+/** The answers to actions, so the error one becomes (`responseError`) is reported as an action's. */
+const actionResponses = new WeakSet<Response>();
+
 /** The active transport, with a request that never got an answer reported on its way out. */
 const transport: Transport = (path, init) => {
   const settled = trackRequest(path);
-  return activeTransport(path, init).then(
-    (res) => {
-      settled();
-      return res.status === 403 ? passWebCheck(path, init, res) : res;
-    },
-    (e: unknown) => {
-      settled();
-      throw reportRequestError(e, path);
-    },
-  );
+  const action = isAction(init);
+  return activeTransport(path, init)
+    .then(
+      (res) => {
+        settled();
+        return res.status === 403 ? passWebCheck(path, init, res) : res;
+      },
+      (e: unknown) => {
+        settled();
+        throw reportRequestError(e, path, action);
+      },
+    )
+    .then((res) => {
+      if (action) actionResponses.add(res);
+      return res;
+    });
 };
 
 /**
@@ -668,7 +687,7 @@ async function responseError(res: Response, path?: string): Promise<Error> {
     ...(login && { loginRequired: login }),
     ...(challenge && { challenge }),
   });
-  return reportRequestError(error, path);
+  return reportRequestError(error, path, actionResponses.has(res));
 }
 
 async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {

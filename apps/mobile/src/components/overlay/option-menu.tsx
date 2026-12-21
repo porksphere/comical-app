@@ -33,7 +33,8 @@ import {
 } from '@/components/overlay/overlay';
 import { MATERIAL_OPTION_MENUS, type MaterialMenuState } from '@/components/overlay/material-option-menu';
 import { ThemedText } from '@/components/themed-text';
-import { ContinuousCorner, RowHeight, Spacing } from '@/constants/theme';
+import { CircularCorner, ContinuousCorner, RowHeight, Spacing } from '@/constants/theme';
+import { useGlassChrome } from '@/hooks/use-glass-chrome';
 import { useHover } from '@/hooks/use-hover';
 import { useMenuMount } from '@/hooks/use-menu-mount';
 import { useRipple } from '@/hooks/use-ripple';
@@ -127,6 +128,8 @@ export function OptionMenuButton({
   const menu = useMenuMount();
   const ripple = useRipple({ borderless: true, radius: 20 });
   const dropdown = MATERIAL_OPTION_MENUS ? material : undefined;
+  // In the desktop bar's glass capsule (the Library's), round within its round ends.
+  const glass = useGlassChrome();
   return (
     <Pressable
       testID={testID}
@@ -136,7 +139,11 @@ export function OptionMenuButton({
       android_ripple={ripple}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.menuButton, hovered && { backgroundColor: theme.backgroundSelected }]}
+      style={[
+        styles.menuButton,
+        glass && styles.glassMenuButton,
+        hovered && { backgroundColor: glass ? theme.glassHover : theme.backgroundSelected },
+      ]}
       onPress={() => (dropdown ? menu.show() : openAt(render, { popover: true }))}>
       {icon}
       {badge && <View style={[styles.menuBadge, { backgroundColor: theme.accent, borderColor: theme.background }]} />}
@@ -288,6 +295,10 @@ const styles = StyleSheet.create({
     ...ContinuousCorner,
     padding: Spacing.one,
     borderRadius: Spacing.two,
+  },
+  glassMenuButton: {
+    ...CircularCorner,
+    borderRadius: 999,
   },
   menuBadge: {
     position: 'absolute',

@@ -85,7 +85,7 @@ const episode = (n: number, cover: string): Work => ({
   tagGroups: [{ label: 'Themes', tags: ['Magic'] }],
   description:
     `Episode ${n} of Pepper&Carrot, the webcomic about a young witch and her cat in the world of ` +
-    'Hereva. By David Revoy, licensed CC BY 4.0.',
+    'Hereva. By David Revoy (peppercarrot.com), licensed CC BY 4.0; cropped and resized here.',
   chapters: [episodeChapter(n)],
   art: MOCK_PAGES,
 });
@@ -130,7 +130,8 @@ export const NAMED_WORKS: Work[] = [
     meta: [{ label: 'STATUS', value: 'Ongoing' }, { label: 'TYPE', value: 'Webcomic' }, REVOY],
     description:
       'Pepper is a young witch and Carrot is her cat. They live in the world of Hereva, where a ' +
-      'potion rarely does what it was brewed for. Pepper&Carrot by David Revoy, licensed CC BY 4.0.',
+      'potion rarely does what it was brewed for. Pepper&Carrot by David Revoy (peppercarrot.com), ' +
+      'licensed CC BY 4.0; cropped and resized here.',
     genres: ['Fantasy', 'Adventure'],
     tagGroups: [{ label: 'Themes', tags: ['Magic'] }],
     chapters: EPISODES.map((_, i) => episodeChapter(i + 1)),

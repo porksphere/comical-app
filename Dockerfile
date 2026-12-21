@@ -59,6 +59,9 @@ ENV EXPO_PUBLIC_COMICAL_BUILD_CHANNEL=$COMICAL_BUILD_CHANNEL \
 WORKDIR /build/apps/mobile
 RUN bunx expo export --platform web
 # → /build/apps/mobile/dist
+# The licence texts of what the bundle is built on, as a file beside it. The app's own Licenses
+# screen holds the same texts.
+RUN node scripts/licenses/cli.js render dist/third-party-licenses.txt web
 
 # ── Stage 2: serve the static export ──────────────────────────────────────────────────────────────
 FROM nginx:alpine

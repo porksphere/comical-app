@@ -26,7 +26,7 @@ import { autoDownloadLibrary, describeBackfill, librarySize, setAutoNewChapters 
 import { kickDownloads } from '@/data/downloads/engine';
 import { downloadPrefs$, useDownloadPrefs } from '@/data/downloads/prefs';
 import { isEmbeddedRuntimeAvailable, swapDataSourceMode, useEmbeddedEnabled } from '@/data/embedded';
-import { errorToasts$, useErrorToasts } from '@/data/error-toasts';
+import { type ErrorToastMode, setErrorToasts, useErrorToasts } from '@/data/error-toasts';
 import { queryClient } from '@/data/query-client';
 import { requestOverlay$, useRequestOverlayEnabled } from '@/data/request-monitor';
 import { useBrowseHoldAction, useBrowseHoldSound, type BrowseHoldAction } from '@/data/browse-hold-action';
@@ -35,7 +35,6 @@ import { connectServer } from '@/data/switch-server';
 import { setBookCovers, useBookCoversEnabled } from '@/hooks/use-book-covers';
 import { setCoverShelf, useCoverShelf } from '@/hooks/use-cover-shelf';
 import { setHomeHero, useHomeHero } from '@/hooks/use-home-hero';
-import { setFeedTint, useFeedTint } from '@/hooks/use-feed-tint';
 import { setLibraryMarker, useLibraryMarker } from '@/hooks/use-library-marker';
 import { setKeepTabPanes, useKeepTabPanes } from '@/hooks/use-keep-tab-panes';
 import { useHydrated } from '@/hooks/use-responsive';
@@ -70,6 +69,12 @@ const NSFW_MODE_OPTIONS: SettingsOption<NsfwMode>[] = [
 
 /** The hold gesture has no label and no visual affordance, so these descriptions are the only
  *  place it is ever explained — write them as the feature's documentation, not as option blurbs. */
+const ERROR_TOAST_OPTIONS: SettingsOption<ErrorToastMode>[] = [
+  { value: 'off', label: 'Off', description: "No messages. A screen that can't load still says so itself." },
+  { value: 'actions', label: 'Failed actions', description: "A message when something you did, like saving or deleting, didn't go through." },
+  { value: 'all', label: 'Every request', description: 'A message for every request that fails, including the ones a screen makes to load.' },
+];
+
 const HOLD_ACTION_OPTIONS: SettingsOption<BrowseHoldAction>[] = [
   { value: 'none', label: 'Nothing', description: 'The icon does nothing when held.' },
   {
@@ -115,7 +120,6 @@ export default function GeneralSettingsScreen() {
   const coverShelf = useCoverShelf();
   const homeHero = useHomeHero();
   const lightCards = useLightCards();
-  const feedTint = useFeedTint();
   const libraryMarker = useLibraryMarker();
   const keepTabPanes = useKeepTabPanes();
   const panesAvailable = useSeriesPaneAvailable();
@@ -173,7 +177,7 @@ export default function GeneralSettingsScreen() {
     {
       title: 'Display',
       footer:
-        'Book covers draws each series as the thing it is: a bound volume (spine on the right when you read right to left), a stapled issue, a set of loose sheets, or an unbound webtoon. Shelf alignment stands the covers in a row on one line, so covers of different shapes sit like books on a shelf, with their titles in line beneath them. Home poster opens the Comical home on what you are reading, its covers in a row. Lightweight cards drop cover animations for smoother scrolling. Tinted backgrounds colour the page behind each section on Browse. Mark saved series puts a bookmark on the cover of any series already in your library.' + DISPLAY_FOOTER_ANDROID,
+        'Book covers draws each series as the thing it is: a bound volume (spine on the right when you read right to left), a stapled issue, a set of loose sheets, or an unbound webtoon. Shelf alignment stands the covers in a row on one line, so covers of different shapes sit like books on a shelf, with their titles in line beneath them. Home poster opens the Comical home on what you are reading, its covers in a row. Lightweight cards drop cover animations for smoother scrolling. Mark saved series puts a bookmark on the cover of any series already in your library.' + DISPLAY_FOOTER_ANDROID,
       fields: fields(
         select({ label: 'Appearance', value: themePref, options: THEME_OPTIONS, onChange: setThemePref }),
         WALLPAPER_COLORS && {
@@ -192,7 +196,6 @@ export default function GeneralSettingsScreen() {
         { kind: 'toggle', label: 'Shelf alignment', value: coverShelf, onChange: setCoverShelf },
         { kind: 'toggle', label: 'Home poster', value: homeHero, onChange: setHomeHero },
         { kind: 'toggle', label: 'Lightweight cards', value: lightCards, onChange: (v) => lightCards$.light.set(v) },
-        { kind: 'toggle', label: 'Tinted backgrounds', value: feedTint, onChange: setFeedTint },
         { kind: 'toggle', label: 'Mark saved series', value: libraryMarker, onChange: setLibraryMarker },
       ),
     },
@@ -245,7 +248,7 @@ export default function GeneralSettingsScreen() {
               { accessibilityLabel: 'Remote server' },
             ),
         },
-        { kind: 'toggle', label: 'Show request errors', value: errorToasts, onChange: (v) => errorToasts$.on.set(v) },
+        select({ label: 'Show request errors', value: errorToasts, options: ERROR_TOAST_OPTIONS, onChange: setErrorToasts }),
         {
           kind: 'toggle',
           label: 'Show request activity',

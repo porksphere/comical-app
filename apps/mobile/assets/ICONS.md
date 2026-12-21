@@ -35,12 +35,19 @@ their clean radial gradients and nothing looks broken.
 ## The こ glyph (one-time, already done)
 
 The こ is **not live text** — it's a static vector outline, so no CJK font is
-needed to render the art. It was outlined **once** from **Yu Gothic Bold**
-(`YuGothB.ttc`, `fontNumber=0`) with fontTools (`getGlyphSet()` → `SVGPathPen`),
-positioned to match `<text x="512" y="660" font-size="500" font-weight="800">こ</text>`.
-The resulting `<path d="M376.99…Z">` is pasted into `logo.svg` (and reused in
-`ko-mark.svg` and `logo-mark.svg`). You only need to redo this if you change the
-glyph, font, size, or position — otherwise leave the path as-is.
+needed to render the art. It was outlined **once** from **BIZ UDPMincho Bold**
+(`BIZUDPMincho-Bold.ttf` 1.06, from google/fonts `ofl/bizudpmincho`; SIL Open
+Font License 1.1, © 2022 The BIZ UDMincho Project Authors) with fontTools
+(`getGlyphSet()` → `TransformPen` → `SVGPathPen`), placed in the 1024 space by
+`x' = 0.24162·x + 312.035`, `y' = −0.24162·y + 655.650` (font units, 2048 to the
+em). The resulting `<path d="M400.23…Z">` is pasted into `logo.svg` (and reused in
+`ko-mark.svg`, `logo-mark.svg` and `comical-bridge.svg`). You only need to redo
+this if you change the glyph, font, size, or position — otherwise leave the path
+as-is.
+
+Outline only from an openly licensed font. The first glyph came from a
+commercial one that ships with the system and was redrawn for that reason; the
+placement above is the one that laid the new glyph over the old.
 
 ## Derived files (keep in sync with logo.svg by hand)
 
@@ -148,6 +155,9 @@ Two things to get right:
   and cannot load `file://` subresources, and inlining keeps each SVG's gradient
   and pattern ids scoped to its own image.
 
+The two 0.72 rows place the art at a whole **737** px (0.72 × 1024, rounded),
+not 737.28: the other rows take their fractional size as it is.
+
 `omitBackground: true` gives the RGBA rows a truly transparent frame; the opaque
 rows paint the gradient on the frame div itself, so they save as RGB. Match each
 file's exact size/mode from the table so nothing downstream (Expo config,
@@ -194,10 +204,10 @@ else uses it.
 It exists because of where it renders: `BridgeThumbSize` is **28pt**, beside real
 bridges' thumbnails, which are full-bleed square site logos. The full book at
 28pt is mush — the page gradients, the halftone and the こ all collapse into a
-gray smudge. So this is **just the こ**, taken from `logo.svg` (same outlined Yu
-Gothic Bold path, transformed only — never re-outlined), scaled to 62% of the
-frame and re-centered on its own bounding box (measured: x 350–678, y 297–659 in
-the 1024 space, so centre 514,478 — not 512,512).
+gray smudge. So this is **just the こ**, taken from `logo.svg` (the same outlined
+path, transformed only — never re-outlined), scaled so its longer side is 62% of
+the frame and re-centered on its own bounding box (x 346.6–690.2, y 290.6–661.7
+in the 1024 space, so centre 518.4,476.1 — not 512,512).
 
 Two things it deliberately does differently from the app icon:
 

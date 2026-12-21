@@ -136,6 +136,12 @@ jobs:
         working-directory: apps/mobile
         run: bun run check:android-compose-deps
 
+      # The notices document is well formed, within the licence policy, and covers the native
+      # harness, the one bundle no build checks as it is written. Needs the submodule for that.
+      - name: Check licence notices
+        working-directory: apps/mobile
+        run: bun run check:licenses
+
       - name: Typecheck
         working-directory: apps/mobile
         run: bun run typecheck

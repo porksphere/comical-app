@@ -10,9 +10,9 @@ const WARM_MEMO_MAX = 2000;
 
 /**
  * How many warms load at once. A browser opens six connections to our server, and a page behind a
- * paced bridge (one whose requests run seconds apart) holds one for as long as it waits its turn there, so an
- * uncapped warm-ahead took every connection and the app's other requests — progress, history —
- * queued behind it. Two leaves the reader's own pages and the rest of the app room.
+ * paced bridge (one whose requests run seconds apart) holds one for as long as it waits its turn
+ * there, so an uncapped warm-ahead took every connection and the app's other requests — progress,
+ * history — queued behind it. Two leaves the reader's own pages and the rest of the app room.
  */
 const WARM_CONCURRENCY = 2;
 

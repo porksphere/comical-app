@@ -12,6 +12,9 @@ src/content/docs/developers/development.md
 src/content/docs/developers/architecture.md
 src/content/docs/developers/profiling.md
 
+# The apps' licence notices as text, written by the same script
+public/third-party-licenses.txt
+
 # environment variables
 .env
 .env.production

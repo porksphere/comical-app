@@ -58,7 +58,6 @@ import { useWindowSize } from '@/hooks/use-window-size';
 import { friendlyError } from '@/lib/friendly-error';
 import { hapticSelection } from '@/lib/haptics';
 import { useRouter } from '@/lib/nav';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 import { testId } from '@/lib/test-id';
 import {
   chunk,
@@ -496,7 +495,7 @@ export default function TrackerImportScreen() {
             scrollYRef.current = e.nativeEvent.contentOffset.y;
           }}
           scrollEventThrottle={16}
-          style={[styles.list, scrollbarInset(paddingTop)]}
+          style={styles.list}
           data={rows}
           keyExtractor={(r) => r.key}
           recycleItems

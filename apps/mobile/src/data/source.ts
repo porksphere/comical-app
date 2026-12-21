@@ -30,7 +30,7 @@ import { feedCounts } from './activity/feed-counts';
 import { getNotifyPrefsSync } from './activity/prefs';
 import { DIRECT_DOWNLOAD_CHAPTER_ID } from './downloads/constants';
 import { hubChapterPages } from './downloads/hub';
-import { localChapterPages } from './downloads/index-cache';
+import { downloadedChapterPages, manifestChapterPages } from './downloads/index-cache';
 import type {
   ActivityEntry,
   Bridge,
@@ -581,6 +581,11 @@ function toPageThumbSource(t: api.ApiPageThumbnail | undefined): PageThumbSource
   };
 }
 
+/** A chapter's pages without the source: this device's download of it, else the paired computer's. */
+async function keptPages(bridgeId: string, seriesId: string, chapterId: string): Promise<string[] | undefined> {
+  return (await downloadedChapterPages(bridgeId, seriesId, chapterId)) ?? (await hubChapterPages(bridgeId, seriesId, chapterId));
+}
+
 /** The cache key `fetchSeriesPages` files a direct series' raw page list under. */
 export const seriesPagesKey = (bridgeId: string, seriesId: string) => ['seriesPages', bridgeId, seriesId] as const;
 
@@ -871,7 +876,7 @@ const realDataSource: DataSource = {
       // Served BEFORE asking the bridge, not only when it fails: the bridge's grid is a page-list
       // round-trip plus one rate-limited lookup per tile it didn't inline, which on a slow source
       // filled a downloaded series' grid in over many seconds while the same pages sat on disk.
-      const local = localChapterPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID) ?? (await hubChapterPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID));
+      const local = await keptPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID);
       if (local) {
         return {
           chapterCount: local.length,
@@ -921,15 +926,15 @@ const realDataSource: DataSource = {
   async getChapterPages(bridgeId, seriesId, chapterId, signal) {
     // Offline serving: a fully-downloaded chapter serves its local `file://` pages directly — instant,
     // works with the network off, and each URI (absolute) passes straight through `resolveAssetSource`
-    // untouched. On a bridge/network error, fall back to the downloaded copy if we have one.
+    // untouched. A bridge that fails is not the last word either: the manifest is, read directly.
     // Between the two: the computer this phone syncs with, when it holds the chapter and answers.
-    const local = localChapterPages(bridgeId, seriesId, chapterId) ?? (await hubChapterPages(bridgeId, seriesId, chapterId));
+    const local = await keptPages(bridgeId, seriesId, chapterId);
     if (local) return local;
     try {
       const pages = await api.getChapterPages(bridgeId, seriesId, chapterId, signal);
       return [...pages].sort((a, b) => a.index - b.index).map((p) => (p.process ? markProcessed(p.imageUrl) : p.imageUrl));
     } catch (e) {
-      const fallback = localChapterPages(bridgeId, seriesId, chapterId);
+      const fallback = await manifestChapterPages(bridgeId, seriesId, chapterId);
       if (fallback) return fallback;
       throw e;
     }
@@ -937,8 +942,7 @@ const realDataSource: DataSource = {
 
   async getDirectPages(bridgeId, seriesId, signal) {
     // Offline serving for a direct (chapterless) series — filed under the reserved direct chapter id.
-    const local =
-      localChapterPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID) ?? (await hubChapterPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID));
+    const local = await keptPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID);
     if (local) return local;
     try {
       const pages = await fetchSeriesPages(bridgeId, seriesId);
@@ -951,7 +955,7 @@ const realDataSource: DataSource = {
       // direct CDN URLs behave exactly as before.
       return [...pages].sort((a, b) => a.index - b.index).map((p) => (p.process ? markProcessed(p.imageUrl) : p.imageUrl));
     } catch (e) {
-      const fallback = localChapterPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID);
+      const fallback = await manifestChapterPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID);
       if (fallback) return fallback;
       throw e;
     }

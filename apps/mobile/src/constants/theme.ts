@@ -24,15 +24,22 @@ export const Colors = {
      *  disappears into whichever of them it happens to equal. */
     tileWash: 'rgba(0,0,0,0.06)',
     /**
-     * The desktop chrome's glass: the floating sidebar (`glassPanel`), the bar's capsules
-     * (`glassFill`), their edge, and a row's hover and selection on either. Washes, because what
-     * is behind them shows through a blur and an opaque step would hide it.
+     * The desktop chrome's glass: the floating sidebar (`glassPanel`), its edge, and a row's hover
+     * and selection on it or on a capsule. Washes, because what is behind them shows through a
+     * blur and an opaque step would hide it. A bar's capsule is a flat fill (`glassFill`), denser
+     * than the panel's since it holds a title over whatever scrolls by, with a hairline
+     * (`glassCapsuleEdge`) and a shadow that only seats it (`glassShadow`).
      */
     glassPanel: 'rgba(246,246,248,0.66)',
-    glassFill: 'rgba(255,255,255,0.62)',
+    glassFill: 'rgba(255,255,255,0.74)',
+    glassCapsuleEdge: 'rgba(0,0,0,0.07)',
+    glassShadow: 'rgba(0,0,0,0.06)',
     glassEdge: 'rgba(0,0,0,0.1)',
     glassHover: 'rgba(0,0,0,0.05)',
     glassSelected: 'rgba(0,0,0,0.09)',
+    /** A hovered cover's ring: the text colour, let through. At full strength it ran into the
+     *  white of a cover drawn on white and stood as a white box round it. */
+    coverRing: 'rgba(0,0,0,0.3)',
     /**
      * The RAISED surface ladder — an overlay's panel and the rows on it.
      *
@@ -113,10 +120,13 @@ export const Colors = {
     backgroundSelected: '#2E3135',
     tileWash: 'rgba(255,255,255,0.12)',
     glassPanel: 'rgba(28,28,30,0.5)',
-    glassFill: 'rgba(60,60,66,0.45)',
+    glassFill: 'rgba(30,30,33,0.62)',
+    glassCapsuleEdge: 'rgba(255,255,255,0.08)',
+    glassShadow: 'rgba(0,0,0,0.25)',
     glassEdge: 'rgba(255,255,255,0.14)',
     glassHover: 'rgba(255,255,255,0.08)',
     glassSelected: 'rgba(255,255,255,0.16)',
+    coverRing: 'rgba(255,255,255,0.42)',
     // The raised ladder — see `light.overlaySurface` for what these are and where they come from.
     // #2C2C2D is iOS's own raised card and #404042 its divider; the two steps between them are the
     // row's hover and selection, which an iOS settings list has no need for and a menu does.
@@ -223,6 +233,14 @@ export const Fonts = Platform.select({
 export const ContinuousCorner = Platform.select({
   ios: { borderCurve: 'continuous' },
   web: { cornerShape: 'squircle' },
+  default: {},
+}) as ViewStyle & ImageStyle;
+
+/** The plain arc, for a tile that is a circle: the continuous curve at half a tile's side is a
+ *  rounded square, which is what stood in the round end of the desktop's glass capsules. */
+export const CircularCorner = Platform.select({
+  ios: { borderCurve: 'circular' },
+  web: { cornerShape: 'round' },
   default: {},
 }) as ViewStyle & ImageStyle;
 

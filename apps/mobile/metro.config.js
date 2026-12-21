@@ -8,6 +8,8 @@ const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 const path = require('path');
 const fs = require('fs');
 
+const { withNotices } = require('./scripts/licenses/metro');
+
 const projectRoot = __dirname;
 const monorepoRoot = path.resolve(projectRoot, '../..');
 // The `comical` git submodule — source of the on-device runtime (@comical/*) the embedded transport
@@ -132,4 +134,4 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return resolve(context, moduleName, platform);
 };
 
-module.exports = config;
+module.exports = withNotices(config);

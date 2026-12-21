@@ -90,9 +90,7 @@ edge hidden (`'bar'` in `bar-scrolled`). The folded iPhone Duo's bar takes the m
 other: the gap above it (FB24859353) is gone on the current iOS, checked on a device. The soft
 edge stays on under the material, which hides it while the bar is there; it backs the status bar
 once the bar has slid away. Nothing
-may be laid in ahead of the list there, so on iOS
-Browse's colour backdrop is drawn inside the list's content, behind its rows (`BACKDROP_IN_LIST`
-in `components/content-feed.tsx`). Liquid Glass bars tint from the
+may be laid in ahead of the list there. Liquid Glass bars tint from the
 WINDOW's interface style, not from the content, so `ThemeSchemeProvider` mirrors the theme
 preference into `Appearance.setColorScheme` on iOS — without that a dark theme sits over a light
 window and the bar glares white. It is
@@ -438,10 +436,13 @@ their actions: 3 is History, 4 New chapters.
 
 The side navigation has two forms (`components/app-sidebar.tsx`, chosen by `navModeFor`). The
 SIDEBAR, from `SidebarBreakpoint`, is a panel floating in from the window's edges the way a desktop
-sidebar is drawn: a top row holding the window's own traffic lights in the Mac shell (the shell's
+sidebar is drawn: groups of rows under small headings, and Settings at one end of it. In the Mac
+shell that end is a top row, which exists to hold the window's own traffic lights (the shell's
 `trafficLightPosition` in `apps/desktop/src/main.ts` and the row's metrics are one pair of numbers,
-change them together) or the app's mark elsewhere, with Settings as a button at its end; then
-groups of rows under small headings. It holds no search field. A heading's LABEL is its tab
+change them together), with Settings as a button at its end. Everywhere else the window has
+nothing in that corner and there is no such row: the groups start at the panel's top and Settings
+is a row at its foot, the restart-to-update button beside it. (The app's mark stood in the row
+where the traffic lights would be, and read as a row with nothing in it.) It holds no search field. A heading's LABEL is its tab
 (Browse, Library, Recent: the same `TabTrigger` the bottom bar's button is, so `tab.<name>` and
 its label still reach it) and the caret beside it opens and closes the group, whose rows are the
 tab's scopes. A heading's press resets the scope to its first row only where the sidebar lists the
@@ -453,7 +454,20 @@ first pass. The RAIL is the icon column a regular width short of the breakpoint 
 Beside that sidebar a tab's own top bar is bare (`useGlassChrome`, `BarSurface`'s `bare`): no fill
 and no rule, its title and its controls in glass capsules (`components/glass-surface.tsx`) over a
 soft fade of the page, standing still (Browse's does not slide away there), and nothing pins under
-it (`StickySectionHeader` draws nothing, as under the iOS bar). The desktop has ONE search field,
+it (`StickySectionHeader` draws nothing, as under the iOS bar). A capsule is plain: a flat fill, a
+hairline and a shadow of a pixel or two, over a blur that barely saturates, and the picture in its
+round end a circle (`CircularCorner`: the continuous curve at half a tile's side is a rounded
+square). Lit from above, with a gradient, a top highlight and a deep shadow, it read as imitation
+glass. The fade is what keeps a cover scrolling
+under the bar from reading against the capsules and the window's own buttons, so it stays wherever
+content passes under; Home goes without it over its poster (below). It is a tint, two fifths of
+the page's colour at the top: from the whole colour it was a dark band the covers scrolled into.
+The fade runs on under the glass sidebar with the bar's backdrop, and it is part of the bar the
+window is moved by (`windowDragRegion`; a drag region takes the mouse whatever is painted over
+it), so the sidebar is marked `windowControlsLayer` and its rows are cut back out: unmarked, the
+window took every press on the panel's top rows. Beside that sidebar the strip
+the shell paints behind its caption buttons is clear (`useClearWindowControls`, the shell's
+`clearCaptionStrip`): painted the page's `theme-color`, it stood in the bare bar as a block. The desktop has ONE search field,
 at the end of that bar on every tab: the shell's (`ShellSearchField` in `sidebar-search.tsx`, drawn
 by `app-tabs` over the content region, the bars keeping `SHELL_SEARCH_RESERVE` clear for it), so it
 is the same field, text and focus kept, over the results pane it opens. It searches every bridge.
@@ -467,8 +481,17 @@ than Comical is picked. The field stands down while a series, a "See all" or tha
 content region with a bar of its own, and comes back while it is being typed into. Web only, since the glass is a backdrop blur, and only on a tab's own screen
 (`ContentWidthProvider`'s `tabRoot`): a pane over the content region keeps its opaque bar. On
 Android the sidebar's panel is the opaque panel colour and the bars are unchanged. The content
-region still starts beside the sidebar, not under it, so the panel's glass has only the page's
-colour behind it for now.
+region starts beside the sidebar, not under it, but what a tab's screen paints behind its content
+may run on under the glass (`useLeadBleed`, the sidebar's width where it is glass and 0
+elsewhere): the Home poster's colours do, and the bare bar's fade over them, where they used to
+end in a straight edge short of the panel. A scroller clips what it holds at its own edge, so a
+list holding such a backdrop reaches under the sidebar itself, its content padded back to where it
+was (`RecyclerList`'s `leadBleed`). The page's colour under the sidebar is then the navigator's,
+not the sidebar column's, and it comes back over the screen's while a pane covers the content
+region (`SidebarPaneCover` in `app-tabs`). At the window's other edge nothing is reserved for a
+scrollbar: the desktop shell asks Chromium for overlay scrollbars on Windows and Linux (macOS has
+them already), since a classic one's gutter stood beside the poster as a dark strip. Styling
+`::-webkit-scrollbar` at all brings the gutter back.
 
 The visible bar there is NOT the `TabList`. Its slide is a Reanimated animated style, which a
 `TabList` can't carry (it renders a plain `View`, and `asChild` routes through a Slot that
@@ -1082,6 +1105,37 @@ retries once (see `docs/ARCHITECTURE.md` → "Web checks"). Rules:
 - **Page storage is what the challenge names, nothing more.** A runner reads only the `storage`
   keys a challenge lists, and only from the check's own page.
 
+# A downloaded chapter never needs the network
+
+A chapter on disk reads in airplane mode, from wherever it is opened. Each rule below was a way it
+didn't, and asked its source instead (`data/downloads/index-cache.ts`, `source.ts`'s `keptPages`).
+
+- **The manifest is the authority; the index is a fast path.** A miss in the in-memory index is an
+  answer only once a read of the whole manifest finished (`complete`). Otherwise the manifest is
+  asked for that chapter, and it is always asked before a bridge's failure is what the reader gets
+  (`manifestChapterPages`). Anything that leaves the index unsure of itself clears `complete`
+  rather than guessing.
+- **The copy that opens is the copy on disk.** A chapter's row shows as downloaded when any
+  scanlation group's copy is, so `pickVersion`, the reader's next and previous, and Read / Resume
+  take the downloaded ids (`kept`) ahead of the preferred group. The reader latches that set as it
+  opens (`useSeriesRead`): a download landing mid-read must not swap the chapter under it.
+- **A page list from the source doesn't outlive the download.** When a chapter lands, its cached
+  `chapterPages` list is dropped if nobody is looking at it. One on screen is left alone, since
+  swapping it reloads every mounted page, and is swapped when the source stops being as good: the
+  network goes, or a page fails to load (`swapToDownloadedPages`).
+- **A downloaded series has a page to open it from.** With the source out of reach the host's
+  details and chapters routes answer from the library's saved copy, then from the downloads
+  manifest, so a series downloaded without being saved still opens. A Downloads row opens its
+  chapter by id (`downloadedReadParams`), never through the series' resume.
+- **Offline is one answer** (`lib/connectivity.ts`: the OS reports no connection). Offline with no
+  copy, the reader and the series page say that, not the request's error, and ask again when the
+  network is back.
+
+Request-error toasts (`data/error-toasts.ts`) are for something the person did that didn't take:
+the transport reports whether a failed request was an `action` (a write that isn't `markQuiet`).
+A screen says when its own load failed. None are shown while offline. "Every request" is the
+setting for working out what a server or a bridge is doing.
+
 # A processed page is drawn once, where it is resolved
 
 A page marked `Page.process` comes from the host's image route with a layout (`Comical-Page-Layout`)
@@ -1097,7 +1151,7 @@ transport and `peekResolvedAssetSource` never answers it synchronously. Rules th
   any of them sees it.
 - **`draw-layout` is imported lazily.** It brings Skia, and `api.ts` is loaded by plain-JS tests.
 - **The device's downloads are stored drawn; a server's are not.** A page saved on the device came
-  through the resolver; a server keeps decoded bytes plus the layout and sends the header with the
+  through the resolver; a server keeps the served bytes plus the layout and sends the header with the
   file. Don't mark device downloads; do mark a server's processed chapters (`index-cache.ts`).
 - **An operation the client doesn't know shows the page as it came** (`layoutCopies` returns
   undefined). Adding one is a contract variant first, then a case in `layoutCopies` and both drawers.
@@ -1133,13 +1187,13 @@ hwui logs "Bitmap too large to be uploaded into a texture" and draws NOTHING. No
 `onError` — a blank page, and the reader has no way to find out. It is the failure behind every
 "black screen on long strip" report a webtoon reader collects.
 
-It is not rare. A survey of the most-followed Long Strip titles on a large aggregator (90 pages, 13 titles)
-found a median page 760x5508 and **a third of pages over 8192 tall**, clustered by TITLE rather
-than scattered — 7 of 13 titles had one, and within those most pages did, so an affected series is
-blank *everywhere* while its neighbours are perfect. Eleven pages sat at exactly 10000, which is
-that site's upload ceiling and not a preference: the distribution is censored, and a source without
-that cap goes higher. Official platforms are fine (WEBTOON slices everything to 800x1280); this is
-an aggregator problem.
+It is not rare. A sample of long-strip pages (90 pages, 13 titles) found a median page 760x5508
+and **a third of pages over 8192 tall**, clustered by TITLE rather than scattered — 7 of 13 titles
+had one, and within those most pages did, so an affected series is blank *everywhere* while its
+neighbours are perfect. Eleven pages sat at exactly 10000, which is an upload ceiling and not a
+preference: the distribution is censored, and a source without that cap goes higher. A platform
+that slices its own pages never shows it (WEBTOON cuts everything to 800x1280); it comes from
+pages stitched into one picture before they were uploaded.
 
 So `page-slicing.ts` cuts a page that can't be drawn into equal pieces that can, and
 `use-sliced-page.ts` performs the cut. Three things about it are load-bearing:
@@ -1222,8 +1276,11 @@ for that reason).
 Comical Home opens on what you are reading as a POSTER (`components/home-hero/home-poster.tsx`):
 the series in front as its cover whole, as the book its card draws (`BookCoverArt`), over that
 cover's own colours out of focus, the others smaller and fainter to either side, a sideways drag
-running along them; in a feed too wide for a cover to cross (`HERO_WIDE_FROM`) its words stand
-beside the book. Not on Favorites or a custom page, which are the reader's own arrangements.
+running along them. A feed too wide for a cover to cross (`HERO_WIDE_FROM`) has two layouts
+(`heroLayout`): on a device (a phone on its side, an open Duo: wide and short, the nav an icon
+column) its words stand beside the book and the row runs on to the right; beside the desktop's
+labelled sidebar it is the phone's arrangement at a desktop's size, the book in the middle, the
+row fading out both ways and the words centred under it. Not on Favorites or a custom page, which are the reader's own arrangements.
 Settings → General → Home poster turns it off. A 3D bookshelf (three.js on WebGPU) and a splash
 of the front cover across the page stood beside it as trials and were taken out for it.
 
@@ -1253,15 +1310,43 @@ system's on iOS (`modules/page-dots`, UIPageControl, which takes a tap or a scru
 only tell.
 
 **It is the feed's header, not a row of it** (`ContentFeed`'s `hero`): the list never unmounts its
-header, and its height is given rather than measured (`homePosterHeight`), so the sticky heading
-and the tint bands below keep their offsets.
+header, and its height is given rather than measured (`homePosterHeight`), so the sticky headings
+below keep their offsets.
 
 **The bar is bare over the poster at the top of the page, on every platform.** Its colours run up
 under the bar and are even enough out of focus to read the bar's title on. On iOS that is the
 system bar's own scroll-edge appearance. On Android and the web it is the one time a `BarSurface`
 gives up its surface: Browse's takes its fill and its rule back over the first of the scroll
 (`heroUnderBar`, `barSurfaceStyle`, `BARE_BAR_SCROLL` in the Home screen), so nothing that
-follows the picture is read through a bar, and it is the plain bar again on every other page.
+follows the picture is read through a bar, and it is the plain bar again on every other page. The
+desktop's bare bar gives up its fade the same way (`bareFadeStyle`, `BarSurface`'s `fadeStyle`):
+over the poster the fade was a dark band across the top of the picture, with nothing under it to
+keep from the capsules.
+
+# Licence notices: every bundle is checked against a committed list
+
+`src/data/licenses/notices.json` holds every package the bundles ship or the native builds link
+and every hand-listed component, each with its licence text; Settings → About → Open-source licenses shows it. A
+production bundle that holds a package the file does not list stops the build
+(`scripts/licenses/metro.js`; the desktop shell's in `build-main.ts`), so a new or changed
+dependency means `bun run licenses` in `apps/mobile` and committing the file. See
+`docs/DEVELOPMENT.md` → "Licence notices". Rules:
+
+- **A licence the generator refuses is the owner's decision.** The app ships without source, so
+  the policy passes permissive licences only. Don't add to `ALLOWED` or `REVIEWED` in
+  `scripts/licenses/policy.js` to get a build through.
+- **Code copied or adapted from another project, and anything inside a prebuilt binary, is listed
+  by hand**: an entry in `scripts/licenses/components.json` with its licence text beside it, and in
+  `THIRD_PARTY_NOTICES.md`. No bundler sees either.
+- **A library a native build links is named in `scripts/licenses/native.json`** with the entry
+  that accounts for it: a pod CocoaPods fetches, a Maven artifact, a Swift package inside one of
+  Expo's prebuilt frameworks. The Android release build (`scripts/licenses/android.gradle`) and
+  the iOS build's step after `pod install` stop on one that is not. An installed package's own
+  native code needs no line: the autolinkers name it and `bun run licenses` lists it.
+- **`scripts/licenses/embedded.json` is written by `cli.js embedded`**, from the notices the
+  Gradle build reads out of Google's Android libraries. Never by hand.
+- **Never edit `notices.json` by hand.** `check:licenses` compares it with `components.json` and
+  `embedded.json`, and the next `bun run licenses` rewrites it.
 
 # Android is Material 3 Expressive
 

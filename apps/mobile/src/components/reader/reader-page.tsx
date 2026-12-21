@@ -19,6 +19,7 @@ import {
   resolveAssetSourceCached,
 } from '@/data/api';
 import { hubPageFailed } from '@/data/downloads/hub';
+import { swapToDownloadedPages } from '@/data/downloads/index-cache';
 import { coverDelayMs } from '@/data/mock';
 import { useDownsampleImages } from '@/hooks/use-reader-settings';
 import { logDiagnostic } from '@/lib/diagnostics';
@@ -308,7 +309,10 @@ export function ReaderPage({
     });
     // A page served from the paired computer has outlived it: swap the chapter's list back to the
     // source (a refetch the new URI resets this page into). The backoff below stays as the net.
-    if (attempt === 0) hubPageFailed(uri, e.error || 'page failed to load');
+    if (attempt === 0) {
+      hubPageFailed(uri, e.error || 'page failed to load');
+      swapToDownloadedPages();
+    }
     if (attempt < RETRY_DELAYS_MS.length) {
       setRetrying(true);
       retryTimerRef.current = setTimeout(() => {

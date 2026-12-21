@@ -64,7 +64,6 @@ import { useReselectScrollToTop } from '@/hooks/use-scroll-to-top-on-reselect';
 import { useSettingsScrollPadding } from '@/hooks/use-settings-scroll-padding';
 import { useTheme } from '@/hooks/use-theme';
 import { hapticImpactLight, hapticSelection } from '@/lib/haptics';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 import { testId } from '@/lib/test-id';
 
 import { MaterialReorderColumn } from '../../../modules/material-reorder';
@@ -179,7 +178,6 @@ function MaterialSettingsList({ sections, column = MaxContentWidth, reselectRout
     return (
       <RefreshableScrollView
         refresh={refresh}
-        style={scrollbarInset(padding.paddingTop)}
         contentContainerStyle={padding}
         contentStyle={[styles.content, { maxWidth: column }]}>
         {content}
@@ -192,7 +190,6 @@ function MaterialSettingsList({ sections, column = MaxContentWidth, reselectRout
       onScroll={(e) => (offset.current = e.nativeEvent.contentOffset.y)}
       scrollEventThrottle={16}
       keyboardShouldPersistTaps="handled"
-      style={scrollbarInset(padding.paddingTop)}
       contentContainerStyle={[styles.content, { maxWidth: column }, padding, reselectRoute ? styles.fill : null]}>
       {content}
     </ScreenScrollView>

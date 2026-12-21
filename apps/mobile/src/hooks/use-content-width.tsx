@@ -38,6 +38,9 @@ type NavLayout = {
   /** The nav lists each tab's scopes (Browse's bridges, Recent's views) as rows of their own: the
    *  labelled sidebar, not the icon rail, which shows the destinations alone. */
   listsScopes: boolean;
+  /** How far past its leading edge a tab's own screen may paint: the width of the glass sidebar
+   *  floating over that edge, which blurs whatever runs under it. 0 beside an opaque nav. */
+  leadBleed: number;
 };
 
 const NavLayoutContext = createContext<NavLayout | null>(null);
@@ -47,17 +50,19 @@ export function ContentWidthProvider({
   sidebar,
   tabRoot = false,
   listsScopes = false,
+  leadBleed = 0,
   children,
 }: {
   width: number;
   sidebar: boolean;
   tabRoot?: boolean;
   listsScopes?: boolean;
+  leadBleed?: number;
   children: React.ReactNode;
 }) {
   const value = useMemo(
-    () => ({ contentWidth: width, sidebar, tabRoot, listsScopes }),
-    [width, sidebar, tabRoot, listsScopes],
+    () => ({ contentWidth: width, sidebar, tabRoot, listsScopes, leadBleed }),
+    [width, sidebar, tabRoot, listsScopes, leadBleed],
   );
   return <NavLayoutContext.Provider value={value}>{children}</NavLayoutContext.Provider>;
 }
@@ -84,6 +89,11 @@ export function useIsSidebarTabRoot(): boolean {
  *  would be a second control for the same choice. */
 export function useSidebarListsScopes(): boolean {
   return useContext(NavLayoutContext)?.listsScopes ?? false;
+}
+
+/** See `leadBleed`: what a screen's backdrop adds to its leading edge to run under the sidebar. */
+export function useLeadBleed(): number {
+  return useContext(NavLayoutContext)?.leadBleed ?? 0;
 }
 
 export type SideInsets = { left: number; right: number };

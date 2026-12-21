@@ -64,3 +64,11 @@
   width: min(60%, 16rem);
   margin: 1.5rem auto 2.5rem;
 }
+/* The credit the pictured art's licences ask for, under the screenshot it is for. */
+.sl-markdown-content .doc-credit {
+  max-width: 28rem;
+  margin: -1.75rem auto 2.5rem;
+  text-align: center;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+}

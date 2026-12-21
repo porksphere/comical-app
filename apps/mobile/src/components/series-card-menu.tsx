@@ -21,8 +21,7 @@ import {
  * Android per-card quick-actions menu; iOS has the system's (`series-card-menu.ios.tsx`), typed by
  * the props here. A long-press anywhere on the card opens the hold-down menu — a dimmed backdrop,
  * the cover grown into a preview, and a rounded menu springing in (rendered by the root
- * `SeriesCardContextMenuHost`, driven by `openSeriesCardMenu`). Web has its own affordance (a hover
- * 3-dot button), in the `.web.tsx` file.
+ * `SeriesCardContextMenuHost`, driven by `openSeriesCardMenu`). Web's is a right-click, in the `.web.tsx` file.
  *
  * The long-press is detected with `react-native-gesture-handler` (not a `Pressable`'s `onLongPress`):
  * inside a scrolling list on iOS the Pressable's `onLongPress` doesn't fire reliably — the touch is

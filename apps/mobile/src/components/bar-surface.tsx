@@ -12,9 +12,27 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBarScrolled, useManagesBar } from '@/components/bar-scrolled';
+import { useLeadBleed } from '@/hooks/use-content-width';
 import { useTheme } from '@/hooks/use-theme';
 import { focusMarks } from '@/lib/focus-nav';
 import { windowDragRegion } from '@/lib/window-controls';
+
+// The bare bar's fade, as (share of the bar's height, share of the page's colour): eased out at the
+// foot. A straight ramp stopped dead at the bar's bottom edge, and over a poster's colour that
+// corner in the brightness read as a line across the page. A tint and no more: from the page's
+// whole colour at the top it was a dark band the covers scrolled into.
+const BARE_FADE = [
+  [0, 0.4],
+  [0.2, 0.34],
+  [0.4, 0.24],
+  [0.6, 0.13],
+  [0.8, 0.04],
+  [1, 0],
+] as const;
+const alphaHex = (alpha: number) =>
+  Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, '0');
 
 /**
  * Android's bars are Material's top app bar: no rule under them, the page's surface over the top
@@ -50,7 +68,8 @@ export function useRaisedBarFill(): string {
  *
  * `bare` is the desktop's bar (`useGlassChrome`): no fill and no rule, since its title and controls
  * stand in glass capsules of their own. The page fades out under it instead, a soft edge that keeps
- * what scrolls past from reading against the capsules.
+ * what scrolls past from reading against the capsules and the window's own buttons. `fadeStyle` is
+ * that fade's, for a screen that goes without it for a while: Home's, over its poster.
  */
 export function BarSurface({
   children,
@@ -58,6 +77,7 @@ export function BarSurface({
   safeAreaTop = true,
   bare = false,
   surface,
+  fadeStyle,
 }: {
   children?: ReactNode;
   /** Positioning + any animated transform/border for this particular bar. Accepts Reanimated styles
@@ -71,6 +91,7 @@ export function BarSurface({
   /** How much of its surface a Material bar has, 0 to 1: Browse's, bare over a flat hero at the
    *  top of the page. Elsewhere the caller's `style` takes the fill away. */
   surface?: SharedValue<number>;
+  fadeStyle?: AnimatedProps<ViewProps>['style'];
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -85,6 +106,7 @@ export function BarSurface({
       backgroundColor: surface ? interpolateColor(surface.value, [0, 1], [`${theme.background}00`, fill]) : fill,
     };
   }, [theme.background, raisedFill, surface]);
+  const leadBleed = useLeadBleed();
   return (
     <Animated.View
       {...chromeMark}
@@ -114,11 +136,13 @@ export function BarSurface({
         MATERIAL_BARS && styles.unruled,
       ]}>
       {bare ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[theme.background, `${theme.background}00`]}
-          style={StyleSheet.absoluteFill}
-        />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -leadBleed }, fadeStyle]}>
+          <LinearGradient
+            colors={BARE_FADE.map(([, alpha]) => `${theme.background}${alphaHex(alpha)}`) as [string, string, ...string[]]}
+            locations={BARE_FADE.map(([at]) => at) as [number, number, ...number[]]}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
       ) : null}
       {children}
     </Animated.View>
