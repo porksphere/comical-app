@@ -76,6 +76,6 @@ These areas have rules that can't be seen from one file. Read the doc first.
 | Tab bars, top bars, toolbars, menus, sheets, settings screens | `docs/CHROME.md` |
 | Opening and closing the series page: its zoom and swipe away | `docs/SERIES-ZOOM.md` |
 | The reader: page fit and zoom, page curl, decoding and slicing | `docs/READER.md` |
-| Data and state, page images, web checks, downloads and offline, the Home poster, folds and resizing | `docs/ARCHITECTURE.md` |
+| Data and state, page images, web checks, downloads and offline, source comments, the Home poster, folds and resizing | `docs/ARCHITECTURE.md` |
 | Home-screen widgets | `docs/WIDGETS.md` |
 | Builds, release notes, licence notices | `docs/DEVELOPMENT.md` |
