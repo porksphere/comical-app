@@ -1,5 +1,5 @@
 /**
- * A top bar that reveals 1:1 with upward scroll (X/Twitter-style) and commits to shown-or-hidden
+ * A top bar that reveals 1:1 with upward scroll and commits to shown-or-hidden
  * when the gesture ends, driven by the list's UI-thread scroll offset. Shared by the Browse grid's
  * bridge/page bar and the Search screen's filter bar so their motion can't drift — and reusable by
  * any other scrolling screen that wants a collapsing header.
@@ -29,7 +29,7 @@
  *
  * `barHeight` is the SLIDE DISTANCE, and picking it is how a bar chooses between two hide styles:
  * a screen-top bar passes its content height WITHOUT the safe-area inset, so it stops with the
- * bar surface still filling the status-bar band (X/Twitter's dock — pair with `contentStyle` so
+ * bar surface still filling the status-bar band (a docked bar — pair with `contentStyle` so
  * the controls fade out instead of parking over the clock; on a device with no top inset the same
  * distance is simply a full hide). A secondary bar that disappears behind other chrome (Search's
  * clipped filter bar) passes its full height.

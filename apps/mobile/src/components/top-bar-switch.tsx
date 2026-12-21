@@ -7,7 +7,7 @@ import { windowControlsLayer, windowDragOff } from '@/lib/window-controls';
 
 /**
  * TopBarSwitch — a persistent top-of-screen SLOT that crossfades between whole bar
- * implementations as the screen's mode changes: the X/Reddit morphing-header treatment, where
+ * implementations as the screen's mode changes: a morphing header, where
  * the bar itself never moves or remounts — only its face (title, icons, surface) dissolves over.
  *
  * Every mode's bar stays MOUNTED, absolutely stacked in the slot; on a mode change the incoming

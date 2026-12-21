@@ -331,7 +331,7 @@ React Native views throughout, drawn from Material's tokens (`constants/material
   its Material Symbol leading. Android has no hold-and-drag through a menu, so a finger lifted over
   a row chooses nothing; Save's collections take the menu's place rather than unfolding over it.
 - **The zoom keeps its springs.** Expressive's motion is springs too, and the zoom's are a port
-  tuned with the drag maths built on them (AGENTS.md's zoom section); its corner is the card's,
+  tuned with the drag maths built on them (`docs/SERIES-ZOOM.md`); its corner is the card's,
   which keeps the book's shape.
 
 ### 5. The system (built)
@@ -364,7 +364,7 @@ React Native views throughout, drawn from Material's tokens (`constants/material
 - **Splash** by theme: white in light, the near-black it had in dark (`expo-splash-screen`'s
   `android` and `dark`). It cannot follow the wallpaper: Android reads it from resources before
   the app runs.
-- **Docs.** AGENTS.md's Android section holds these rules; `docs/ARCHITECTURE.md` says the tab bar
+- **Docs.** `docs/CHROME.md`'s Android section holds these rules; `docs/ARCHITECTURE.md` says the tab bar
   is one per platform.
 
 ## Risks

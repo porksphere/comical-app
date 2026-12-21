@@ -1,5 +1,5 @@
 /**
- * Runs web checks (`data/web-check.ts`) on the phone, the way Aidoku does: the site's page loads
+ * Runs web checks (`data/web-check.ts`) on the phone: the site's page loads
  * in a web view no one can see, with the challenged request's own User-Agent, so a check that needs
  * no person passes on its own. If it needs one, the same view comes up full screen, so nothing
  * reloads. It's done when a clearance cookie changes from its value before the check (or the person
@@ -38,7 +38,7 @@ const HIDDEN_MS = 7000;
 const QUIET_MS = 15000;
 
 // Cloudflare's challenge page reports its progress with `postMessage`; `interactiveBegin` means it
-// is waiting on a person (the signal Mihon reads too).
+// is waiting on a person.
 const LISTENER = `addEventListener("message", function (e) {
   var d = e && e.data;
   if (d && d.source === "cloudflare-challenge" && window.ReactNativeWebView) {

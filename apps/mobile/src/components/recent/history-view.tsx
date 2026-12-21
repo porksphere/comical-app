@@ -35,7 +35,7 @@ export function useHistoryContent({ ready, query, listRef, active }: RecentConte
   const queryClient = useQueryClient();
   const { nameOf, directOf } = useBridgeMap();
 
-  // This list as a zoom surface — see AGENTS.md → Zoom transitions.
+  // This list as a zoom surface — see docs/SERIES-ZOOM.md.
   const zoomSurface = useZoomSurfaceKey('history');
 
   const { data: items = undefined, error, isLoading, refetch } = useQuery(historyQuery(ds, mock));

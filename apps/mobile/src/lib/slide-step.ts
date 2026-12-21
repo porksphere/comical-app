@@ -1,7 +1,7 @@
 /**
  * The single scroll→slide rule every auto-hiding bar follows: chrome hides by accumulating
  * downward-scroll pixels and reveals by accumulating upward ones, clamped to [0, span] — 1:1
- * X/Twitter-style tracking, not a threshold flip. Shared by the top bar (`useSlidingBar`, driven
+ * tracking, not a threshold flip. Shared by the top bar (`useSlidingBar`, driven
  * on the UI thread inside an animated reaction) and the bottom tab bar (`useHideTabBarOnScroll`,
  * driven on the JS thread because expo-router's TabList only takes a plain style — see app-tabs).
  * The 'worklet' directive is what lets ONE function serve both: it remains an ordinary function on

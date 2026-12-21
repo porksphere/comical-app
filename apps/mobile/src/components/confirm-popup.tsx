@@ -47,7 +47,7 @@ const OPEN_SPRING = { damping: 18, stiffness: 320, mass: 0.7 } as const;
 const CARD_MAX_WIDTH = 270;
 
 export type ConfirmRequest = {
-  /** Optional bold heading above the message, e.g. "Uninstall Tachiyomi?". Omit for the pure
+  /** Optional bold heading above the message, e.g. "Uninstall this bridge?". Omit for the pure
    *  message-only Photos shape. */
   title?: string;
   /** The full-sentence explanation, e.g. "3 chapters will be deleted from this device." */

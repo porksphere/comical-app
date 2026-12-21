@@ -19,7 +19,7 @@ export const MAX_DRAWABLE_PX = 4096;
 
 /**
  * How much taller than it is wide a picture must be before it counts as a STITCHED STRIP rather
- * than a page. Mihon's own number, and the reason it is needed at all: `MAX_DRAWABLE_PX` alone
+ * than a page. The reason it is needed at all: `MAX_DRAWABLE_PX` alone
  * would also catch a legitimately huge single page — a double-page spread scanned at 300dpi — and
  * cutting one of those in half puts a seam across artwork that was drawn to be seen whole. Nothing
  * drawn as one picture is three times taller than it is wide; only a strip of panels is.

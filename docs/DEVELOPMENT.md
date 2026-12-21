@@ -74,6 +74,15 @@ against a dev-client or a static web export, the mobile/web selector quirks). CI
 `check:flow-coverage` job nudges (advisory-only, never fails the job) when a new tab/screen/Settings
 category has no flow referencing it yet — see `apps/mobile/e2e/README.md`.
 
+### New screens need a flow
+
+A new top-level screen, tab, or interactive feature needs a Maestro e2e flow, not just a testID.
+See `apps/mobile/e2e/README.md` for the authoring/running workflow (two copies per flow — `apps/mobile/e2e/mobile/` and
+`apps/mobile/e2e/web/` — plus the web-only selector/gesture quirks to check against before assuming a mobile
+flow ports over as-is). CI's `check:flow-coverage` (advisory-only) flags a new tab/screen/Settings
+category with no flow referencing it yet, but can't tell when an *existing* flow has gone stale
+because a screen it already covers changed — that's on the PR author, not the check.
+
 ## Build (GitHub-hosted runners, local builds — no Expo cloud)
 
 Native projects are generated on the fly (`expo prebuild`, CNG); `ios/` and `android/` are
@@ -203,6 +212,25 @@ release. It's **called** rather than tag-triggered on purpose — a `push: tags:
 cannot fire for a tag that `gh release create` made, because GitHub doesn't start workflows for refs
 created with `GITHUB_TOKEN`. That trigger silently published no versioned image at all between
 v0.1.1 and the switch; the workflow header has the full story.
+
+### Release notes ride the update check's own fetch
+
+Settings → About → tap the **Version** row (`app/settings-whats-new.tsx`) — the notes belong to a
+version, so the version is what opens them. The screen shows two things: the changes in the update
+on offer, and the changes in the build already installed. Both come out of the manifest
+`useAppUpdateCheck` already fetches — `versions[].localizedDescription` in the iOS SideStore
+sources, `notes` in the Android/web `version.json` — so there is no second request and no way for
+the screen to disagree with the row that sent you there. Adding a surface means teaching a
+PUBLISHER to write notes into the artifact the checker reads, never adding a fetch here.
+
+Parsing lives in `data/release-notes.ts`, deliberately free of react-native imports so it can be
+tested; `data/use-app-update.ts` keeps the fetching, caching and the launch/foreground trigger. The
+toast stays a pointer ("Update available — see Settings") — a changelog is read when you choose to,
+not put over the screen.
+
+Which generator fills a channel is set by whether it is TAGGED: `changelog-section.sh` quotes
+`CHANGELOG.md`, `rolling-changelog.sh` lists the commits since the channel's last publish. See
+"Release notes reach six places", above, for the full table.
 
 ## iOS distribution via SideStore
 
@@ -369,7 +397,7 @@ not a wider trigger.
 Constraint: avoid entitlements a free Apple ID can't grant (push) for now. The one entitlement
 the IPA carries is the App Group the app shares with its home-screen widgets, which a free account
 can register; the packaging step ad-hoc signs it into the app and the widget extension, since a
-signer reads what to register off the binary's signature (see AGENTS.md → "Home-screen widgets").
+signer reads what to register off the binary's signature (see `docs/WIDGETS.md` → "Rules for a change").
 The widget extension is one more App ID out of the ten a free account may register in a week. A future TestFlight/App Store path can be added as an extra `eas.json` profile + signed
 CI job without reworking the pipeline.
 
@@ -408,6 +436,30 @@ repository gets an entry there and in `THIRD_PARTY_NOTICES.md`.
 in step with `components.json` and `embedded.json`, and that it covers the native harness (built
 in the submodule, so the one bundle not checked as it is written) and every package the
 autolinkers link.
+
+### Rules
+
+`src/data/licenses/notices.json` holds every package the bundles ship or the native builds link
+and every hand-listed component, each with its licence text; Settings → About → Open-source licenses shows it. A
+production bundle that holds a package the file does not list stops the build
+(`scripts/licenses/metro.js`; the desktop shell's in `build-main.ts`), so a new or changed
+dependency means `bun run licenses` in `apps/mobile` and committing the file. Rules:
+
+- **A licence the generator refuses is the owner's decision.** The app ships without source, so
+  the policy passes permissive licences only. Don't add to `ALLOWED` or `REVIEWED` in
+  `scripts/licenses/policy.js` to get a build through.
+- **Code copied or adapted from another project, and anything inside a prebuilt binary, is listed
+  by hand**: an entry in `scripts/licenses/components.json` with its licence text beside it, and in
+  `THIRD_PARTY_NOTICES.md`. No bundler sees either.
+- **A library a native build links is named in `scripts/licenses/native.json`** with the entry
+  that accounts for it: a pod CocoaPods fetches, a Maven artifact, a Swift package inside one of
+  Expo's prebuilt frameworks. The Android release build (`scripts/licenses/android.gradle`) and
+  the iOS build's step after `pod install` stop on one that is not. An installed package's own
+  native code needs no line: the autolinkers name it and `bun run licenses` lists it.
+- **`scripts/licenses/embedded.json` is written by `cli.js embedded`**, from the notices the
+  Gradle build reads out of Google's Android libraries. Never by hand.
+- **Never edit `notices.json` by hand.** `check:licenses` compares it with `components.json` and
+  `embedded.json`, and the next `bun run licenses` rewrites it.
 
 ### What the native builds link
 

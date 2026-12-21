@@ -542,7 +542,7 @@ User feedback after the phases landed reshaped the browsing surface:
   baseline, then its gutter hand-matched to the heading — because a heading morphing into a
   differently-styled chip is a match no framework keeps for you. iOS pins the header itself and
   fades a material in behind it (Photos does exactly this); the floating-pill treatment belongs to
-  surfaces whose separator is a pill inline as well (WhatsApp's date bubble). Rendering one
+  surfaces whose separator is a pill inline as well (a chat's date bubble). Rendering one
   component in two places keeps them identical by construction.
 - **The pinned heading's ride never waits for JS.** The label is React state, so the obvious sticky
   puts a `runOnJS` round trip on the visual path of every crossing — and during a fling that queues

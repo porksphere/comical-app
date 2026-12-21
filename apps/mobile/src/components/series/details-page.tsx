@@ -683,7 +683,7 @@ export function SeriesDetailsPage({
         // The page slid left, and the mask, cover and flying copy went with it: the whole dismissal
         // playing out on the wrong side of the screen, aimed at a card it was never going to reach.
         const forward = Math.max(0, tx);
-        // ONE resisted distance drives both the size and the position (AGENTS.md, Zoom transitions).
+        // ONE resisted distance drives both the size and the position (docs/SERIES-ZOOM.md).
         const held = zoomDragFollow(forward, ZOOM_BACK_SWIPE_FOLLOW_REACH * travel, ZOOM_BACK_SWIPE_FOLLOW_GRIP);
         zoom.set(1 - Math.min(1, held / travel));
         dragX.set(held);

@@ -580,9 +580,9 @@ export function ReaderPage({
            * That default is right for a cover and only half right here, because a reader magnifies:
            * zoom is a TRANSFORM on an ancestor (see `useZoomable`), so this view's bounds never
            * change and nothing re-decodes — a page pinched to 4x is a box-sized bitmap blown up,
-           * and a spread resting at `restScale > 1` is soft before you have touched it. Mihon
-           * escapes this by tiling (SubsamplingScaleImageView re-decodes tiles as you zoom); we
-           * can't, so it is the reader's own setting instead, which is where Suwatte lands too.
+           * and a spread resting at `restScale > 1` is soft before you have touched it. A tiling
+           * image view escapes this by decoding tiles again as you zoom; we can't, so it is the
+           * reader's own setting instead.
            */
           allowDownscaling={downsample}
           // No cross-fade in paged mode. The page it fades UP FROM is the placeholder, so a page

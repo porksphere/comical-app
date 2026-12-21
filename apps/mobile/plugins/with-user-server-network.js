@@ -5,9 +5,9 @@
  * Bridges talk to self-hosted backends (Komga, Kavita, OPDS, a host-server) whose address the user
  * types in at run time, and those are routinely `http://` on the LAN or over a VPN or overlay
  * network such as Tailscale (100.64.0.0/10). Neither platform can be given a per-host exception for
- * an address nobody knows at build time, so cleartext is allowed outright, as the self-hosted
- * clients this app sits beside do (Jellyfin, Immich, Audiobookshelf, Mihon, Aidoku). Warning a user
- * whose credentials would cross the internet unencrypted is the bridge's job, in its settings form.
+ * an address nobody knows at build time, so cleartext is allowed outright, as clients for
+ * self-hosted servers generally do. Warning a user whose credentials would cross the internet
+ * unencrypted is the bridge's job, in its settings form.
  *
  * Local Expo config plugin; referenced from app.json.
  */

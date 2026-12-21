@@ -1,8 +1,8 @@
 # Architecture
 
 Comical is a cross-platform (iOS + Android + web) comic reader built with **React Native +
-Expo (SDK 56)**. It uses a native stack for navigation plus a custom-rendered bottom/top tab
-bar (the same component on every platform) and a Liquid Glass surface demo. On iOS/Android it
+Expo**. It uses a native stack for navigation, the system's own bars on iOS and bars of its own
+on Android and web ([CHROME.md](CHROME.md)). On iOS/Android it
 runs the Comical bridge runtime **on-device** (no server required); on web — and as a
 selectable fallback on native — it talks to a remote `@comical/host-server`.
 
@@ -33,7 +33,7 @@ native headers/large titles. The tab bar is one per platform: iOS's is the syste
 `expo-router`'s `NativeTabs` over a `UITabBarController` (`src/components/app-tabs.ios.tsx`);
 Android's is Material 3 Expressive's navigation bar and rail from Compose
 (`modules/material-navigation`), drawn inside the custom shell (`src/components/app-tabs.tsx`)
-that web also uses. See `AGENTS.md` for why each is what it is.
+that web also uses. [CHROME.md](CHROME.md) says why each is what it is.
 
 ## On-device runtime (`@comical/host-rn`)
 
@@ -61,6 +61,45 @@ module) wraps comical's `ComicalBridgeContext`. Bridge bundles are downloaded, v
 plus Ed25519 when signed), and cached from **user-managed registries** — add/remove registry
 `index.json` URLs in **Settings → Bridge registries**. Nothing is hardcoded: published builds ship
 with no registry (for local dev, seed one via a gitignored `.env.local`'s `EXPO_PUBLIC_COMICAL_REGISTRY`).
+
+## Data: the real API, through one source
+
+Browse/Series/Reader call `useDataSource()` (`apps/mobile/src/data/source.ts`) — never
+`apps/mobile/src/data/api.ts` or `apps/mobile/src/data/mock.ts` directly. That's the one place real vs.
+mock is decided.
+
+- **Web talks to `@comical/host-server` over REST; native (iOS/Android) can run
+  bridges on-device.** All requests go through a swappable `Transport` in
+  `apps/mobile/src/data/api.ts` (`setTransport`). The default `remoteTransport` is a plain
+  `fetch` against `getApiBase()` — a Settings-configured override if the user
+  set one, else `EXPO_PUBLIC_COMICAL_SERVER`, else `http://localhost:3100`. On
+  native, an **embedded** transport resolves the same server-relative paths
+  in-process by driving the reused `@comical/host-server` router against proxy
+  bridges running in a native JS engine (JSC on iOS, QuickJS on Android) — no
+  external server. This is wired in `apps/mobile/src/data/embedded/` (a thin layer:
+  `startup.ts`, `preference.ts`, `settings-store.ts`) on top of
+  **`@comical/host-rn`** (the comical submodule), which owns the reusable
+  machinery (proxy `BridgeProvider`, in-process transport, registry-download
+  `BundleSource`, Hermes WebCrypto shim). The native module
+  (`apps/mobile/modules/comical-runtime`, wrapping comical's `ComicalBridgeContext`) is the
+  engine; when it's absent (web, or before a native build) the app stays remote.
+  The remote↔embedded swap is a one-tap Settings toggle; web is always remote.
+  The remote server's URL is also Settings-editable (`useApiBase`/
+  `setApiBaseOverride` in `apps/mobile/src/data/api.ts`), but that row is hidden while the
+  on-device runtime is actually active, since it wouldn't do anything then.
+- **Local dev needs a running host-server.** There's no bundled dev server in
+  this repo — the workspace-root `bun run dev` (one level up) starts comical's
+  host-server on :3100 alongside this app's own `bun run dev`, which
+  auto-presets `EXPO_PUBLIC_COMICAL_SERVER` to that server's LAN address (see
+  `dev.ts` at this repo's root) so it works out of the box, including from a
+  phone on the same network. It only points elsewhere if you've set
+  `EXPO_PUBLIC_COMICAL_SERVER` yourself, or overridden the server in Settings.
+- **Mock data is reachable in exactly two cases, both dev/preview only:** the
+  `__DEV__`-gated "Use mock data" toggle in Settings, and the GitHub Pages
+  static preview build (`EXPO_PUBLIC_COMICAL_DEMO_MODE=1`, set only in
+  `deploy-web.yml`, since static hosting has no backend to reach — see
+  `apps/mobile/src/components/demo-banner.tsx`). A real production build never falls back to
+  mock data on a failed request; screens show a retry state instead.
 
 ## Processed page images
 
@@ -113,6 +152,29 @@ with the layout beside them and serves a downloaded page's file with the same he
 summary says `processed`, which is how the remote offline index knows to mark those pages. A layout
 holding an operation this client doesn't know is shown as it came, never guessed at.
 
+### Rules: a processed page is drawn once, where it is resolved
+
+A page marked `Page.process` comes from the host's image route with a layout (`Comical-Page-Layout`)
+the bridge worked out; the app draws it in `resolveAssetSource`, once, with Skia (a canvas on web,
+`data/draw-layout.ts`), and every surface gets the drawn bitmap. The page's URL carries a
+`#comical-process` mark (`data/page-process.ts`) so the resolver reads its bytes under either
+transport and `peekResolvedAssetSource` never answers it synchronously. Rules that keep it working:
+
+- **Never hand a marked URL to `<Image>`, `Image.prefetch` or a cache lookup directly.** It would
+  show the image as served. Go through `resolveAssetSourceCached` like every page does.
+- **Don't draw a layout anywhere else.** Not per surface, not in a component: the page curl, spread
+  fill and slicing read the page as one bitmap, and they get one only because it is drawn before
+  any of them sees it.
+- **`draw-layout` is imported lazily.** It brings Skia, and `api.ts` is loaded by plain-JS tests.
+- **The device's downloads are stored drawn; a server's are not.** A page saved on the device came
+  through the resolver; a server keeps the served bytes plus the layout and sends the header with the
+  file. Don't mark device downloads; do mark a server's processed chapters (`index-cache.ts`).
+- **An operation the client doesn't know shows the page as it came** (`layoutCopies` returns
+  undefined). Adding one is a contract variant first, then a case in `layoutCopies` and both drawers.
+
+The section above says why the split is where it is.
+
+## State management
 
 Two layers, split by what the state *is* — not by screen. **Reach for the layer that owns the
 kind of state you have; don't hand-roll a third one.**
@@ -154,6 +216,97 @@ Every preference/UI store is now on Legend State. The only module-level stores i
 hand-rolled are `lib/tab-bar-visibility.ts` (a per-frame scroll value driven on the reanimated UI
 thread) and `lib/diagnostics.ts` (its own ring buffer) — neither is a preference, and both have
 reasons not to go through the observable path.
+
+### Writing a store
+
+Two layers, picked by what the state *is*. Don't invent a third — no new
+`useSyncExternalStore` stores, no context for shared preferences, no `useState`
+lifted to a parent for data that outlives the screen.
+
+- **Server / async state → TanStack Query.** Anything fetched through
+  `useDataSource()` lives in the query cache. Add query/mutation options in
+  `apps/mobile/src/data/queries.ts` and register every key in the `queryKeys` factory there
+  (a write must invalidate the same key the reader subscribes to). See
+  `apps/mobile/src/data/query-client.ts` for the client + AsyncStorage persistence.
+- **Local / client state → Legend State** (`@legendapp/state`, v3). Device-local
+  preferences and UI state that is *not* a copy of the server: reader settings,
+  toggles, the data epoch, the remembered scanlation group. **Never** mirror
+  server data into an observable — re-fetch through Query instead.
+
+Writing a local store:
+
+- **Persisted** (survives restart): `const x$ = persisted$('comical:someKey', DEFAULT)`
+  from `@/lib/observable` — that helper wires AsyncStorage persistence and keeps
+  the observable eagerly loaded/saving. Reuse the store's existing AsyncStorage
+  key so on-device values carry over.
+- **In-memory**: `const x$ = observable(initial)` directly.
+- **Read** in a component with `use$(x$)` (from `@legendapp/state/react`); read
+  outside React with `x$.peek()` (non-tracking); write with `x$.set(v)` /
+  `x$.assign(patch)`. A read whose argument comes from render (`x$[key]`, a selector
+  closing over a prop) goes through `useSelector`, the same hook: the React Compiler
+  knows a hook by its name, `use$` isn't one to it, and it memoized such a read on its
+  argument and skipped it on the next render, a hook-count error that kept the app on
+  its splash. Legend State no-ops a set to the current value, so no
+  "skip if equal" guards. Keep exported hook signatures stable when migrating an
+  existing store so call sites don't change.
+
+`apps/mobile/src/hooks/use-reader-settings.ts` (persisted object) and `apps/mobile/src/data/data-epoch.ts`
+(in-memory) are the reference implementations. `apps/mobile/src/lib/tab-bar-visibility.ts`
+(reanimated UI-thread value) and `apps/mobile/src/lib/diagnostics.ts` (ring buffer) stay
+hand-rolled on purpose.
+
+## Conventions
+
+### Platform files are checked against their base
+
+tsc resolves every import to the base file (no `moduleSuffixes`), so a `.ios`/`.android`/`.web`
+sibling is never checked against what its callers pass. `src/types/platform-contracts.ts` closes
+that: each sibling has a line there, and a dropped export, a changed type, or a prop the base
+gained that the sibling never declared fails the typecheck. Give a new platform file its line.
+Prefer taking the base's own props type (`series-card-menu.ios.tsx`, `select-row-shared`); a
+sibling with its own props lists what it deliberately goes without in its line, so every platform
+gap is written down in one place.
+
+### Suppressing a React Compiler rule
+
+`react-hooks/refs` and `react-hooks/set-state-in-effect` are on, and they pull the two ways of
+resetting per-item state in a circle: compare a `prevXRef` during render and the first rule fires;
+move the reset into an effect keyed on the prop and the second one does. **Neither is the answer —
+keep the previous prop in `useState`.** That's React's own form of the pattern, it satisfies both
+rules, and it's the one that's actually correct: React may discard a render, and state discarded
+along with it means the comparison runs again on the retry, where an advanced ref would skip the
+reset and leave a recycled card showing the previous item's cover. `SeriesCard`, `PageThumb`,
+`useResolvedAsset` and `useDragSelect` are the reference implementations.
+
+Boxing a live callback in a ref (so a memoized gesture or a long-lived effect doesn't re-subscribe
+on every new closure identity) is fine — assign it **in an effect of its own**, not during render.
+That only works because these boxes are read from gesture handlers, timeouts and async callbacks,
+all of which run after commit; if something reads the box *during* render, the box is the wrong tool.
+
+Three cases legitimately can't be written either way, and get a suppression instead:
+
+- **Async/timer orchestration** — the effect drives a timeout or an async resolve, and the setState
+  is a step in it (`ReaderPage`'s delay gate, the asset resolvers).
+- **Gesture callbacks built during render** — a worklet or RNGH handler that touches a ref only when
+  the gesture fires. The compiler can't prove a callback isn't invoked during render; we can.
+- **One-shot latches and intent drains** — the post-hydration flag in `app-tabs.tsx` (React's own
+  remedy for an SSR mismatch), a latch keyed off a measured height, a pending navigation intent that
+  can only be applied once the bridge's filters have settled.
+
+Write it as `// eslint-disable-next-line <rule> -- <why>`, on the offending line, with a reason
+specific to that site — not a category name. `reportUnusedDisableDirectives` is an **error**, so a
+directive that stops suppressing anything fails the lint rather than rotting in place. If a
+suppression doesn't fit one of the three cases above, it's a code change, not a comment.
+
+### A list row renders again only for a new item or a new `extraData`
+
+LegendList memoizes each mounted row on its item and `extraData`, never on `renderItem`, so a row
+keeps whatever its first closure held until it is recycled. Anything a row reads that is not part of
+its item goes in `extraData`. That includes anything worked out from the window (a card width, a
+gap, a side inset), and those also size the rows: pass them through `useListLayout`
+(`hooks/use-list-layout.ts`), which clears the list's remembered sizes when they change and hands
+back the `extraData`. `RecyclerList` already does this for the content width; a list of its own
+names its own layout key. Skipping it is how a Browse rail kept the open Duo's spacing after a fold.
 
 ## Web checks
 
@@ -204,9 +357,138 @@ set, and at least one is new since the check began. Their values go to the impor
 script injected before the page's own runs, so a value left from an earlier visit counts as
 "before". The desktop's session is fresh, so it reads them with `executeJavaScript`.
 
+### Rules: web checks run with the request's User-Agent, and only the transport starts one
+
+A 403 with a `challenge` is a site's anti-bot check; `data/web-check.ts` runs it and the transport
+retries once (above). Rules:
+
+- **The web view takes the challenged request's User-Agent.** Never the other way round: a
+  clearance is tied to the User-Agent that earned it, and the host replays it with that one.
+- **Don't clear the web view's cookies before a check** (the sign-in sheet does; this mustn't), and
+  **never import through `transport`**: the import goes straight through the active transport, so
+  it can't start a check of its own.
+- **One runner per platform.** The phone's is `WebCheckHost`, the desktop shell's `webCheck`;
+  a new surface asks `canRunWebCheck()` and calls `verifyChallenge`, never a web view of its own.
+- **Nothing here names a source.** The clearance cookies listed are anti-bot vendors', not sites'.
+- **Page storage is what the challenge names, nothing more.** A runner reads only the `storage`
+  keys a challenge lists, and only from the check's own page.
+
+## A downloaded chapter never needs the network
+
+A chapter on disk reads in airplane mode, from wherever it is opened. Each rule below was a way it
+didn't, and asked its source instead (`data/downloads/index-cache.ts`, `source.ts`'s `keptPages`).
+
+- **The manifest is the authority; the index is a fast path.** A miss in the in-memory index is an
+  answer only once a read of the whole manifest finished (`complete`). Otherwise the manifest is
+  asked for that chapter, and it is always asked before a bridge's failure is what the reader gets
+  (`manifestChapterPages`). Anything that leaves the index unsure of itself clears `complete`
+  rather than guessing.
+- **The copy that opens is the copy on disk.** A chapter's row shows as downloaded when any
+  scanlation group's copy is, so `pickVersion`, the reader's next and previous, and Read / Resume
+  take the downloaded ids (`kept`) ahead of the preferred group. The reader latches that set as it
+  opens (`useSeriesRead`): a download landing mid-read must not swap the chapter under it.
+- **A page list from the source doesn't outlive the download.** When a chapter lands, its cached
+  `chapterPages` list is dropped if nobody is looking at it. One on screen is left alone, since
+  swapping it reloads every mounted page, and is swapped when the source stops being as good: the
+  network goes, or a page fails to load (`swapToDownloadedPages`).
+- **A downloaded series has a page to open it from.** With the source out of reach the host's
+  details and chapters routes answer from the library's saved copy, then from the downloads
+  manifest, so a series downloaded without being saved still opens. A Downloads row opens its
+  chapter by id (`downloadedReadParams`), never through the series' resume.
+- **Offline is one answer** (`lib/connectivity.ts`: the OS reports no connection). Offline with no
+  copy, the reader and the series page say that, not the request's error, and ask again when the
+  network is back.
+
+Request-error toasts (`data/error-toasts.ts`) are for something the person did that didn't take:
+the transport reports whether a failed request was an `action` (a write that isn't `markQuiet`).
+A screen says when its own load failed. None are shown while offline. "Every request" is the
+setting for working out what a server or a bridge is doing.
+
+## iPhone Duo folds: a resize, not a rebuild
+
+Folding or opening an iPhone Duo resizes the same scene, animated by UIKit: Apple's own apps look
+ready mid-fold because their layout runs inside that animation. Ours can only match it with layout
+that FLEX decides, which Fabric re-runs synchronously when the root resizes; anything sized from
+the window in JS lands a render after the animation, and is what shows as a jump. So:
+
+- Read the window through `useWindowSize` (`hooks/use-window-size.ts`), never React Native's hook:
+  folding, React Native first reports the open size turned upright, larger than the screen, and
+  laid out for it the app worked a whole layout for nothing. `onBeforeWindowResize` runs before a
+  new size renders (the grids hold their first visible card through a column change with it), and
+  `useWindowResizing` is true from a new size until a second after it settles.
+- A card grid's cells take their column by flex (`columnPlacement`), cards fill them, and
+  `SeriesCard` is memoized, so a new width renders the cells and not the cards. A rail can't: its
+  list places cards at offsets JS computes, along the axis a fold widens, so its cards keep the
+  compact (folded) size on a wide window rather than resize a render late (`cardWidthFor` in
+  `rail.tsx`). Flexbox can't choose a count from a width; only native layout code could.
+- Type stays compact on an iPhone, open Duo included (`useCompactType`): by the window, every fold
+  changed every card's and heading's type.
+- Tabs out of sight are frozen only while the window resizes (`tab-stack.ios.tsx`), and catch up a
+  second after, as a transition React renders in slices: frozen all the time, a tab came up black
+  until the JS side heard of the switch. (React's `Activity` hides its content the same way, and
+  takes down its effects while hidden.)
+- The reader's pager still remounts on a fold (pairing is fixed for its lifetime), under the poster.
+- History and Activity don't render again on a fold: nothing in them reads the window on a device
+  (`useIsDesktop` is false there without reading it, `useCenterInset` is 0). Give either a layout
+  that depends on the width and it renders on every fold again, under the screen being folded — read
+  the size in the one component that needs it, not at the screen.
+
+## Home poster: what you are reading, ahead of the rails
+
+Comical Home opens on what you are reading as a POSTER (`components/home-hero/home-poster.tsx`):
+the series in front as its cover whole, as the book its card draws (`BookCoverArt`), over that
+cover's own colours out of focus, the others smaller and fainter to either side, a sideways drag
+running along them. A feed too wide for a cover to cross (`HERO_WIDE_FROM`) has two layouts
+(`heroLayout`): on a device (a phone on its side, an open Duo: wide and short, the nav an icon
+column) its words stand beside the book and the row runs on to the right; beside the desktop's
+labelled sidebar it is the phone's arrangement at a desktop's size, the book in the middle, the
+row fading out both ways and the words centred under it. Not on Favorites or a custom page, which are the reader's own arrangements.
+Settings → General → Home poster turns it off. A 3D bookshelf (three.js on WebGPU) and a splash
+of the front cover across the page stood beside it as trials and were taken out for it.
+
+**What it holds is what the tabs hold.** Half its series are the History tab's newest rows and half
+the Activity tab's unread ones, each making up the number where the other runs short
+(`pickHeroSeries`), a series in both counted once, stood with what matters most in the MIDDLE —
+the one read last, then the two halves by turns to either side of it (`arrangeHeroSeries`) — and it
+opens on the middle (`heroMiddle`), so the least of them is furthest out whichever way the reader
+goes (`useHomeHeroEntries`). Once the reader has moved it, the series in front is kept by what it
+is, not where it stands (`keptFront`). A History row says what its series is as an object
+(`coverForm`, `readingDirection`), written by the reader with the read that made it; a row
+without them, and an Activity row, are asked of the library and then of the details where they
+have been read this session. What a series opens and says (`useHeroOpening`) is what the History
+row pushes for one that has been read (`historyResumeParams`, Resume) and what the Activity row
+pushes for one that has only its new chapters (`activityReadParams`, Read), so the poster cannot
+say or open something those tabs don't.
+
+Its layout is `lib/home-hero`, pure and tested; `useHeroPager` is its drag, its position a shared
+value the pictures follow on the UI thread. A press that lands as a drag ends is not a tap
+(`tapped`): a browser sends the click a mouse drag ends in to whatever is under the pointer. The
+series page opens out of the front cover and goes back into it, read or details alike
+(`useHeroOpen`): the app's zoom off the picture's rect on Android, the system's out of a
+`ZoomSource` over it on iOS, as a History row's thumbnail does both. The poster is a zoom surface
+of its own by name (`home-hero`): under the feed's it would be asked for by the feed's rows, which
+don't hold it, and the page would be told its source had gone. The dots under it are the
+system's on iOS (`modules/page-dots`, UIPageControl, which takes a tap or a scrub); elsewhere they
+only tell.
+
+**It is the feed's header, not a row of it** (`ContentFeed`'s `hero`): the list never unmounts its
+header, and its height is given rather than measured (`homePosterHeight`), so the sticky headings
+below keep their offsets.
+
+**The bar is bare over the poster at the top of the page, on every platform.** Its colours run up
+under the bar and are even enough out of focus to read the bar's title on. On iOS that is the
+system bar's own scroll-edge appearance. On Android and the web it is the one time a `BarSurface`
+gives up its surface: Browse's takes its fill and its rule back over the first of the scroll
+(`heroUnderBar`, `barSurfaceStyle`, `BARE_BAR_SCROLL` in the Home screen), so nothing that
+follows the picture is read through a bar, and it is the plain bar again on every other page. The
+desktop's bare bar gives up its fade the same way (`bareFadeStyle`, `BarSurface`'s `fadeStyle`):
+over the poster the fade was a dark band across the top of the picture, with nothing under it to
+keep from the capsules.
+
 ## Web vs. native chrome
 
-The screens are shared; only the nav chrome adapts. Web draws the custom shell's own bar
-(`app-tabs.tsx`: a bottom bar on narrow viewports, a sidebar or rail on wide ones), where Android
-draws Material's navigation bar and rail inside the same shell and iOS the system's tab bar. `experiments.baseUrl` (`/comical-app`, for GitHub Pages) applies to the static export
+The screens are shared; only the chrome around them changes with the platform
+([CHROME.md](CHROME.md)). Web draws the custom shell's own bar (`app-tabs.tsx`: a bottom bar on
+narrow viewports, a sidebar or rail on wide ones), where Android draws Material's navigation bar
+and rail inside the same shell and iOS the system's tab bar. `experiments.baseUrl` (`/comical-app`, for GitHub Pages) applies to the static export
 but not the local dev server, which serves at the root.
