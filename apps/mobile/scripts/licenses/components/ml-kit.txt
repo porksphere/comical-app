@@ -1,0 +1,5 @@
+Google ML Kit is provided by Google under the ML Kit Terms of Service:
+https://developers.google.com/ml-kit/terms
+
+It is not open-source software. The open-source work inside it is listed in these notices
+under its own names.

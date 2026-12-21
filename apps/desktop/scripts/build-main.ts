@@ -13,10 +13,11 @@
  * runner too, and the API sidesteps the shell quoting and line-continuation differences entirely.
  */
 import { copyFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const DESKTOP = join(import.meta.dir, "..");
 const OUT = join(DESKTOP, "build");
+const NOTICES = join(DESKTOP, "..", "mobile", "scripts", "licenses", "cli.js");
 
 // The preload runs sandboxed, where `require` reaches nothing but `electron` — so it is a bundle of
 // its own rather than a chunk of main's.
@@ -33,6 +34,7 @@ for (const name of ["main", "preload"]) {
     define: { "process.env.COMICAL_BUILD_CHANNEL": JSON.stringify(process.env.COMICAL_BUILD_CHANNEL ?? "") },
     outdir: OUT,
     naming: `${name}.cjs`,
+    metafile: true,
   });
 
   if (!result.success) {
@@ -40,8 +42,25 @@ for (const name of ["main", "preload"]) {
     throw new Error(`${name} bundle failed`);
   }
 
+  // Every package inlined here has its licence text in the app's notices, or the build stops.
+  const inputs = Object.keys(result.metafile?.inputs ?? {}).map((file) => resolve(file));
+  const checked = Bun.spawnSync([process.execPath, NOTICES, "bundle", "desktop"], {
+    stdin: Buffer.from(inputs.join("\n")),
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  if (checked.exitCode !== 0) throw new Error(`${name} bundle is not covered by the licence notices`);
+
   console.log(`${name} → ${outfile}`);
 }
+
+// The licence texts of what the renderer and these bundles are built on, as a file in the installed
+// app beside Electron's own (electron-builder.yml, extraResources).
+const rendered = Bun.spawnSync([process.execPath, NOTICES, "render", join(OUT, "third-party-licenses.txt"), "web", "desktop"], {
+  stdout: "inherit",
+  stderr: "inherit",
+});
+if (rendered.exitCode !== 0) throw new Error("the licence notices did not render");
 
 // Read at runtime from beside the bundles (src/icon.ts).
 for (const name of ["icon.ico", "icon.png"]) await copyFile(join(DESKTOP, "assets", name), join(OUT, name));

@@ -264,6 +264,18 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon --build-cache --max-workers=2
         working-directory: apps/mobile/android
 
+      # The build stops where it links a library the licence notices do not cover. What it read
+      # is the input to the fix (docs/DEVELOPMENT.md → "Licence notices"), so nobody needs an
+      # Android build of their own to make it.
+      - name: Upload what the build linked (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: licence-notices-linked
+          path: apps/mobile/android/app/build/licence-notices/
+          if-no-files-found: ignore
+          retention-days: 7
+
       # Hits climb once main has saved a warm cache; a cold run (e.g. bun.lock just changed)
       # shows mostly misses for that run only.
       - name: Report resource peaks

@@ -1,0 +1,88 @@
+// What the release app links, for the licence notices: every Maven artifact and Gradle project on
+// its runtime classpath, and the notices Google's libraries carry for the open-source work inside
+// them (`third_party_licenses` in each AAR). plugins/with-licence-notices.js applies this to the
+// app, and a release build stops where the notices do not cover one of them.
+
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
+
+abstract class LinkedLibraries extends DefaultTask {
+    @Input
+    abstract Property<ResolvedComponentResult> getRoot()
+
+    @Input
+    abstract MapProperty<String, String> getProjectDirs()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.NONE)
+    abstract ConfigurableFileCollection getArchives()
+
+    @OutputFile
+    abstract RegularFileProperty getLinked()
+
+    @OutputFile
+    abstract RegularFileProperty getEmbedded()
+
+    @TaskAction
+    void write() {
+        def lines = new TreeSet<String>()
+        def seen = new HashSet<ResolvedComponentResult>()
+        def queue = new ArrayDeque<ResolvedComponentResult>([root.get()])
+        while (!queue.isEmpty()) {
+            def component = queue.poll()
+            if (!seen.add(component)) continue
+            def id = component.id
+            if (id instanceof ModuleComponentIdentifier) lines << "maven ${id.group}:${id.module}:${id.version}".toString()
+            else if (id instanceof ProjectComponentIdentifier) lines << "project ${projectDirs.get()[id.projectPath] ?: id.projectPath}".toString()
+            component.dependencies.each { if (it instanceof ResolvedDependencyResult) queue << it.selected }
+        }
+
+        def notices = new TreeMap<String, Set<String>>()
+        archives.files.findAll { it.name.endsWith('.aar') }.each { archive ->
+            new ZipFile(archive).withCloseable { zip ->
+                def index = zip.getEntry('third_party_licenses.json')
+                def texts = zip.getEntry('third_party_licenses.txt')
+                if (index == null || texts == null) return
+                def bytes = zip.getInputStream(texts).bytes
+                new JsonSlurper().parse(zip.getInputStream(index), 'UTF-8').each { name, at ->
+                    notices.computeIfAbsent(name as String) { new TreeSet<String>() } << new String(bytes, at.start as int, at.length as int, 'UTF-8')
+                }
+            }
+        }
+        notices.keySet().each { lines << "notice ${it}".toString() }
+
+        linked.get().asFile.text = lines.join('\n') + '\n'
+        embedded.get().asFile.text = JsonOutput.toJson(notices)
+    }
+}
+
+def cli = new File(buildscript.sourceFile.parentFile, 'cli.js')
+
+afterEvaluate {
+    def linked = tasks.register('linkedLibraries', LinkedLibraries) {
+        def classpath = configurations.named('releaseRuntimeClasspath')
+        root = classpath.flatMap { it.incoming.resolutionResult.rootComponent }
+        projectDirs = rootProject.allprojects.collectEntries { [(it.path): it.projectDir.absolutePath] }
+        archives.from(classpath.map {
+            it.incoming.artifactView {
+                componentFilter { it instanceof ModuleComponentIdentifier }
+                attributes { attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, 'aar') }
+                lenient = true
+            }.files
+        })
+        it.linked = layout.buildDirectory.file('licence-notices/linked.txt')
+        embedded = layout.buildDirectory.file('licence-notices/embedded.json')
+    }
+    def check = tasks.register('checkLicenceNotices', Exec) {
+        def list = linked.flatMap { it.linked }
+        inputs.file(list)
+        commandLine 'node', cli.absolutePath, 'linked', 'android', list.get().asFile.absolutePath
+    }
+    tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn check }
+}

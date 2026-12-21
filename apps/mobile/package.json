@@ -87,6 +87,8 @@
     "check:flow-coverage": "node scripts/check-flow-coverage.mjs",
     "check:route-headers": "node scripts/check-route-headers.mjs",
     "check:android-host-deps": "node scripts/check-android-host-deps.mjs",
+    "check:licenses": "node scripts/licenses/cli.js check",
+    "licenses": "node scripts/licenses/cli.js update",
     "typecheck": "tsc --noEmit",
     "test": "bun test --isolate"
   },

@@ -38,9 +38,11 @@ this project's GitHub releases to check for updates. GitHub sees that request li
 ## Crash reports
 
 Native builds (iOS, Android, desktop) send **crash and error reports** to Sentry when something
-breaks: the stack trace, the app version and build channel, the OS and device model. Reports
-include no reading history, no library contents and no source logins; performance tracing is off.
-The web build sends nothing.
+breaks: the stack trace, the app version and build channel, the OS and device model, and the last
+steps before the error — that a request was made and how it ended, which kind of control was
+tapped. The addresses of those requests and the labels of what was tapped are removed on the
+device, so reports include no reading history, no library contents and no source logins.
+Performance tracing is off. The web build sends nothing.
 
 There is no toggle for this yet — if you want one, [say so](https://github.com/porksphere/comical-app/issues).
 

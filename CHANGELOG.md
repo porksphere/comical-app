@@ -879,7 +879,6 @@ release's title.
 ## 0.4.0 — 2026-10-02
 
 - Add Electron desktop app (#146) (367a02d2)
-- Drop a source name from the long-strip page survey notes (b45d9b4b)
 - Record chapter progress for series outside the library (#148) (c91befce)
 
 ## 0.3.2 — 2026-09-11

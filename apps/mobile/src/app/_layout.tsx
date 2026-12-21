@@ -1,7 +1,13 @@
 import * as Sentry from '@sentry/react-native';
 import { Platform } from 'react-native';
 
-import { isE2eBuildChannel, SENTRY_BUILD_CHANNEL, SENTRY_DSN } from '@/lib/sentry';
+import {
+  isE2eBuildChannel,
+  scrubBreadcrumb,
+  scrubReport,
+  SENTRY_BUILD_CHANNEL,
+  SENTRY_DSN,
+} from '@/lib/sentry';
 
 // Runs before any other module below, so JS errors/native crashes are caught
 // from the earliest possible point in app startup. Disabled on web: the
@@ -20,6 +26,11 @@ Sentry.init({
   // watchdog's readings to mean anything.
   enableAppHangTracking: !isE2eBuildChannel(SENTRY_BUILD_CHANNEL),
   initialScope: { tags: { buildChannel: SENTRY_BUILD_CHANNEL } },
+  beforeBreadcrumb: scrubBreadcrumb,
+  beforeSend: scrubReport,
+  // The native SDK's own request breadcrumbs never pass through beforeBreadcrumb, and they hold
+  // every page and cover the image loader fetched.
+  enableNetworkBreadcrumbs: false,
 });
 
 /* eslint-disable import/first -- these must stay below Sentry.init above:
@@ -247,6 +258,8 @@ function RootNavigation() {
           <Stack.Screen name="settings-developer" options={settingsScreen('Developer')} />
           <Stack.Screen name="settings-about" options={settingsScreen('About')} />
           <Stack.Screen name="settings-whats-new" options={settingsScreen("What's new")} />
+          <Stack.Screen name="licenses" options={settingsScreen('Open-source licenses')} />
+          <Stack.Screen name="license-text" options={settingsScreen('License')} />
           <Stack.Screen name="scan-sync-server" options={settingsScreen('Scan a code')} />
           <Stack.Screen name="bridges" options={settingsScreen('Bridges')} />
           <Stack.Screen name="trackers" options={settingsScreen('Trackers')} />
@@ -299,5 +312,8 @@ function RootNavigation() {
 
 // Touch breadcrumbs stay on, but the per-touch fiber-tree walk is cut to the touched component
 // alone: at the default depth (20 levels) the boundary's _onTouchStart costs ~20ms of JS on every
-// touch-down — right when a page-swipe gesture needs the thread.
-export default Sentry.wrap(RootLayout, { touchEventBoundaryProps: { maxComponentTreeSize: 1 } });
+// touch-down — right when a page-swipe gesture needs the thread. The touched view's text is not
+// read at all: scrubBreadcrumb would drop it.
+export default Sentry.wrap(RootLayout, {
+  touchEventBoundaryProps: { maxComponentTreeSize: 1, extractTextFromChildren: false },
+});
