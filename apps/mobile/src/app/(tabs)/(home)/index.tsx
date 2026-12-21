@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
+  interpolateColor,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -13,13 +14,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HomeBookshelf, homeBookshelfHeight } from '@/components/home-bookshelf/home-bookshelf';
+import { HomePoster, homePosterHeight } from '@/components/home-hero/home-poster';
 import { BarSurface } from '@/components/bar-surface';
 import { BridgeThumb } from '@/components/bridge-thumb';
+import { GlassCapsule, SHELL_SEARCH_RESERVE } from '@/components/glass-surface';
 import { GridSkeleton } from '@/components/grid-skeleton';
 import { ContentFeed } from '@/components/content-feed';
-import { SearchIcon } from '@/components/icons/ui-icons';
-import { SearchPill } from '@/components/search-pill';
+import { FilterIcon } from '@/components/icons/ui-icons';
 import { RetryBlock } from '@/components/retry-block';
 import { SeriesGrid } from '@/components/series-grid';
 import { BridgeThumbSize, Selector } from '@/components/selector';
@@ -30,7 +31,7 @@ import { HoldActionTarget } from '@/components/hold-action-target';
 import { BrowseNativeToolbar } from '@/components/browse-native-toolbar';
 import { NativeTabHeader } from '@/components/native-tab-header';
 import { WebCheckPrompt } from '@/components/web-check-prompt';
-import { BarContentGap, BottomTabInset, MaxTopLevelWidth, Spacing, TopLevelGutter } from '@/constants/theme';
+import { BarContentGap, BottomTabInset, CircularCorner, MaxTopLevelWidth, Spacing, TopLevelGutter } from '@/constants/theme';
 import {
   bridgePageOptions,
   comicalPageOptions,
@@ -58,22 +59,23 @@ import {
   queryKeys,
   type BrowseScope,
 } from '@/data/queries';
-import { COMICAL_BRIDGE_ID, COMICAL_ICON, isComicalBridge, useSelectedBridge } from '@/data/selected-bridge';
+import { COMICAL_BRIDGE_ID, isComicalBridge, useSelectedBridge } from '@/data/selected-bridge';
 import { isRailLayout, useDataSource, useMockActive } from '@/data/source';
 import type { Bridge, BridgeList } from '@/data/types';
 import { waitingChecks$ } from '@/data/web-check';
 import { friendlyError } from '@/lib/friendly-error';
-import { useHasSidebar } from '@/hooks/use-content-width';
+import { useHasSidebar, useSidebarListsScopes } from '@/hooks/use-content-width';
+import { useGlassChrome } from '@/hooks/use-glass-chrome';
 import { useGridLayout } from '@/hooks/use-grid-layout';
-import { useBookshelfEntries, useHomeBookshelf, useHomeBookshelfAvailable } from '@/hooks/use-home-bookshelf';
+import { useHomeHero, useHomeHeroEntries } from '@/hooks/use-home-hero';
 import { useHideTabBarOnScroll } from '@/hooks/use-hide-tab-bar-on-scroll';
 import { NATIVE_HEADER, useTopChromeHeight } from '@/hooks/use-native-header';
-import { useIsLargeScreen, useTopBarHeight } from '@/hooks/use-responsive';
+import { useWindowSize } from '@/hooks/use-window-size';
+import { useTopBarHeight } from '@/hooks/use-responsive';
 import { useSlidingBar } from '@/hooks/use-sliding-bar';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useRevealDim } from '@/hooks/use-reveal-dim';
 import { useScrollToTopOnReselect } from '@/hooks/use-scroll-to-top-on-reselect';
-import { useFeedTint } from '@/hooks/use-feed-tint';
 import { useTheme } from '@/hooks/use-theme';
 import { useRouter } from '@/lib/nav';
 import { useTitleFont } from '@/lib/title-font';
@@ -86,9 +88,9 @@ const DISABLED_RESULTS_KEY = ['browseGrid', 'disabled', 'results'] as const;
 const DISABLED_TERMINAL_KEY = ['browseGrid', 'disabled', 'terminal'] as const;
 // Stable empty array so `useCrossBridgeRails` runs zero queries when Comical isn't selected.
 const NO_BRIDGES: Bridge[] = [];
-// The Comical bridge's icon is a bundled asset (not a remote URL), so the Bridge selector gets it as a
-// local `source` rather than through the URL-keyed `thumbnails` map (which only holds real bridges).
-const COMICAL_SOURCES: Record<string, number> = { [COMICAL_BRIDGE_ID]: COMICAL_ICON };
+
+/** How far the page scrolls before a bar that was bare over a hero has its surface back. */
+const BARE_BAR_SCROLL = 48;
 
 export default function BrowseScreen() {
   const ds = useDataSource();
@@ -98,7 +100,6 @@ export default function BrowseScreen() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const titleFont = useTitleFont();
-  const feedTint = useFeedTint();
   const listRef = useRef<LegendListRef>(null);
   useScrollToTopOnReselect('browse', listRef);
 
@@ -596,11 +597,12 @@ export default function BrowseScreen() {
   // Shared with the series-detail bar so both stay the same height.
   const barHeight = useTopBarHeight();
   const clearance = useWindowControlsClearance(MaxTopLevelWidth);
+  // Beside the desktop's sidebar the bar is bare and its controls are glass capsules.
+  const glass = useGlassChrome();
   // Match the bridge dropdown's thumbnail size so the bar reads at the same scale.
   const thumbSize = BridgeThumbSize;
-  // Desktop shows an always-visible search pill in the top bar; mobile shows just a search icon.
-  // Both open the pushed Search screen (search field in its own top bar, filters + results below).
-  const isLargeScreen = useIsLargeScreen();
+  // Search is a tab of its own (the bar, the rail) or the sidebar's; beside the desktop's sidebar
+  // this bar keeps only a bridge's own search, with its filters (below).
   // Asked of the layout, not derived from width: only this subtree has the rail, and the answer has
   // to be the same latch that decided to render it (see `navInsetFor`).
   const railNav = useHasSidebar();
@@ -624,6 +626,7 @@ export default function BrowseScreen() {
   // expand-at-top/collapse-on-scroll animation, the bar itself never changes size —
   // instead it slides as a whole (see `headerStyle` below), X/Twitter-style.
   const headerHeight = useTopChromeHeight();
+
   // The bridge/page bar slides up 1:1 with scroll (X/Twitter-style) via the shared `useSlidingBar`
   // helper — the same one the Search filter bar uses, so their motion can't drift. The slide
   // distance is `barHeight`, NOT `headerHeight`: the bar stops once its content band is gone,
@@ -635,6 +638,8 @@ export default function BrowseScreen() {
   // `sharedValues` + the plain `onListScroll` (both wired on the list below); a `gridScope` change
   // snaps the bar back to visible and scrolls the list to the top. The system bar on iOS does not
   // slide (a distance of 0 pins it), so there the hook only keeps the list's scroll bookkeeping.
+  // Nor does the desktop's bare bar: the shell's search field stands at its end and stays put, and
+  // a window's toolbar does not come and go with the scroll.
   const {
     scrollY,
     maxScrollY,
@@ -643,7 +648,7 @@ export default function BrowseScreen() {
     contentStyle: headerContentStyle,
     sharedValues,
     onScroll: onListScroll,
-  } = useSlidingBar(NATIVE_HEADER ? 0 : barHeight, { resetKey: gridScope, listRef });
+  } = useSlidingBar(NATIVE_HEADER || glass ? 0 : barHeight, { resetKey: gridScope, listRef });
   // The tab bar slides off the SAME shared values the top bar does — one offset, one content-end
   // measurement, both read on the UI thread, so the two bars can't disagree about a gesture or about
   // where the elastic bottom bounce starts. This used to be a `runOnJS(reportOffset)` per frame: a
@@ -653,24 +658,100 @@ export default function BrowseScreen() {
   // Pull-to-refresh: gesture (per platform), spinner, min-visible window and content shift all live
   // in the shared hook — the same one the Search grid uses.
   const pull = usePullToRefresh(scrollY, refreshCurrentView);
+  // Comical Home opens on the poster: what the reader is in the middle of, ahead of the rails. Not
+  // on Favorites or a custom page, which are the reader's own arrangements.
+  const heroOn = useHomeHero();
+  const heroShown = heroOn && isComical && !activeFavoritesPage && !activeCustomPage;
+  const heroEntries = useHomeHeroEntries(heroShown);
+  const { height: windowHeight } = useWindowSize();
+  const labelledSidebar = useSidebarListsScopes();
+  // The poster's colours run up under the bar, which is bare over them at the top of the page: the
+  // system's bar on iOS, and the app's own elsewhere (`heroUnderBar` below).
+  const heroTop = headerHeight + BarContentGap;
+  const hero = useMemo(() => {
+    if (!heroShown || !heroEntries.length) return null;
+    return {
+      element: <HomePoster entries={heroEntries} width={railViewport} bleed={heroTop} pulled={pull.pulled} />,
+      height: homePosterHeight(railViewport, windowHeight, labelledSidebar),
+    };
+  }, [heroShown, heroEntries, railViewport, heroTop, windowHeight, labelledSidebar, pull.pulled]);
+  const heroUnderBar = !NATIVE_HEADER && !!hero;
   // A pinned section heading sits flush under the bar and draws its own rule, so the bar YIELDS its
   // own while one is up — otherwise the chrome reads as two banded edges a heading apart instead of
   // one surface. A shared value, written by the sticky on the UI thread and read here in an animated
   // style, so the two rules trade on the SAME frame; routed through React state the bar's left a
   // frame or two after the heading's arrived, which is two rules for two frames, every time.
   const stickyPinned = useSharedValue(0);
-  const barRuleStyle = useAnimatedStyle(
-    () => ({ borderBottomColor: stickyPinned.value ? 'transparent' : theme.barHairline }),
-    [theme.barHairline],
+  // Over a flat hero the bar is bare at the top of the page, as the system's is on iOS: the hero's
+  // picture runs up under it and fades out behind the selectors. The bar takes its surface and its
+  // rule back over the first of the scroll, as the picture leaves from under it, so nothing that
+  // follows the picture is read through a bar.
+  const barSurfaceStyle = useAnimatedStyle(() => {
+    const solid = heroUnderBar ? Math.min(1, Math.max(0, scrollY.value / BARE_BAR_SCROLL)) : 1;
+    return {
+      backgroundColor: interpolateColor(solid, [0, 1], [`${theme.background}00`, theme.background]),
+      borderBottomColor: stickyPinned.value ? 'transparent' : interpolateColor(solid, [0, 1], [`${theme.barHairline}00`, theme.barHairline]),
+    };
+  }, [heroUnderBar, theme.background, theme.barHairline]);
+  const bareFadeStyle = useAnimatedStyle(
+    () => ({ opacity: heroUnderBar ? Math.min(1, Math.max(0, scrollY.value / BARE_BAR_SCROLL)) : 1 }),
+    [heroUnderBar],
   );
 
+  const selectors = (
+    <>
+      {currentBridge ? (
+        <HoldActionTarget testID="browse.nsfw-hold" size={thumbSize}>
+          <BridgeThumb
+            uri={currentBridge.thumbnail}
+            all={isComical}
+            label={currentBridge.name}
+            size={thumbSize}
+            fill
+            style={glass && styles.capsuleThumb}
+          />
+        </HoldActionTarget>
+      ) : null}
+      {/* The sidebar lists the bridges when it's showing, so this would be a second control for one
+          selection sitting a few pixels from the first. The THUMBNAIL above stays either way —
+          it's the NSFW press-and-hold target, not decoration, and that has nowhere else to go. */}
+      {!railNav && (
+        <Selector
+          testID="browse.bridge-selector"
+          title="Bridge"
+          value={currentBridge?.id ?? ''}
+          options={visibleBridges.map((b) => b.id)}
+          onChange={selectBridge}
+          size="subtitle"
+          thumbnails={bridgeThumbnails}
+          all={COMICAL_BRIDGE_ID}
+          labels={bridgeLabels}
+        />
+      )}
+      <Selector
+        testID="browse.page-selector"
+        title="Page"
+        value={pageKey(page)}
+        options={pageKeys}
+        onChange={selectPage}
+        size="subtitle"
+        labels={pageLabels}
+      />
+    </>
+  );
   const topBar = (
     // BarSurface carries the flat, full-bleed background + hairline shared by every bar in the app
     // (see bar-surface.tsx); the grid scrolls behind it. The hairline is always on EXCEPT while a
-    // section heading is pinned beneath it (barRuleStyle above) — it used to fade in over the first
-    // 8px of scroll so the bar read as part of the page while at rest, which made this the one bar
-    // in the app whose divider came and went with nothing else to explain it.
-    <BarSurface style={[styles.topBar, { height: headerHeight }, headerStyle, barRuleStyle]}>
+    // section heading is pinned beneath it, and over a flat hero at the top of the page, where the
+    // surface is off with it (barSurfaceStyle above) — it used to fade in over the first 8px of
+    // scroll on every page so the bar read as part of the page while at rest, which made this the
+    // one bar in the app whose divider came and went with nothing else to explain it. Beside the
+    // desktop's sidebar it is bare throughout (`bare`), and what comes and goes over the hero is
+    // its fade (`bareFadeStyle`).
+    <BarSurface
+      bare={glass}
+      fadeStyle={bareFadeStyle}
+      style={[styles.topBar, { height: headerHeight }, headerStyle, glass ? null : barSurfaceStyle]}>
       {/* Inner row capped to the content width so the selectors line up with the
           grid below, while the bar background stays full-bleed. */}
       {/* Cap+centre only on web; native fills the width so the bar aligns with the full-width grid. */}
@@ -680,87 +761,34 @@ export default function BrowseScreen() {
         style={[
           styles.selectorRow,
           { height: barHeight, maxWidth: Platform.OS === 'web' ? MaxTopLevelWidth : undefined },
-          clearance > 0 && { paddingRight: TopLevelGutter + clearance },
+          (clearance > 0 || glass) && {
+            paddingRight: TopLevelGutter + clearance + (glass ? SHELL_SEARCH_RESERVE : 0),
+          },
           headerContentStyle,
         ]}>
-        {currentBridge ? (
-          <HoldActionTarget testID="browse.nsfw-hold" size={thumbSize}>
-            <BridgeThumb
-              uri={currentBridge.thumbnail}
-              source={isComical ? COMICAL_ICON : undefined}
-              label={currentBridge.name}
-              size={thumbSize}
-              fill
-            />
-          </HoldActionTarget>
-        ) : null}
-        {/* The rail lists the bridges when it's showing, so this would be a second control for one
-            selection sitting a few pixels from the first. The THUMBNAIL above stays either way —
-            it's the NSFW press-and-hold target, not decoration, and that has nowhere else to go. */}
-        {!railNav && (
-          <Selector
-            testID="browse.bridge-selector"
-            title="Bridge"
-            value={currentBridge?.id ?? ''}
-            options={visibleBridges.map((b) => b.id)}
-            onChange={selectBridge}
-            size="subtitle"
-            thumbnails={bridgeThumbnails}
-            sources={COMICAL_SOURCES}
-            labels={bridgeLabels}
-          />
-        )}
-        <Selector
-          testID="browse.page-selector"
-          title="Page"
-          value={pageKey(page)}
-          options={pageKeys}
-          onChange={selectPage}
-          size="subtitle"
-          labels={pageLabels}
-        />
-        {isLargeScreen && railNav ? (
-          // Wide: the shared trailing control every content tab uses (see `search-pill`). No right
-          // margin — the icon nav the centred version reserved room for doesn't exist at this width.
-          <View style={styles.searchPillTrailing}>
-            <SearchPill testID="browse.search-pill" onPress={openSearch} />
-          </View>
-        ) : isLargeScreen ? (
-          // Desktop below the rail breakpoint: unchanged — a centred pill, with the right margin
-          // still reserving room for the top-right icon nav.
-          <View style={styles.searchPillWrap}>
+        {glass ? <GlassCapsule art={!!currentBridge}>{selectors}</GlassCapsule> : selectors}
+        {glass ? (
+          // The search field at this bar's end is the shell's, and looks across every bridge. What
+          // is left for the bar is the one thing that field doesn't do: a bridge's own search, with
+          // its filters and sorts. Comical has none of its own.
+          isComical || !currentBridge ? null : (
             <Pressable
-              testID="browse.search-pill"
+              testID="browse.bridge-search"
               onPress={openSearch}
               accessibilityRole="button"
-              accessibilityLabel="Search"
-              style={styles.searchPill}>
-              <ThemedView type="backgroundElement" style={styles.searchPillInner}>
-                <SearchIcon color={theme.textSecondary} size={16} />
-                <ThemedText type="small" themeColor="textSecondary">
-                  Search…
-                </ThemedText>
-              </ThemedView>
+              accessibilityLabel={`Search ${currentBridge.name} with filters`}
+              style={styles.searchPillTrailing}>
+              <GlassCapsule round>
+                <FilterIcon color={theme.text} size={17} />
+              </GlassCapsule>
             </Pressable>
-          </View>
-        ) : (
-          // Mobile: just the lucide search icon, pushed to the trailing edge, until you're on the
-          // Search screen (where the real field appears in its top bar).
-          <Pressable
-            testID="browse.search-icon"
-            onPress={openSearch}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Search"
-            style={styles.searchIconButton}>
-            <SearchIcon color={theme.text} size={22} />
-          </Pressable>
-        )}
+          )
+        ) : null}
       </Animated.View>
     </BarSurface>
   );
   // On iOS the bar holds only system items: the bridge's circle as the leading menu button
-  // (the bridges, then the pages), the search trailing. The inline title names the view,
+  // (the bridges, then the pages). Search is the system's search tab, not an item here. The inline title names the view,
   // "<bridge> <page>", as the custom bar's selectors do, and is the NSFW hold target: a bar
   // button's hold is its menu, so the gesture moves to the one thing in the bar that is ours.
   const nativeHeader = (
@@ -769,14 +797,12 @@ export default function BrowseScreen() {
       <BrowseNativeToolbar
         bridges={visibleBridges}
         thumbnails={bridgeThumbnails}
-        sources={COMICAL_SOURCES}
         bridgeId={currentBridge?.id}
         onSelectBridge={selectBridge}
         withBridges={!railNav}
         pages={pageOptions}
         page={pageKey(page)}
         onSelectPage={selectPage}
-        onSearch={openSearch}
       />
     </>
   );
@@ -789,21 +815,6 @@ export default function BrowseScreen() {
       <RetryBlock message={gridError} error={resultsQuery.error} onRetry={() => resultsQuery.refetch()} />
     </View>
   ) : null;
-
-  // Comical Home opens on the bookshelf: what the reader is in the middle of, ahead of the rails. Not
-  // on Favorites or a custom page, which are the reader's own arrangements, and not once its
-  // renderer has failed to start, when the rails simply begin the page as before.
-  const bookshelfOn = useHomeBookshelf();
-  const bookshelfAvailable = useHomeBookshelfAvailable();
-  const bookshelfShown = bookshelfOn && bookshelfAvailable && isComical && !activeFavoritesPage && !activeCustomPage;
-  const bookshelf = useBookshelfEntries(bookshelfShown);
-  const bookshelfHero = useMemo(
-    () =>
-      bookshelfShown && bookshelf.length
-        ? { element: <HomeBookshelf entries={bookshelf} width={railViewport} />, height: homeBookshelfHeight(railViewport) }
-        : null,
-    [bookshelfShown, bookshelf, railViewport],
-  );
 
   // The composed Home flattened into a typed row list for ContentFeed's virtualization. Same rail/grid
   // partition (and loading-skeleton shape) the old listHeader rendered inline, just as data. Only built
@@ -915,7 +926,7 @@ export default function BrowseScreen() {
           header={homeHeader}
           // Null unless a check waits: a banner turns off the feed's sticky headings and bands.
           banner={checksWaiting ? <WebCheckPrompt bridgeId={bridgeId} /> : null}
-          hero={bookshelfHero}
+          hero={hero}
           // Terminal-grid first-load skeleton (footer). During homeLoading the terminal rows aren't
           // built yet; this fills that gap the way GridSkeleton did for the old shared list.
           terminalLoading={homeLoading && !!terminalGridPreview}
@@ -935,7 +946,6 @@ export default function BrowseScreen() {
           stickyHeaderTop={headerHeight}
           stickyBarOffset={barOffset}
           stickyPinned={stickyPinned}
-          ambient={feedTint}
           sharedValues={sharedValues}
           onScroll={onListScroll}
           // Drives terminalQuery.fetchNextPage — `loadMore` self-guards to the terminal-home mode.
@@ -1011,6 +1021,11 @@ const styles = StyleSheet.create({
     zIndex: 10,
     justifyContent: 'flex-end',
   },
+  // Round in the capsule's round end, where the opaque bar's tile keeps its own corner.
+  capsuleThumb: {
+    borderRadius: BridgeThumbSize / 2,
+    ...CircularCorner,
+  },
   selectorRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1071,36 +1086,9 @@ const styles = StyleSheet.create({
   // NO `flex: 1` — pinned to `cardWidth` at the call site, so a short last row ends rather than
   // stretching its cards (which is what the old spacer views existed to prevent).
   cell: {},
-  // Desktop search pill: takes the middle of the selector row (flex), capped so it reads as a
-  // search bar, with a right margin reserving space for the desktop tab-icon nav (app-tabs).
-  // No margin: the top-right icon row this used to clear no longer exists at any width, so the pill
-  // simply centres.
-  // only ~14px of clearance (measured), which is how a near-identical overlap surfaced on the
-  // Library screen's own trailing icons once they needed the same reservation (see
-  // tab-title-bar.tsx's `rightDesktop`).
-  searchPillWrap: {
-    flex: 1,
-    alignItems: 'center',
-  },
+  // The desktop bar's bridge-search button, at the row's end.
   searchPillTrailing: {
     flex: 1,
     alignItems: 'flex-end',
-  },
-  searchPill: {
-    width: '100%',
-    maxWidth: 420,
-  },
-  searchPillInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    height: 40,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  // Mobile search icon: pushed to the trailing edge of the selector row.
-  searchIconButton: {
-    marginLeft: 'auto',
-    padding: Spacing.one,
   },
 });

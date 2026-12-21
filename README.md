@@ -27,6 +27,20 @@
   <img src="docs/media/04-desktop.png" alt="Browsing on the desktop app" width="744" />
 </p>
 
+<p align="center">
+  <img src="docs/media/05-duo-folded.png" alt="Home on a folded iPhone Duo" width="240" />
+  <img src="docs/media/06-duo-open.png" alt="Home on an open iPhone Duo" width="480" />
+</p>
+
+<p align="center">
+  <sub>
+    Screenshots show sample data: <a href="https://www.peppercarrot.com"><em>Pepper&amp;Carrot</em></a> by David Revoy
+    (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped and resized),
+    <a href="https://densho810.com/free/"><em>Give My Regards to Black Jack</em></a> by SHUHO SATO,
+    and comic books in the United States public domain.
+  </sub>
+</p>
+
 ## Features
 
 - **Paged and long-strip** readers
@@ -80,7 +94,8 @@ A demo on sample data runs at
 **Registry → bridge → series.**
 
 - A **registry** is a list of bridges you add in Settings. Public ones are listed under the
-  **[`comical-registry` topic](https://github.com/topics/comical-registry)** on GitHub.
+  **[`comical-registry` topic](https://github.com/topics/comical-registry)** on GitHub, which a
+  repository applies to itself: a directory, not an endorsement.
 - A **bridge** is an adapter for one source or service, downloaded and verified from a registry.
 - **Series** are what a bridge sources, and what you browse and read.
 
@@ -109,6 +124,19 @@ local network. Pair one by scanning the code in **Settings → Sync**. Logins st
 everything sent is end-to-end encrypted.
 
 A browser doesn't need sync, since it already reads its server's library.
+
+## Content and rights
+
+Comical is a reader. It comes with no sources and hosts no comics: everything you read in it comes
+from a server you run or a registry you chose to add. The project publishes the app, the core and
+the two registries above, and nothing else; any other registry or bridge is its publisher's own
+work, which the project doesn't review, endorse or control. Use Comical with sources you have the
+right to read from.
+
+Comical is not affiliated with the servers, trackers, publishers or stores it names; their names
+and logos belong to their owners. If something in this repository is yours,
+[open an issue](https://github.com/porksphere/comical-app/issues). More:
+**[Content and rights](https://porksphere.github.io/comical-app/content/)**.
 
 ## Development
 

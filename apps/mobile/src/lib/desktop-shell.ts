@@ -76,6 +76,8 @@ type DesktopShell = {
   setRunInTray(on: boolean): void;
   setOpenAtLogin(on: boolean): void;
   dimCaptionButtons(dim: boolean): void;
+  /** Absent before the shell could leave the strip behind its caption buttons clear. */
+  clearCaptionStrip?(clear: boolean): void;
   watchTopEdge(edge: number, onChange: (inside: boolean) => void): () => void;
 };
 

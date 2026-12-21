@@ -61,8 +61,10 @@ the pushed pages make their own (`components/bar-scrolled.tsx`): each stack's `s
 provides a screen's `scrolled`, the content-scroll-view anchor under the screen's list reports it
 natively (a few points past the top, crossings only; `ScreenScrollMarker` for a React Native
 list, the settings form for its SwiftUI one), and `TopBar` sets the material as an option on a
-pushed page — `none` over the top of the page, the material once content is under the bar —
-with `nav-bar-fade` crossfading the switch, as on the series page. The system's soft scroll edge
+pushed page and `NativeTabHeader` on a tab root — `none` over the top of the page, the material
+once content is under the bar, switched only as the list comes back UP on iOS 27 (scrolling down,
+the bar is sliding away: a material switched then popped in and faded out with the slide) — with
+`nav-bar-fade` crossfading the switch, as on the series page. The system's soft scroll edge
 is hidden on those screens (`HIDDEN_TOP_EDGE`): UIKit fades it in behind the bar's buttons as
 content slides under, a half-backed bar for the first points, and cuts it the instant the list is
 back at the top. A pushed page's title is a custom title view (`barTitleStyle`), centred by UIKit,
@@ -72,8 +74,9 @@ large title on the bar's own row at the leading edge, in its `inline` display mo
 module `modules/nav-bar-large-title`, since react-native-screens sets only `always`, a row of its
 own under the items that collapses into the inline title on scroll), never collapsing; the items
 at the trailing edge; bare over the top of the page (a transparent large-title background, the
-bar's scroll-edge appearance) and the material once content is under it (the standard
-appearance), switched by UIKit on the list the screen hands it; and the whole bar, title and
+bar's scroll-edge appearance) and the material once content is under it, switched as a pushed
+page's is (above), not by UIKit's scroll-edge appearance against the standard one, which came on
+the moment the list left the top, on the way down too; and the whole bar, title and
 material, sliding away on a scroll down and back on a scroll up (`NativeTabHeader`). The system
 soft edge is hidden there; the material is the backing. The content pads by the bar's resting
 extent as before (`bar-extent`), the title's row included. The series details' bar: bare over the
@@ -87,15 +90,58 @@ edge hidden (`'bar'` in `bar-scrolled`). The folded iPhone Duo's bar takes the m
 other: the gap above it (FB24859353) is gone on the current iOS, checked on a device. The soft
 edge stays on under the material, which hides it while the bar is there; it backs the status bar
 once the bar has slid away. Nothing
-may be laid in ahead of the list there, so on iOS
-Browse's colour backdrop is drawn inside the list's content, behind its rows (`BACKDROP_IN_LIST`
-in `components/content-feed.tsx`). Liquid Glass bars tint from the
+may be laid in ahead of the list there. Liquid Glass bars tint from the
 WINDOW's interface style, not from the content, so `ThemeSchemeProvider` mirrors the theme
 preference into `Appearance.setColorScheme` on iOS — without that a dark theme sits over a light
 window and the bar glares white. It is
 the one place SF Symbols are used instead of lucide, because the system bar draws its own items. Its
 triggers are named by ROUTE (`(home)`, `library`, …); the custom shell's `TABS` table keys by tab name
-(`browse`, …), and `app-tabs.ios.tsx` maps between the two for scroll-to-top. Per-tab safe-area
+(`browse`, …), and `app-tabs.ios.tsx` maps between the two for scroll-to-top. There are four tabs,
+Browse, Library, Recent and Settings, and the system's search tab (`role="search"`, route `find`:
+a tab directory named `search` would capture every push of the root `/search` from inside the
+tabs). It is Apple's STANDARD search tab, the App Store's and TV's (WWDC26's "Search" session): a
+landing page under a large "Search" with the field stacked under it at the top, the keyboard only
+on a tap (`disableAutomaticSearchActivation`, which on iOS 27 also keeps the tab in the bar with
+the others). The prominent kind, apart at the bar's end with the keyboard up as it opens, was the
+first cut, and under it the tab's inline large title collapsed on scroll. Its large title is the
+tabs' `inline` one, on the bar's own row beside the items, as the App Store's is, with the field
+stacked under the bar; the standard one (`always`), on a row of its own under the items and
+collapsing into the bar on scroll, stood under the bar where no other tab's does. Its list is the one the system insets by the
+bars (`systemInsets`), as a native app's is: a title shrinking with the finger follows it only over
+such a list, and padded for its bar by hand, as every other list here is, it snapped between its
+sizes and the list jumped with the bar. While the field is in use the bar goes where its items
+stand in a side column (the folded Duo, a phone on its side), the system's default
+(`hidesNavigationBarDuringPresentation`), since the column stays when the bar goes; where the bar
+runs along the top (`useMenuLeads`) it stays, with a small "Search" in it, since gone it took the
+source, filters and sort with it and no scroll brings it back during a search. A row of
+the source, filters and sort under the field, where Music puts its scope bar, was built and taken
+out: the bar's own items were the better controls. Kept instead, the bar was a row with nothing in
+it beside a side column, and one lone button over the field in portrait. Its title is the large
+title set apart from the small one (iOS 26's `largeTitle`, the small `title` nil but for the
+small "Search" of a kept bar, through `nav-bar-large-title`; `NativeTabHeader`'s `barTitle`): since iOS 26 a large title scrolls
+with the content, and with the bar kept through a search the small title stood in the bar over the
+large one still in the list. That tab is the
+Search screen's `tab` mode: it starts on every bridge, a menu in the bar picks one source (and its
+filters), and before anything is typed, on whichever source, it shows the sources as cards, that one outlined (`SearchSources` over
+`SourceCards`), the way Music opens its search on categories: Everything and then each source, two
+across a phone, each card tinted from its source's picture (`lib/source-tint`): the hue of its commonest
+strong colour (the cover glow's `accent`, counted pixel by pixel over the reader's small copy,
+`accentFromPixels`), at one lightness and a capped saturation for every card, and the plain surface
+for a picture with no colour to speak of. Mixing a tone into the page kept the picture's lightness,
+so a white icon's card came out a washed grey and a dark one's was lost on the page; and the glow's
+tones are band averages, in which a mark on a plain ground averaged away to grey. The desktop's shell field shows the same cards, compact and three across, in a panel under it
+while it is focused with nothing typed (`SourcePanel` in `sidebar-search.tsx`): Everything hands
+focus back, since the field already searches everything, and any other opens that bridge's own
+search in the pane through an `open` search intent, leaving Browse on its bridge. The first letter
+takes the panel away, so it never covers a tab the field is narrowing. That menu is Browse's
+kind (`useSearchSourceMenu` through `NavBarLeadingMenu`): the picked source's circle as the button
+and each source's tile on its row, set in place; in the header config it went stale and doubled. Its list's bottom
+inset follows the keyboard (`keyboardInsets`). It is where iOS finds things: Browse has no search button, and
+Library's and Recent's magnifiers only narrow what the tab shows (`NativeTabHeader`'s filter; a
+pull-down field under the title was tried and fought the `inline` title). The Search screen, every mode, matches your library almost as you
+type and asks the sources once typing pauses (`SOURCES_DELAY_MS`, two letters at least) or at
+once on submit; beside the desktop's shell field the sources wait for Enter, since typing there
+narrows the tab under it. Per-tab safe-area
 insets already include the system bar, so `BottomTabInset` is 0 on iOS and `useHideTabBarOnScroll`
 leaves `tabBarProgress` at 0 there; a ROOT overlay (toast, request pill, card context menu) pads by
 `RootTabBarInset` instead, since the root provider's insets don't know about the bar. The bar has no
@@ -126,12 +172,12 @@ the root stack and react-native-screens looks no further than the tab bar contro
 that is not full screen. Elsewhere it is expo-status-bar's.
 
 What goes IN the iOS bar follows Apple's tiering, not the custom bar's row. The bar holds the
-tab's large title, its menu and the search (`NativeTabHeader`, above). The BAR slides away
+tab's large title, its menu and its filter (`NativeTabHeader`, above). The BAR slides away
 as the content scrolls down and back as it scrolls up: iOS 27's bar
 minimization, the way Settings' own pages behave, asked for on every tab and pushed bar
 `SLIDE_AWAY_BAR` in `lib/native-bar.ts`, react-native-screens' header config through
 expo-router's `unstable_nativeProps`). The props come with react-native-screens 5.0, on its BETA
-here (`5.0.0-beta.1`, npm's `next`) until it ships stable, and so do the tsconfig line pointing its `reanimated` types at the folder
+here (`5.0.0-beta.2`, npm's `next`) until it ships stable, and so do the tsconfig line pointing its `reanimated` types at the folder
 its build writes them to and the `metro.config.js` redirect that sends web to its TurboModule
 stub (without it web crashes at load). The reader's bar never slides (`never`): it follows the chrome. The title names the view on Browse ("<bridge> <page>") and
 Library ("<view> <kind>", the kind only while the view holds more than one), and is the tab's
@@ -142,10 +188,8 @@ label and reports the press and its end to the same ramped hold (`useHoldAction`
 `Stack.Toolbar.Menu`, leading the title where the bar runs along the top, where Android's and web's
 selector sits (`useMenuLeads`: UIKit's `verticalBarEdge` through the local module
 `modules/vertical-bar-edge`, the window's shape before iOS 27.1), and elsewhere (a phone on its side, the Duo folded or open, all of
-which lay the bar out as a side column) among the trailing items: Browse's in a glass group of its own, a zero-width
-`Stack.Toolbar.Spacer` splitting it from the search (UIKit splits one placement's shared glass at
-a fixed space), the Library's in one group with the arranging `⋯` menu, what the tab shows and
-how it is arranged, with the system search item in its own group at the edge,
+which lay the bar out as a side column) among the trailing items: Browse's alone, the Library's
+in one group with the arranging `⋯` menu, what the tab shows and how it is arranged,
 flat — inline sections, never submenus, so every pick is open and tap — Browse the current
 bridge's thumbnail as a circle over the bridges and then the pages as checkmarked rows
 (`components/browse-native-toolbar.tsx`), Library the view's mark (the
@@ -161,7 +205,7 @@ plain image item that way, but NOT off a custom-view item — a title-slot clust
 was tried and could not be made bare, which is why nothing custom stands in the bar any more.)
 A menu row takes its
 image only as a local FILE it reads itself, so `lib/menu-thumb-files.ts` renders each bridge
-thumbnail (or the bundled Comical asset) down to a 28pt PNG at the screen's scale once per
+thumbnail down to a 28pt PNG at the screen's scale once per
 session; the navigation bar's items and menus read it through React Native's loader as a plain
 image, so the SHAPE is in the file: the local Expo module `apps/mobile/modules/shaped-image`
 (Swift, iOS only, `null` elsewhere) clips a rendered tile to a corner or a circle and
@@ -177,8 +221,10 @@ as they are on every return to the screen. It decodes the files itself: through 
 the main thread, uncached, so the button was blank for the first part of every pop back, and a
 menu row's never showed, landing after the menu was built (a bar item keeps a copy of its
 menu). Without the module the menu goes back into the config. A row without art shows its initial
-as an SF `x.square.fill` (`lib/initial-symbol.ts`; `x.circle.fill` for a bar button), and the
-All view an `asterisk` — the other place SF Symbols stand in for lucide. The native bar has NO
+as an SF `x.square.fill` (`lib/initial-symbol.ts`; `x.circle.fill` for a bar button), and
+everything at once — Library's All, and Comical among the bridges and sources — an `asterisk`
+(`allSymbol`; `BridgeThumb`'s `all` draws lucide's off iOS and in the app's own rows) — the
+other place SF Symbols stand in for lucide. The native bar has NO
 sticky-header primitive (no title menu, palette or scope bar in react-native-screens 4.30), so
 the page picker is a menu in the bar, not a strip under it. Nothing pins under the bar at all:
 every surface tried there failed (a band floated, a scrim running up to the bar read as a second
@@ -192,7 +238,7 @@ back button and the slide and edge-pop are the system's; `useNativePush` in
 `components/series/viewport.ts` is what the zoom rig gives up there.
 The settings screens themselves are ONE model and two renderers, the reader's pattern below:
 `components/settings/settings-form.ts` is a screen's sections of fields (toggle, select, link,
-action, value, note, custom), the only place a row is added, with `fieldTestID` giving each row
+check, action, value, note, custom), the only place a row is added, with `fieldTestID` giving each row
 the id its component had; `settings-list.tsx` draws them as the app's cards and rows (Android, web,
 the desktop panes) and `settings-list.ios.tsx` as a SwiftUI `Form` filling the screen under the
 system bar, its rows the system's switches, menu pickers, buttons and label–value rows, a `custom`
@@ -259,6 +305,9 @@ Material Symbol paired with its row's SF Symbol in `components/icons/material-sy
 row names its glyph once; a symbol missing there draws nothing on Android and warns in
 development. Each item carries its row's test id as a Compose test tag.
 Series cards there keep the custom hold menu for now.
+A row of a list hands its own actions to the menu (`rowActions`: History's Remove, New chapters'
+Mark read and Clear), so they are a hold away as well as a swipe, on every platform's menu
+(`withRowActions` orders them among the series' rows, destructive last).
 Series cards and the History and Activity rows wear it through `series-card-menu.ios.tsx`: a
 card's cover, or a row's thumbnail, grows into the cover alone (`SeriesCardPreview`), as large as
 fits over the menu, the way Books and Photos preview a held item; Android's hold popup grows the
@@ -324,12 +373,21 @@ applies the series backdrop scale/dim to the screen underneath. Search takes the
 stack's field (`Stack.SearchBar`, `integratedCentered`, uncontrolled: told the committed query,
 focused after the push settles) with sort as a trailing menu; the route has no title, so the field
 shares the chevron's row instead of sitting under an empty one; its filters are a trailing bar
-button opening a system form sheet (`app/search-filters`, `presentation: 'formSheet'`) that hosts
-the custom filter rows, not the shutter the custom bars keep. The sheet is its own view controller
-and the app-root overlays render behind it, so it runs a stack of its own and `FilterButton`'s
-`onOpenEditor` pushes each editor as a screen; the Search screen hands it its filters through
+button opening a system form sheet (`app/search-filters`, `presentation: 'formSheet'`), not the
+shutter the custom bars keep. The sheet is a settings screen: `components/filters/filter-form.ts`
+maps the filters onto settings fields (`filterFields`, the way `useDescriptorFields` maps a
+bridge's settings), drawn by the settings renderers, so a filter is the system's field, switch,
+stepper or menu picker, and a filter of several of a list is a row naming what is chosen that
+pushes its checklist (`filterOptionSections`: `check` rows, a tap cycling include, exclude and neither where the filter excludes (`filterExcludes`: a tag filter only where its bridge says `excludable`, and then its value goes out as `{ include, exclude }`, otherwise as the tags kept), the
+bar's search field over a tag search or a long list). A new filter kind is added there. The sheet
+is its own view controller and the app-root overlays render behind it, so it runs a stack of its
+own and pushes each checklist as a screen; the Search screen hands it its filters through
 `data/filter-sheet.ts` (a one-slot module store, like `search-intent.ts`), since a root-stack modal
-cannot reach the screen's state by context. Search and results share the tab's one UINavigationBar with the screen under
+cannot reach the screen's state by context. Android takes the same fields as a Material bottom
+sheet (`app/filter-sheet`, the same `formSheet` presentation, opened from a filter button beside
+the field), drawn by the app's settings renderer; an Android sheet can't hold a stack, so there a
+checklist takes the sheet's place, the back arrow and the system back returning to the filters.
+The web keeps the shutter of chips under the field. Search and results share the tab's one UINavigationBar with the screen under
 them, so their push animates the bar natively, as does an in-tab series page's. The tab copies
 live under each tab's `in-tab/` on purpose: expo-router resolves a plain `/series` to whichever
 matching route shares the most groups with the current one, so a copy at `<tab>/series` captures
@@ -344,8 +402,93 @@ series page flips it twice per visit (details ⇄ reader, the search layer), and
 the modal itself the search layer vanished on open and every open mounted the page twice.
 
 `apps/mobile/src/components/app-tabs.tsx` is the Android + web shell (`expo-router/ui`'s headless
-`Tabs`/`TabList`/`TabTrigger`, plain `Pressable`s): the icon rail at the regular size class, the
-sliding bottom bar on phones, and the web-only panes.
+`Tabs`/`TabList`/`TabTrigger`, plain `Pressable`s): the sliding bottom bar on phones, the side
+navigation on wider windows, and the web-only panes. Its bar and its rail carry a Search tab as
+iOS's does (route `find`, the Search screen's `tab` mode), the way the Play Store's and Google
+Photos' bars have one: the source cards before anything is typed, the picked source's picture
+beside the field opening the sources (`Selector`'s `thumbOnly`), the bottom bar sliding away with
+its list, and a re-tap going to the top and the field, as the Play Store's does. The labelled
+sidebar lists only destinations with a scope, so it keeps a Search entry of its own (on the web,
+the shell's field). Browse carries no search control of its own anywhere but beside the desktop's
+sidebar, where its button opens a bridge's own search with its filters.
+
+History and New chapters (the activity feed) share ONE tab, Recent (`app/(tabs)/recent`), so a
+phone's bar has room for Settings and the Search tab. Recent, not Reading: a Library
+collection called Reading is common, and the sidebar showed the two one above the other. Which
+list it shows is a persisted scope of the tab (`hooks/use-recent-view.ts`), the way a bridge is Browse's: the views are
+`components/recent/history-view.tsx` and `activity-view.tsx`, each a hook handing its rows and its
+empty state to the tab's ONE list (`components/recent/recent-feed.tsx`), and `RecentSwitch` switches
+them as that list's first row (above an empty state too) — the system's segmented control on iOS
+(`recent-switch.ios.tsx`), tabs on Android and web. In the list rather than pinned under the bar,
+because on iOS nothing may stand between the bar and its list. One list, not one a view: with a
+list each, each drew its own switch, and a pick replaced the control under the finger with one
+already on the other side, so the thumb never slid (holding the view back until the slide had run
+was the stopgap). Both views' data is asked for while the tab is open, so a switch shows rows at
+once; their row keys carry the view, or a series in both lists would carry its reorder transition
+from one list's place to the other's. The labelled sidebar lists the views
+as rows of their own (`sidebar-recent.tsx`), so there the screen leaves the switch out and titles
+its bar with the view (`RecentBar`, `useSidebarListsScopes`); everywhere else the bar says
+"Recent". `/recent?view=new` opens New chapters (the desktop's notification). The digit keys kept
+their actions: 3 is History, 4 New chapters.
+
+The side navigation has two forms (`components/app-sidebar.tsx`, chosen by `navModeFor`). The
+SIDEBAR, from `SidebarBreakpoint`, is a panel floating in from the window's edges the way a desktop
+sidebar is drawn: groups of rows under small headings, and Settings at one end of it. In the Mac
+shell that end is a top row, which exists to hold the window's own traffic lights (the shell's
+`trafficLightPosition` in `apps/desktop/src/main.ts` and the row's metrics are one pair of numbers,
+change them together), with Settings as a button at its end. Everywhere else the window has
+nothing in that corner and there is no such row: the groups start at the panel's top and Settings
+is a row at its foot, the restart-to-update button beside it. (The app's mark stood in the row
+where the traffic lights would be, and read as a row with nothing in it.) It holds no search field. A heading's LABEL is its tab
+(Browse, Library, Recent: the same `TabTrigger` the bottom bar's button is, so `tab.<name>` and
+its label still reach it) and the caret beside it opens and closes the group, whose rows are the
+tab's scopes. A heading's press resets the scope to its first row only where the sidebar lists the
+scopes; on the icon rail it is just the tab. A group longer than `SIDEBAR_FOLD_AT` rows folds the
+rest behind a More row (`lib/sidebar-fold.ts`), keeping the selected row in view. It is resizable
+and NOT collapsible: the collapse toggle and its stored preference were taken out for this layout's
+first pass. The RAIL is the icon column a regular width short of the breakpoint gets on a device.
+
+Beside that sidebar a tab's own top bar is bare (`useGlassChrome`, `BarSurface`'s `bare`): no fill
+and no rule, its title and its controls in glass capsules (`components/glass-surface.tsx`) over a
+soft fade of the page, standing still (Browse's does not slide away there), and nothing pins under
+it (`StickySectionHeader` draws nothing, as under the iOS bar). A capsule is plain: a flat fill, a
+hairline and a shadow of a pixel or two, over a blur that barely saturates, and the picture in its
+round end a circle (`CircularCorner`: the continuous curve at half a tile's side is a rounded
+square). Lit from above, with a gradient, a top highlight and a deep shadow, it read as imitation
+glass. The fade is what keeps a cover scrolling
+under the bar from reading against the capsules and the window's own buttons, so it stays wherever
+content passes under; Home goes without it over its poster (below). It is a tint, two fifths of
+the page's colour at the top: from the whole colour it was a dark band the covers scrolled into.
+The fade runs on under the glass sidebar with the bar's backdrop, and it is part of the bar the
+window is moved by (`windowDragRegion`; a drag region takes the mouse whatever is painted over
+it), so the sidebar is marked `windowControlsLayer` and its rows are cut back out: unmarked, the
+window took every press on the panel's top rows. Beside that sidebar the strip
+the shell paints behind its caption buttons is clear (`useClearWindowControls`, the shell's
+`clearCaptionStrip`): painted the page's `theme-color`, it stood in the bare bar as a block. The desktop has ONE search field,
+at the end of that bar on every tab: the shell's (`ShellSearchField` in `sidebar-search.tsx`, drawn
+by `app-tabs` over the content region, the bars keeping `SHELL_SEARCH_RESERVE` clear for it), so it
+is the same field, text and focus kept, over the results pane it opens. It searches every bridge.
+What else a bar searched is folded into it rather than being a second field. A tab's in-place
+filter has no field there: on Library and Recent what is typed into the shell's field
+narrows that tab as it is typed (`useTabFilter` reads it for the tab's own pane key), and the
+results pane waits for Enter, where on Browse it opens with the first letter. An icon that opened
+the filter in the title's capsule was built first and was two search bars on screen again. A
+bridge's own Search, with its filters, opens from a filter button on Browse while a bridge other
+than Comical is picked. The field stands down while a series, a "See all" or that bridge search is open over the
+content region with a bar of its own, and comes back while it is being typed into. Web only, since the glass is a backdrop blur, and only on a tab's own screen
+(`ContentWidthProvider`'s `tabRoot`): a pane over the content region keeps its opaque bar. On
+Android the sidebar's panel is the opaque panel colour and the bars are unchanged. The content
+region starts beside the sidebar, not under it, but what a tab's screen paints behind its content
+may run on under the glass (`useLeadBleed`, the sidebar's width where it is glass and 0
+elsewhere): the Home poster's colours do, and the bare bar's fade over them, where they used to
+end in a straight edge short of the panel. A scroller clips what it holds at its own edge, so a
+list holding such a backdrop reaches under the sidebar itself, its content padded back to where it
+was (`RecyclerList`'s `leadBleed`). The page's colour under the sidebar is then the navigator's,
+not the sidebar column's, and it comes back over the screen's while a pane covers the content
+region (`SidebarPaneCover` in `app-tabs`). At the window's other edge nothing is reserved for a
+scrollbar: the desktop shell asks Chromium for overlay scrollbars on Windows and Linux (macOS has
+them already), since a classic one's gutter stood beside the poster as a dark strip. Styling
+`::-webkit-scrollbar` at all brings the gutter back.
 
 The visible bar there is NOT the `TabList`. Its slide is a Reanimated animated style, which a
 `TabList` can't carry (it renders a plain `View`, and `asChild` routes through a Slot that
@@ -907,8 +1050,7 @@ those menus are too, `OptionRow`'s `titleFace`, since a pick becomes the title),
 bar's copy of it), the feeds' section headings and the empty screens' headlines. The heavier
 mincho and gothic faces were tried and read too serious for a comics app. Text that is read
 or tapped — cards, rows, buttons, settings, the reader — stays in the system face: at card sizes
-a display face loses its shape. (The home bookshelf's spines are the one exception, in a face of their
-own: see there.) The bundled file is cut down to Latin, so a heading whose words
+a display face loses its shape. The bundled file is cut down to Latin, so a heading whose words
 aren't ours (a series' name, a bridge's section) takes it through `useTitleFontFor`, which falls
 back to the system face for a title it can't set whole; iOS would otherwise fill the missing
 letters from the system face one by one, one title in two typefaces.
@@ -961,6 +1103,37 @@ retries once (see `docs/ARCHITECTURE.md` → "Web checks"). Rules:
 - **Page storage is what the challenge names, nothing more.** A runner reads only the `storage`
   keys a challenge lists, and only from the check's own page.
 
+# A downloaded chapter never needs the network
+
+A chapter on disk reads in airplane mode, from wherever it is opened. Each rule below was a way it
+didn't, and asked its source instead (`data/downloads/index-cache.ts`, `source.ts`'s `keptPages`).
+
+- **The manifest is the authority; the index is a fast path.** A miss in the in-memory index is an
+  answer only once a read of the whole manifest finished (`complete`). Otherwise the manifest is
+  asked for that chapter, and it is always asked before a bridge's failure is what the reader gets
+  (`manifestChapterPages`). Anything that leaves the index unsure of itself clears `complete`
+  rather than guessing.
+- **The copy that opens is the copy on disk.** A chapter's row shows as downloaded when any
+  scanlation group's copy is, so `pickVersion`, the reader's next and previous, and Read / Resume
+  take the downloaded ids (`kept`) ahead of the preferred group. The reader latches that set as it
+  opens (`useSeriesRead`): a download landing mid-read must not swap the chapter under it.
+- **A page list from the source doesn't outlive the download.** When a chapter lands, its cached
+  `chapterPages` list is dropped if nobody is looking at it. One on screen is left alone, since
+  swapping it reloads every mounted page, and is swapped when the source stops being as good: the
+  network goes, or a page fails to load (`swapToDownloadedPages`).
+- **A downloaded series has a page to open it from.** With the source out of reach the host's
+  details and chapters routes answer from the library's saved copy, then from the downloads
+  manifest, so a series downloaded without being saved still opens. A Downloads row opens its
+  chapter by id (`downloadedReadParams`), never through the series' resume.
+- **Offline is one answer** (`lib/connectivity.ts`: the OS reports no connection). Offline with no
+  copy, the reader and the series page say that, not the request's error, and ask again when the
+  network is back.
+
+Request-error toasts (`data/error-toasts.ts`) are for something the person did that didn't take:
+the transport reports whether a failed request was an `action` (a write that isn't `markQuiet`).
+A screen says when its own load failed. None are shown while offline. "Every request" is the
+setting for working out what a server or a bridge is doing.
+
 # A processed page is drawn once, where it is resolved
 
 A page marked `Page.process` comes from the host's image route with a layout (`Comical-Page-Layout`)
@@ -976,7 +1149,7 @@ transport and `peekResolvedAssetSource` never answers it synchronously. Rules th
   any of them sees it.
 - **`draw-layout` is imported lazily.** It brings Skia, and `api.ts` is loaded by plain-JS tests.
 - **The device's downloads are stored drawn; a server's are not.** A page saved on the device came
-  through the resolver; a server keeps decoded bytes plus the layout and sends the header with the
+  through the resolver; a server keeps the served bytes plus the layout and sends the header with the
   file. Don't mark device downloads; do mark a server's processed chapters (`index-cache.ts`).
 - **An operation the client doesn't know shows the page as it came** (`layoutCopies` returns
   undefined). Adding one is a contract variant first, then a case in `layoutCopies` and both drawers.
@@ -1012,13 +1185,13 @@ hwui logs "Bitmap too large to be uploaded into a texture" and draws NOTHING. No
 `onError` — a blank page, and the reader has no way to find out. It is the failure behind every
 "black screen on long strip" report a webtoon reader collects.
 
-It is not rare. A survey of the most-followed Long Strip titles on a large aggregator (90 pages, 13 titles)
-found a median page 760x5508 and **a third of pages over 8192 tall**, clustered by TITLE rather
-than scattered — 7 of 13 titles had one, and within those most pages did, so an affected series is
-blank *everywhere* while its neighbours are perfect. Eleven pages sat at exactly 10000, which is
-that site's upload ceiling and not a preference: the distribution is censored, and a source without
-that cap goes higher. Official platforms are fine (WEBTOON slices everything to 800x1280); this is
-an aggregator problem.
+It is not rare. A sample of long-strip pages (90 pages, 13 titles) found a median page 760x5508
+and **a third of pages over 8192 tall**, clustered by TITLE rather than scattered — 7 of 13 titles
+had one, and within those most pages did, so an affected series is blank *everywhere* while its
+neighbours are perfect. Eleven pages sat at exactly 10000, which is an upload ceiling and not a
+preference: the distribution is censored, and a source without that cap goes higher. A platform
+that slices its own pages never shows it (WEBTOON cuts everything to 800x1280); it comes from
+pages stitched into one picture before they were uploaded.
 
 So `page-slicing.ts` cuts a page that can't be drawn into equal pieces that can, and
 `use-sliced-page.ts` performs the cut. Three things about it are load-bearing:
@@ -1096,215 +1269,82 @@ binary has none, and the group is never registered. Only the group is in it. Don
 entitlement a free Apple ID can't be given (push is already in the generated file, and is left out
 for that reason).
 
-# Home bookshelf: lit geometry on WebGPU, the same scene on every platform
+# Home poster: what you are reading, ahead of the rails
 
-Comical Home opens on what you are reading as books on a shelf (`components/home-bookshelf`): spine
-out, the one in the middle pulled forward and turned to show its cover, in colour against a shelf
-drawn in screentone. Half its books are the History tab's newest rows and half the Activity tab's
-unread ones, each making up the number where the other runs short (`pickShelf`,
-`useBookshelfEntries`); a series in both is one book. They stand with what matters most in the
-MIDDLE — the book read last, then the two halves by turns to either side of it (`arrangeShelf`) —
-and the shelf opens on the middle, so the least of them is furthest out whichever way the reader
-goes. Once the reader has moved the shelf, the book in front is kept by what it is, not where it
-stands (`ShelfDriver.setBooks`): the one just read moves to the middle while the reader is away in
-it. Until then every new set opens on its middle: the first is whichever half answered first. A History row says what its
-series is as an object (`coverForm`, `readingDirection`), written by the reader with the read that
-made it and kept with the row by a host that knows the fields (comical's "History rows keep each
-series' cover hints"; an older host drops them and answers without); a row without them, and an
-Activity row, are asked of the library and then of the details where they have been read this
-session. The details alone
-were not enough: they are not kept past the session, and a CG set from a bridge of doujinshi
-stood on the shelf as a doujinshi again after every restart. A tap on the front book or
-on its caption — the caption is the button, there is no other — pushes what the History row pushes
-for a series that has been read (`historyResumeParams`, the caption RESUME) and what the Activity
-row pushes for one that has only its new chapters (`activityReadParams`, READ), so the shelf cannot
-say or open something those tabs don't. The caption is a view over the canvas, so a tap on it is
-told by where it hangs (`captionHang`), not by a touch target of its own. Until the renderer has
-started the stage shows a placeholder of a cover and spines. Settings → General → Home bookshelf
-turns it off.
+Comical Home opens on what you are reading as a POSTER (`components/home-hero/home-poster.tsx`):
+the series in front as its cover whole, as the book its card draws (`BookCoverArt`), over that
+cover's own colours out of focus, the others smaller and fainter to either side, a sideways drag
+running along them. A feed too wide for a cover to cross (`HERO_WIDE_FROM`) has two layouts
+(`heroLayout`): on a device (a phone on its side, an open Duo: wide and short, the nav an icon
+column) its words stand beside the book and the row runs on to the right; beside the desktop's
+labelled sidebar it is the phone's arrangement at a desktop's size, the book in the middle, the
+row fading out both ways and the words centred under it. Not on Favorites or a custom page, which are the reader's own arrangements.
+Settings → General → Home poster turns it off. A 3D bookshelf (three.js on WebGPU) and a splash
+of the front cover across the page stood beside it as trials and were taken out for it.
 
-**The books are real geometry under a real light, drawn by three.js on WebGPU.** On iOS and Android
-that is `react-native-webgpu` (Dawn, over Metal and Vulkan); on the web it is the browser's own
-WebGPU, or WebGL 2 where there is none, which three's renderer falls back to by itself — the reason
-`shelf-canvas.web.tsx` is a plain canvas and not react-native-webgpu's, whose web build has only
-the first. One scene (`scene.ts`) and one shader, written in three's node language, which compiles
-to WGSL or GLSL as the backend needs. Filament is the faster engine and was passed over for having
-no web build and shaders compiled ahead of time; expo-gl is OpenGL ES. Skia stays what draws the
-reader: it is 2D, and a book is not. (The same scene written straight on WebGPU, with no engine —
-its own matrices, triangles and WGSL — was built beside three's and taken out. It ran a twentieth
-of the script a frame and still drew fewer frames on a phone: its first cut, one shader that chose
-by the surface with every face drawn, cost three times three's GPU time a pixel, and split into a
-shader a surface it was still the slower on a device. Script is the half of a frame a browser's
-clock shows.)
+**What it holds is what the tabs hold.** Half its series are the History tab's newest rows and half
+the Activity tab's unread ones, each making up the number where the other runs short
+(`pickHeroSeries`), a series in both counted once, stood with what matters most in the MIDDLE —
+the one read last, then the two halves by turns to either side of it (`arrangeHeroSeries`) — and it
+opens on the middle (`heroMiddle`), so the least of them is furthest out whichever way the reader
+goes (`useHomeHeroEntries`). Once the reader has moved it, the series in front is kept by what it
+is, not where it stands (`keptFront`). A History row says what its series is as an object
+(`coverForm`, `readingDirection`), written by the reader with the read that made it; a row
+without them, and an Activity row, are asked of the library and then of the details where they
+have been read this session. What a series opens and says (`useHeroOpening`) is what the History
+row pushes for one that has been read (`historyResumeParams`, Resume) and what the Activity row
+pushes for one that has only its new chapters (`activityReadParams`, Read), so the poster cannot
+say or open something those tabs don't.
 
-- **Import `three/webgpu` and `three/tsl`, never bare `three`.** They are different builds of the
-  same classes, and one of each in a bundle is two libraries that don't recognise each other's
-  objects.
-- **`three` and `react-native-webgpu` are pinned exactly, together.** The renderer reaches into
-  the canvas and the device the package hands it. Skia 2 has no part in this; Skia 3 draws through
-  the same Dawn, and from then the two packages must be a pair their docs list as compatible.
-- **Nothing here is imported until the shelf is on screen**, and all of it through `engine.ts`:
-  three is most of a megabyte. Asked for from two places it was two chunks on the web, and three,
-  shared by both, went to the main bundle.
+Its layout is `lib/home-hero`, pure and tested; `useHeroPager` is its drag, its position a shared
+value the pictures follow on the UI thread. A press that lands as a drag ends is not a tap
+(`tapped`): a browser sends the click a mouse drag ends in to whatever is under the pointer. The
+series page opens out of the front cover and goes back into it, read or details alike
+(`useHeroOpen`): the app's zoom off the picture's rect on Android, the system's out of a
+`ZoomSource` over it on iOS, as a History row's thumbnail does both. The poster is a zoom surface
+of its own by name (`home-hero`): under the feed's it would be asked for by the feed's rows, which
+don't hold it, and the page would be told its source had gone. The dots under it are the
+system's on iOS (`modules/page-dots`, UIPageControl, which takes a tap or a scrub); elsewhere they
+only tell.
 
-**One camera, written twice.** `ShelfScene.resize` and `setView` set it for the renderer and
-`projectToStage` (`lib/bookshelf`) is the same camera as arithmetic, which is how the callouts — the
-burst for new chapters, the caption for where you stopped, the tab over each shelved book with
-something new — stand on a book's corners while being plain views over the canvas. Change one and
-change the other; `bookshelf.test.ts` holds the arithmetic, and nothing holds the two together but
-this. The stage runs under the safe area's sides (the bar the wide iPhones stand beside the
-content), and the camera looks square on to the middle of what is left (`ShelfStage.centre`), so
-the shelf crosses the whole screen while the book in front stands where the rest of the page is.
-On the web the page is a column centred in its pane and the shelf's row stands in that column, so
-the stage is pulled back by the centre inset too (`lead`): without it the stage began at the
-column's edge and ran off the right of a wide window. In the desktop app the scene is drawn at 1.5×
-(`SHELF_ZOOM`, `ShelfStage.zoom`): the shelf is built in a phone stage's points, and both copies of
-the camera frame a stage a zoomth the size, so the books, the gaps between them and the callouts
-grow together, and so does a finger's travel for one book.
+**It is the feed's header, not a row of it** (`ContentFeed`'s `hero`): the list never unmounts its
+header, and its height is given rather than measured (`homePosterHeight`), so the sticky headings
+below keep their offsets.
 
-**A book's room along the shelf is the room it has at rest** (`placeShelf`): what it has with the
-book before the place in front, and with the book after, and the share of each the shelf is
-between them. So the spines beside the two books trading places move once, one way. It was the
-room each takes at its own angle at that instant, which swells half way through a turn and is
-least exactly edge-on, and the book leaving the front turns a little past edge-on: every step
-pushed the spines out, drew them in and pushed them out again, three times as far as they ended
-up moving. The turn and how far forward a book stands are not part of this, so the flip is what
-it was, and at rest nothing differs. Two books bound on opposite sides turn toward each other and
-would meet inside that room, so a turning book is moved along just far enough to clear the two
-before it (`shelfOverlap`), which for such a pair comes to about what the old room gave.
+**The bar is bare over the poster at the top of the page, on every platform.** Its colours run up
+under the bar and are even enough out of focus to read the bar's title on. On iOS that is the
+system bar's own scroll-edge appearance. On Android and the web it is the one time a `BarSurface`
+gives up its surface: Browse's takes its fill and its rule back over the first of the scroll
+(`heroUnderBar`, `barSurfaceStyle`, `BARE_BAR_SCROLL` in the Home screen), so nothing that
+follows the picture is read through a bar, and it is the plain bar again on every other page. The
+desktop's bare bar gives up its fade the same way (`bareFadeStyle`, `BarSurface`'s `fadeStyle`):
+over the poster the fade was a dark band across the top of the picture, with nothing under it to
+keep from the capsules.
 
-**Spines shoved to make room knock into each other** (`stepKnocks`, `KNOCK`). A spine the row
-pushes along to make room for the book in front leans back against the push, swings past upright
-as the push stops and rocks to rest on a loose spring, and pulls on the ones beside it, so a knock
-runs two or three books down the row and dies away. It leans by how fast it is shoved RELATIVE to
-the row: the row's own slide, read off the books three and more from the front, which only ever
-slide, is taken out, or every move rocked the whole shelf like a carriage. The book turned to the
-reader leans in its tone's measure (`ink`), so it stands still while the knock runs on through it.
-A lean pivots on the edge of the foot it leans toward (`leanedPlace`, a place's `roll`, which the
-scene and `bookPoint` follow), and nothing knocks under Reduce Motion. The frames go on until the
-last spine has stopped rocking, under a finger as well.
+# Licence notices: every bundle is checked against a committed list
 
-**Everything that moves is `ShelfDriver`'s, outside React.** Where along the shelf the reader is,
-the drag, the spring, the press of a tap, the view's drift, and the only place a frame is
-drawn from. It keeps what the scene is to show until there is a scene: the renderer starts after
-the first books arrive. It runs on the JS thread, as three does, but it keeps no clock: its frames
-are the display's own (`useFrameCallback`, handed across one at a time, so a slow frame is a
-dropped frame and never a queue), because React Native's `requestAnimationFrame` ticks at 60
-whatever the screen does. A shelf that is moving takes every frame. One that stands takes about
-every other, for its drift, and none once it has scrolled off the top, lost the screen, or under
-Reduce Motion. How the frames are going is told by Settings → Developer → Bookshelf frame stats
-(`frame-stats.ts`): a line over the stage for the last second and one in the Diagnostics log for
-each time the shelf has moved, giving the frames the display OFFERED a second against those drawn
-(on iOS they come from react-native-worklets' display link, which lowers its own rate — 120, 60,
-30 — by how long the UI thread's frame work has been taking: `IOS_DYNAMIC_FRAMERATE_ENABLED`, on by
-default), the frames skipped at the hand-off, a frame's script, and how long after it the GPU was
-done (`ShelfScene.drawn`). The line is a view of its own over a store of its own: set in the
-shelf's state it rendered the shelf every second, on the thread whose frames it counts.
+`src/data/licenses/notices.json` holds every package the bundles ship or the native builds link
+and every hand-listed component, each with its licence text; Settings → About → Open-source licenses shows it. A
+production bundle that holds a package the file does not list stops the build
+(`scripts/licenses/metro.js`; the desktop shell's in `build-main.ts`), so a new or changed
+dependency means `bun run licenses` in `apps/mobile` and committing the file. See
+`docs/DEVELOPMENT.md` → "Licence notices". Rules:
 
-**A draw is the cost, not a triangle.** Each is a trip through three in an interpreter, and a book
-built of loose boxes with a material a face was sixteen of them, twice over with the shadow's
-pass: that was the shelf at half its frame rate on a phone. A bound book is four (both boards and
-its lid as one piece of cloth, its picture, its page block, its back), the
-block alone casts its shadow, the cut-paper edge is drawn by the material from the block's own
-depth rather than sampled, and the shadow is cast again only when a book has moved, so a shelf
-that only drifts casts none. Merge by hand (`merged`): three's own merge is an addon, which imports
-bare `three`.
-
-**The view drifts, and the phone only adds to it.** A couple of degrees of turn over seconds
-(`driftAt`), with the device's tilt (`DeviceTilt`: gravity's direction, measured from how the
-phone is being held, so a tip eases back to nothing) laid on top at no more than the drift's own
-size. It is a component, mounted only while the shelf may drift: the sensor runs for as long as
-its hook is mounted, and as a hook of the shelf's it ran under every other tab and the reader. The stickers ride the drift through the camera and take a few points more from the tilt.
-Each is put on afresh for each book that comes forward: the caption leaning one way or the other,
-the burst's star turned at random under lettering that stays level — twelve points, since
-sixteen were too fine for the turn to show and a star stretched so that it would only looked
-slanted. A book the reader brings
-forward ticks (`hapticSelection`); the one the shelf opens on does not.
-
-**A tap presses the book before it opens the page.** The front book gives under the finger —
-back into the shelf on a stiff spring as the finger comes down (`pressIn`, which is also when the
-fetch is warmed) — and springs out past where it stood as it lifts (`pressOut`, `PRESS`), and the
-page is pushed at the furthest it comes. Never sooner: what the push starts takes the thread the
-frames are drawn on, so the book stops wherever it is when that begins, and the end of its move is
-the place to stop. A finger that goes on to drag, or holds too long to be a tap, lets the book
-back out and opens nothing. Before this a tap opened the book: its cover swung round to a spread
-of panels, a CG set fanned its prints, and the stage zoomed in over the wait for the reader's page.
-It was taken out for the press — a board hung to swing, a pair of page sheets and the spread's
-picture were what the shelf carried for a quarter of a second of it, and the wait showed however
-it was dressed.
-
-**A mouse draws out the spine it is over** (a mouse or trackpad on any platform; never a finger or a
-Pencil, which `Gesture.Hover` also reports, so its `pointerType` is checked): `ShelfDriver.hover`
-eases that spine part way out (`HOVER`: pulled toward the reader and tipped forward on the front
-edge of its foot, as a finger hooked over its head would; an easing, not the press's spring, so a
-pointer sweeping the shelf doesn't set a row of them ringing), and the web cursor turns to a pointer
-over anything a click does something to. The tip is a place's `tip` and `y`, which `bookPoint`
-follows too, so a tab stays on a tipped spine. The book in front doesn't move, and nothing does
-while the shelf is being dragged.
-
-**Spines are read.** They are lettered in Shippori Mincho B1 at its medium weight (`SPINE_FONT` in
-`lib/title-font.ts`), the serif a volume's spine is set in — the one place it is used, and the one
-heading not in the title typeface. Its bolder weights were more than a spine wants, and
-Dela Gothic One, tried first, was far too bold for a row of spines. It is loaded from its own
-FILE (`prepare`): asked for by name, a Skia paragraph looks in the system's fonts, where a bundled
-face is not, and every spine was set in the system's. The chapter the book opens at is at its
-foot, two digits at least (`spineNumber`). A shelved spine's cloth is cut to the covers' own coarse
-steps, and its lettering is half that tone and half laid on SOLID, light on cloth that comes out
-dark and dark on light (`lettered` and `LETTER_GRAIN` in `scene.ts`, which tells lettering from
-cloth by the picture's own colour). All tone, the dither ate the strokes, and turning the dither
-down did not bring them back: under the shelf's light the lettering falls on a middle step, hard
-by the cloth's. At steps fine enough to keep them (eight was tried) the spine stopped reading as
-tone at all, and all solid the lettering lay on the spine like a label.
-
-**A cover has its relief, and a CG set is its card.** The hinge's groove and lip, the catch of
-light on the fore-edge and head (`emboss`) are the card's own shading (`SPINE`, `FOLD`, `EDGES` in
-lib/book-cover) laid over the picture in the material. A bound cover is cut to a cover's outline,
-its two free corners rounded and the bound ones square, with the board's edge rolled over and the
-picture stopping short of it, and its laminate is rubbed pale along the free edges and at those
-corners: a rectangle with a razor's edge was a picture pasted on a box. The rub along its head and
-foot carries on round a hard cover's back (`rubbedEnds`), as wide and as strong as where the two
-meet and starting where the cover's picture does, inside the board's rolled edge: stopping at the
-hinge it was a seam down any book whose cover it shows up on, and begun at the back's very rim it
-was a bright ring round the spine's ends, half a point off the cover's band. (The picture carried
-round onto the spine, and a band of gloss sliding with the drift, were drawn up beside these and
-not taken.) A CG set is the card's two prints (`PRINT`)
-as two cards with the book's depth between them, each leaning its own way on a corner and the one
-behind set to the side, further than the card tips it (`PRINT_LEAN`), the picture on the one behind
-dimmed as the card dims it. A stack of sheets one behind the other was tried first and read as a
-thin white book.
-
-**The dots under it are the system's on iOS** (`modules/page-dots`, UIPageControl, which takes a
-tap or a scrub); elsewhere they only tell. The scene's top and bottom fade into the page, so the
-canvas has no edge.
-
-**The shelf is the feed's header, not a row of it** (`ContentFeed`'s `hero`). A row is unmounted a
-little way off screen, and a renderer is costly to start again, and every restart was a new device
-and its pipelines; the list never unmounts its header. Its height is given rather than measured, so
-the sticky heading and the tint bands below keep their offsets.
-
-**The canvas is opaque and paints the page's own colour.** A canvas cannot be transparent on
-Android, so the scene draws the background itself, tone and all, and no tint band is laid behind
-the shelf: one would only show as a frame around it.
-
-**The tone is the page curl's.** Books off the front are drawn in a 4×4 ordered dither between an
-ink and a paper (`inked` in `scene.ts`, the matrix of `page-curl-shader.ts`), cut from the colour
-as it is shown on screen, after lighting; the shelf itself is always tone, so the shadows the
-books cast on it are screentone and not a blur. A sticker is ink on paper whatever the theme.
-
-**Textures are made where each platform can make them** (`pictures.ts`, `pictures.web.ts`), a few
-covers at a time from the middle of the shelf outward: only the books near the front are drawn,
-so a long shelf costs a picture a book and little else, but a shelf's worth decoded at once was a
-stall as the app started. A cover is expo-image's own copy on disk, shrunk by the platform's decoder and read back through
-Skia, as the cover glow reads its tints; on the web it is FETCHED and drawn to a canvas, since a
-picture a canvas can't read back can't be a texture, and the desktop shell grants that read to what
-the page fetches and not to its images: asked for as a cross-origin `<img>`, every cover on desktop
-stayed plain cloth. A spine is lettered with a Skia
-paragraph, so a title the heading face has no letters for falls back a glyph at a time. A book's
-cloth is the colour of its cover beside the binding (`boardColour`). A cover that can't be had
-leaves the book in plain cloth.
-
-**A renderer that cannot start takes the shelf away, not the screen** (`markHomeBookshelfUnavailable`):
-the rails begin the page as they did, until the app is next opened.
+- **A licence the generator refuses is the owner's decision.** The app ships without source, so
+  the policy passes permissive licences only. Don't add to `ALLOWED` or `REVIEWED` in
+  `scripts/licenses/policy.js` to get a build through.
+- **Code copied or adapted from another project, and anything inside a prebuilt binary, is listed
+  by hand**: an entry in `scripts/licenses/components.json` with its licence text beside it, and in
+  `THIRD_PARTY_NOTICES.md`. No bundler sees either.
+- **A library a native build links is named in `scripts/licenses/native.json`** with the entry
+  that accounts for it: a pod CocoaPods fetches, a Maven artifact, a Swift package inside one of
+  Expo's prebuilt frameworks. The Android release build (`scripts/licenses/android.gradle`) and
+  the iOS build's step after `pod install` stop on one that is not. An installed package's own
+  native code needs no line: the autolinkers name it and `bun run licenses` lists it.
+- **`scripts/licenses/embedded.json` is written by `cli.js embedded`**, from the notices the
+  Gradle build reads out of Google's Android libraries. Never by hand.
+- **Never edit `notices.json` by hand.** `check:licenses` compares it with `components.json` and
+  `embedded.json`, and the next `bun run licenses` rewrites it.
 
 # Source comments: read only, and asked for only when opened
 

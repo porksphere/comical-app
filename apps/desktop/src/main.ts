@@ -44,33 +44,18 @@ const webRoot = (): string => process.env.COMICAL_WEB_ROOT ?? join(app.getAppPat
  *  of `scripts/dev.ts`'s 38100, so a dev shell and an installed app can run side by side. */
 const DEFAULT_PORT = 38120;
 
-/** Windows Chromium draws a grey track with arrow buttons; this is the thin overlay-style thumb macOS
- *  and phones show. Injected here rather than shipped in the web bundle so browsers keep their own.
- *  Only the `::-webkit-scrollbar` form: setting the standard `scrollbar-color` / `scrollbar-width`
- *  as well makes Chromium ignore all of it. A transparent border, clipped out, is what makes the
- *  thumb narrower than the gutter it sits in. The app's lists run under an overlaid top bar and
- *  publish how tall it is as `--scrollbar-inset-top`, so the track starts below it. */
-const SCROLLBAR_CSS = `
-  ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
-  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-  ::-webkit-scrollbar-track:vertical { margin-top: var(--scrollbar-inset-top, 0px); }
-  ::-webkit-scrollbar-button { display: none; }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(128, 128, 128, 0.35);
-    border: 3px solid transparent;
-    background-clip: padding-box;
-    border-radius: 999px;
-  }
-  ::-webkit-scrollbar-thumb:hover { background-color: rgba(128, 128, 128, 0.6); }
-`;
-
 /** Windows and Linux lose their title bar (and the File/Edit menu row under it; its accelerators
  *  still work) and draw only the caption buttons, over the page. macOS keeps its inset traffic
  *  lights, which already sit inside the window. */
 const CAPTION_OVERLAY = process.platform !== "darwin";
 
-/** The app's top bars are the window's handle now. They carry a `data-app-region` marker and this is
- *  what makes it mean something; a browser never sees it. A control inside a bar is cut back out —
+/** Windows and Linux draw a scrollbar in a gutter of its own, which a page's colours running to the
+ *  window's edge (the Home poster's) stop short of, a dark strip down the side. This asks for the thin
+ *  one macOS and phones lay over the content. Styling `::-webkit-scrollbar` at all puts the gutter back. */
+if (CAPTION_OVERLAY) app.commandLine.appendSwitch("enable-features", "OverlayScrollbar");
+
+/** The app's top bars, and the head of its sidebar, are the window's handle now. They carry a
+ *  `data-app-region` marker and this is what makes it mean something; a browser never sees it. A control inside a bar is cut back out —
  *  `app-region` is the OS's hit test, decided before the page sees the click. A bar faded out of
  *  use (`data-window-drag="off"`) stops being one, and while a menu or dialog is up nothing is,
  *  since those are drawn over the bars and a handle under them would swallow their clicks. */
@@ -84,10 +69,23 @@ const DRAG_REGION_CSS = `
   body:has([data-window-layer]) [data-app-region="drag"] { app-region: no-drag; }
 `;
 
-/** The caption buttons are as tall as the bar they sit in — `useTopBarHeight` in the app: the
- *  desktop bar from 768px of window width (`LARGE_SCREEN_BREAKPOINT`), the compact one below — less
- *  the bar's 1px bottom rule, which the strip would otherwise paint over beneath the buttons. */
-const captionHeight = (win: BrowserWindow): number => (win.getContentBounds().width >= 768 ? 64 : 60) - 1;
+/** macOS: the traffic lights stand in the top row of the app's floating sidebar, on its centre line
+ *  and at its leading inset (`TOP_ROW_HEIGHT` and the panel's insets in the app's `app-sidebar.tsx`,
+ *  which leaves them `TRAFFIC_LIGHTS_WIDTH` of room). */
+const TRAFFIC_LIGHTS = { x: 24, y: 25 };
+
+/** Linux: the strip the caption buttons are centred in. Chromium draws the desktop theme's own small
+ *  buttons there, a fixed way in from the window's edge (a 12px glyph 11px in under KDE's Breeze, a
+ *  24px circle 10px in with no theme), so in a strip as tall as the bar they stood twice as far from
+ *  the top as from the side. At this height either kind is within 3px of as far down as it is in. */
+const LINUX_CAPTION_HEIGHT = 40;
+
+/** On Windows the caption buttons are as tall as the bar they sit in — `useTopBarHeight` in the app:
+ *  the desktop bar from 768px of window width (`LARGE_SCREEN_BREAKPOINT`), the compact one below —
+ *  less the bar's 1px bottom rule, which the strip would otherwise paint over beneath the buttons.
+ *  Windows fills each button's whole height on hover, so there they belong to the bar. */
+const captionHeight = (win: BrowserWindow | null): number =>
+  process.platform === "linux" ? LINUX_CAPTION_HEIGHT : ((win?.getContentBounds().width ?? 768) >= 768 ? 64 : 60) - 1;
 
 /** How much of the glyphs' contrast survives while the page has its own chrome hidden: Windows
  *  can't hide the buttons short of fullscreen, so they recede instead — the strip goes clear, so
@@ -95,15 +93,17 @@ const captionHeight = (win: BrowserWindow): number => (win.getContentBounds().wi
 const DIMMED_GLYPH = 0.3;
 
 /** The page says what is behind the buttons with `<meta name="theme-color">`; the glyphs take
- *  whichever of black and white reads on it. */
-function captionColors(background: string, dimmed = false): { color: string; symbolColor: string } {
+ *  whichever of black and white reads on it. The strip is painted that colour unless the page asks
+ *  for it `clear`: beside the desktop's glass sidebar the bar is bare over whatever the page draws
+ *  (the Home poster's colours), and a strip of the page's background stood in it as a block. */
+function captionColors(background: string, dimmed = false, clear = false): { color: string; symbolColor: string } {
   const hex = /^#([0-9a-f]{6})$/i.exec(background)?.[1] ?? "000000";
   const bg = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const light = 0.299 * bg[0]! + 0.587 * bg[1]! + 0.114 * bg[2]! > 150;
   const glyph = light ? 0 : 255;
   const mix = dimmed ? DIMMED_GLYPH : 1;
   const symbolColor = `#${bg.map((c) => Math.round(c + (glyph - c) * mix).toString(16).padStart(2, "0")).join("")}`;
-  return { color: dimmed ? "#00000000" : `#${hex}`, symbolColor };
+  return { color: dimmed || clear ? "#00000000" : `#${hex}`, symbolColor };
 }
 
 let server: LoopbackServer | null = null;
@@ -345,7 +345,9 @@ async function openWindow(): Promise<void> {
     // nothing else to go on. macOS ignores it.
     icon: shellIcon(),
     titleBarStyle: CAPTION_OVERLAY ? "hidden" : "hiddenInset",
-    ...(CAPTION_OVERLAY ? { titleBarOverlay: { ...captionColors("#000000"), height: 63 } } : {}),
+    ...(CAPTION_OVERLAY
+      ? { titleBarOverlay: { ...captionColors("#000000"), height: captionHeight(null) } }
+      : { trafficLightPosition: TRAFFIC_LIGHTS }),
     show: false,
     webPreferences: {
       contextIsolation: true,
@@ -391,17 +393,17 @@ async function openWindow(): Promise<void> {
 
   // Every load (a reload included) starts without it, and `insertCSS` lasts only until the next one.
   win.webContents.on("dom-ready", () => {
-    void win.webContents.insertCSS(SCROLLBAR_CSS);
-    if (CAPTION_OVERLAY) void win.webContents.insertCSS(DRAG_REGION_CSS);
+    void win.webContents.insertCSS(DRAG_REGION_CSS);
   });
 
   if (CAPTION_OVERLAY) {
     let background = "#000000";
     let dimmed = false;
+    let clear = false;
     let colors = captionColors(background);
     let height = captionHeight(win);
     const paint = () => {
-      colors = captionColors(background, dimmed);
+      colors = captionColors(background, dimmed, clear);
       win.setTitleBarOverlay({ ...colors, height });
     };
     paint();
@@ -414,12 +416,22 @@ async function openWindow(): Promise<void> {
       dimmed = dim === true;
       paint();
     };
+    const onClear = (e: Electron.IpcMainEvent, on: unknown) => {
+      if (e.sender !== win.webContents || clear === (on === true)) return;
+      clear = on === true;
+      paint();
+    };
     ipcMain.on("caption-dim", onDim);
-    win.on("closed", () => ipcMain.off("caption-dim", onDim));
+    ipcMain.on("caption-clear", onClear);
+    win.on("closed", () => {
+      ipcMain.off("caption-dim", onDim);
+      ipcMain.off("caption-clear", onClear);
+    });
     // A reload drops whatever screen asked for it without that screen ever saying so.
     onDocumentReplaced(win, () => {
-      if (!dimmed) return;
+      if (!dimmed && !clear) return;
       dimmed = false;
+      clear = false;
       paint();
     });
     win.on("resize", () => {

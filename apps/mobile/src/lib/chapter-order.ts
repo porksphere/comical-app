@@ -87,10 +87,28 @@ export function groupChapters(chapters: Chapter[]): ChapterGroup[] {
   });
 }
 
-/** Pick the copy of a group matching a preferred scanlation group, falling back to
- *  the first (freshest). */
-export function pickVersion(group: ChapterGroup, prefGroupName?: string): Chapter {
-  return group.versions.find((v) => v.group === prefGroupName) ?? group.versions[0]!;
+/**
+ * Pick the copy of a group to open: the preferred scanlation group's, falling back to the first
+ * (freshest). A copy in `kept` (the ids of fully downloaded chapters) goes before either: the row
+ * says the chapter is downloaded if ANY copy is, so opening another one was a chapter marked as
+ * kept that needed the network, and failed without it.
+ */
+export function pickVersion(group: ChapterGroup, prefGroupName?: string, kept?: ReadonlySet<string>): Chapter {
+  const preferred = group.versions.find((v) => v.group === prefGroupName);
+  if (kept?.size && !(preferred && kept.has(preferred.id))) {
+    const onDisk = group.versions.find((v) => kept.has(v.id));
+    if (onDisk) return onDisk;
+  }
+  return preferred ?? group.versions[0]!;
+}
+
+/** The downloaded copy of the logical chapter `chapterId` belongs to, when that copy is another one. */
+export function keptCopy(chapters: Chapter[], chapterId: string, kept: ReadonlySet<string>): Chapter | null {
+  if (kept.size === 0 || kept.has(chapterId)) return null;
+  const chapter = chapters.find((c) => c.id === chapterId);
+  if (!chapter) return null;
+  const logical = chapterLogicalKey(chapter);
+  return chapters.find((c) => kept.has(c.id) && chapterLogicalKey(c) === logical) ?? null;
 }
 
 /** The next (`delta` +1) or previous (`delta` -1) logical chapter to read, relative
@@ -104,13 +122,14 @@ export function getAdjacentChapter(
   current: Chapter,
   delta: 1 | -1,
   prefGroupName?: string,
+  kept?: ReadonlySet<string>,
 ): Chapter | null {
   const groups = groupChapters(chapters);
   const lane = groups.filter((g) => g.languageCode === current.languageCode);
   const idx = lane.findIndex((g) => g.key === chapterLogicalKey(current));
   if (idx !== -1) {
     const target = lane[idx + delta];
-    return target ? pickVersion(target, current.group ?? prefGroupName) : null;
+    return target ? pickVersion(target, current.group ?? prefGroupName, kept) : null;
   }
   // Fallback for a chapter that isn't in the grouped list (e.g. a synthetic/direct read): step flat.
   const ordered = groups.flatMap((g) => g.versions);
@@ -120,7 +139,11 @@ export function getAdjacentChapter(
 
 /** The first chapter to read (start of reading order), preferring the given
  *  scanlation group's copy, or null if there are none. */
-export function firstChapterInReadingOrder(chapters: Chapter[], prefGroupName?: string): Chapter | null {
+export function firstChapterInReadingOrder(
+  chapters: Chapter[],
+  prefGroupName?: string,
+  kept?: ReadonlySet<string>,
+): Chapter | null {
   const first = groupChapters(chapters)[0];
-  return first ? pickVersion(first, prefGroupName) : null;
+  return first ? pickVersion(first, prefGroupName, kept) : null;
 }

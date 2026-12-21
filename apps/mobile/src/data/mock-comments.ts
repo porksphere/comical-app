@@ -10,7 +10,7 @@ import { MOCK_COVERS } from './mock-assets';
 
 /** What each mock bridge declares, keyed by bridge id. A bridge left out has no comments. */
 export const MOCK_BRIDGE_COMMENTS: Record<string, BridgeComments> = {
-  panelfox: {
+  komga: {
     scopes: ['series', 'chapter'],
     sorts: [
       { id: 'best', label: 'Best' },
@@ -20,7 +20,7 @@ export const MOCK_BRIDGE_COMMENTS: Record<string, BridgeComments> = {
     votes: 'up-down',
     maxDepth: 2,
   },
-  inkwell: {
+  suwayomi: {
     scopes: ['chapter'],
     sorts: [
       { id: 'relevant', label: 'Relevant' },
@@ -37,8 +37,8 @@ export const MOCK_BRIDGE_COMMENTS: Record<string, BridgeComments> = {
     ],
     maxDepth: 2,
   },
-  driftpage: { scopes: ['series'], votes: 'score', maxDepth: 1 },
-  coldspine: { scopes: ['series'], maxDepth: 1 },
+  kavita: { scopes: ['series'], votes: 'score', maxDepth: 1 },
+  lanraragi: { scopes: ['series'], maxDepth: 1 },
 };
 
 const PAGE_SIZE = 10;

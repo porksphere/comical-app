@@ -25,3 +25,54 @@ export const SENTRY_BUILD_CHANNEL = process.env.EXPO_PUBLIC_COMICAL_BUILD_CHANNE
 // disabled for exactly these channels; every other channel, including a developer's own simulator,
 // keeps it, since a real hang there is still actionable.
 export const isE2eBuildChannel = (channel: string): boolean => channel.endsWith('-e2e');
+
+type Crumb = { category?: string; message?: string; data?: { [key: string]: unknown } };
+type Report = { message?: string; exception?: { values?: { value?: string }[] } };
+
+const ADDRESS = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>)\]]+/gi;
+
+/** Text without the addresses in it. An address names the source, the series and what was searched. */
+export const withoutAddresses = (text: string): string => text.replace(ADDRESS, '[url]');
+
+const REQUESTS = new Set(['xhr', 'fetch', 'http']);
+const TOUCHES = new Set(['touch', 'ui.multiClick']);
+
+/**
+ * A crash report says what broke, never what was being read; the site's Privacy page promises it.
+ * Sentry's own breadcrumbs don't keep that: a request's carries its address, and a touch's is
+ * labelled with the touched view's accessibility label or test id, a series' title on a card. So a
+ * request keeps its method and status, a touch its component, and any other text loses its
+ * addresses. Breadcrumbs reach the native SDK, and so a native crash's report, only through here.
+ */
+export function scrubBreadcrumb<T extends Crumb>(crumb: T): T {
+  const kept: Crumb = crumb;
+  const { category = '', data } = kept;
+  if (REQUESTS.has(category)) {
+    kept.message = undefined;
+    kept.data = { method: data?.method, status_code: data?.status_code };
+  } else if (TOUCHES.has(category)) {
+    const path = Array.isArray(data?.path)
+      ? data.path.map(({ name, element, file }: { name?: string; element?: string; file?: string }) => ({ name, element, file }))
+      : [];
+    kept.message = `Touch event within element: ${path[0]?.name ?? 'unknown'}`;
+    kept.data = typeof data?.clickCount === 'number' ? { clickCount: data.clickCount, path } : { path };
+  } else {
+    if (kept.message !== undefined) kept.message = withoutAddresses(kept.message);
+    if (data) {
+      // A console breadcrumb's `arguments` are the logged values themselves, already joined into its message.
+      delete data.arguments;
+      if (typeof data.url === 'string') data.url = '[url]';
+    }
+  }
+  return crumb;
+}
+
+/** The same for the error itself: a failed request's message can quote the address it asked for. */
+export function scrubReport<T extends Report>(report: T): T {
+  const kept: Report = report;
+  if (kept.message !== undefined) kept.message = withoutAddresses(kept.message);
+  for (const exception of kept.exception?.values ?? []) {
+    if (exception.value !== undefined) exception.value = withoutAddresses(exception.value);
+  }
+  return report;
+}

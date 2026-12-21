@@ -7,12 +7,7 @@ import { TopBar } from '@/components/top-bar';
 import { useApiBase } from '@/data/api';
 import { useMockDataToggle } from '@/data/source';
 import { setBookCoverShuffle, useBookCoverShuffle } from '@/hooks/use-book-covers';
-import {
-  setHomeBookshelfStats,
-  setSeriesStickerRead,
-  useHomeBookshelfStats,
-  useSeriesStickerRead,
-} from '@/hooks/use-home-bookshelf';
+import { setSeriesStickerRead, useSeriesStickerRead } from '@/hooks/use-home-hero';
 import { devProfiler$, useDevProfilerEnabled } from '@/lib/dev-profiler-flag';
 import { setPageOrderTrace, usePageOrderTrace } from '@/lib/page-order-trace';
 
@@ -25,7 +20,6 @@ export default function DeveloperSettingsScreen() {
   const [apiBase] = useApiBase();
   const profilerOn = useDevProfilerEnabled();
   const shuffleCovers = useBookCoverShuffle();
-  const shelfStats = useHomeBookshelfStats();
   const stickerRead = useSeriesStickerRead();
   const pageTrace = usePageOrderTrace();
 
@@ -57,17 +51,9 @@ export default function DeveloperSettingsScreen() {
         },
         {
           kind: 'toggle',
-          label: 'Bookshelf frame stats',
-          description:
-            'Shows over the home bookshelf how its frames are going — how many a second of those the display offered, the script and the GPU time each takes, and how many were skipped — and logs a line to Diagnostics each time the shelf has moved.',
-          value: shelfStats,
-          onChange: setHomeBookshelfStats,
-        },
-        {
-          kind: 'toggle',
           label: 'Series page: Read as a sticker',
           description:
-            'A trial. On a phone, the series page reads from the home bookshelf’s sticker, hung on the cover’s corner with the new-chapter burst on the other, in place of the Read capsule.',
+            'A trial. On a phone, the series page reads from a sticker hung on the cover’s corner, with the new-chapter burst on the other, in place of the Read capsule.',
           value: stickerRead,
           onChange: setSeriesStickerRead,
         },

@@ -12,12 +12,13 @@ import { LibrarySeriesControls, LibrarySeriesView } from '@/components/library/l
 import { type TabFilter, TabFilterField, TabFilterTrigger, useTabFilter } from '@/components/tab-filter';
 import { TabTitleBar } from '@/components/tab-title-bar';
 import { CollectionThumb } from '@/components/collections/collection-thumb';
+import { GlassCapsule } from '@/components/glass-surface';
 import { HoldActionTarget } from '@/components/hold-action-target';
 import { NativeTabHeader } from '@/components/native-tab-header';
 import { BridgeThumbRadius, BridgeThumbSize, useSubtitleSelectorStyle } from '@/components/selector';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BarContentGap, BottomTabInset, Spacing } from '@/constants/theme';
+import { BarContentGap, BottomTabInset, CircularCorner, Spacing } from '@/constants/theme';
 import {
   ALL_VIEW_NAME,
   effectiveItemKind,
@@ -31,6 +32,7 @@ import {
   useSelectedItemKind,
 } from '@/data/selected-collection';
 import type { Collection } from '@/data/types';
+import { useGlassChrome } from '@/hooks/use-glass-chrome';
 import { useHasSidebar } from '@/hooks/use-content-width';
 import { useSavedItemKinds } from '@/hooks/use-saved-item-kinds';
 import { useCollections } from '@/hooks/use-collections';
@@ -63,12 +65,13 @@ export default function LibraryScreen() {
   const railNav = useHasSidebar();
 
   // What's typed folds straight into the view's query, debounced since each term is a fetch.
-  const filter = useTabFilter();
+  const filter = useTabFilter('library');
   const term = useDebouncedValue(filter.query.trim(), 200);
 
   const { collections } = useCollections();
   const viewName = collections.find((c) => c.id === collection)?.name ?? ALL_VIEW_NAME;
   const titleType = useSubtitleSelectorStyle(viewName);
+  const glass = useGlassChrome();
 
   const headerHeight = useTopChromeHeight();
 
@@ -92,6 +95,13 @@ export default function LibraryScreen() {
     sharedValues,
     onScroll,
   };
+
+  const controls =
+    kind === 'series' ? (
+      <LibrarySeriesControls collection={collection} />
+    ) : (
+      <LibrarySavedControls collection={collection} kind={kind} />
+    );
 
   return (
     <ThemedView style={styles.container}>
@@ -125,7 +135,7 @@ export default function LibraryScreen() {
                   view={collection}
                   name={viewName}
                   size={BridgeThumbSize}
-                  style={styles.barThumb}
+                  style={glass ? styles.capsuleThumb : styles.barThumb}
                 />
               </HoldActionTarget>
             )
@@ -162,11 +172,7 @@ export default function LibraryScreen() {
           right={
             <>
               <TabFilterTrigger filter={filter} testID="library.search" placeholder="Filter library…" />
-              {kind === 'series' ? (
-                <LibrarySeriesControls collection={collection} />
-              ) : (
-                <LibrarySavedControls collection={collection} kind={kind} />
-              )}
+              {glass ? <GlassCapsule style={styles.controls}>{controls}</GlassCapsule> : controls}
             </>
           }
         />
@@ -224,6 +230,16 @@ const styles = StyleSheet.create({
   },
   barThumb: {
     borderRadius: BridgeThumbRadius,
+  },
+  // Round in the glass capsule's round end.
+  // The buttons' own round hover just inside the capsule's ends.
+  controls: {
+    paddingHorizontal: 2,
+    gap: 0,
+  },
+  capsuleThumb: {
+    borderRadius: BridgeThumbSize / 2,
+    ...CircularCorner,
   },
   container: {
     flex: 1,

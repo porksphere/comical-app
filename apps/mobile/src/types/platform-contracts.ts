@@ -10,6 +10,8 @@ import type * as OverflowMenu from '@/components/overflow-menu';
 import type * as OverflowMenuAndroid from '@/components/overflow-menu.android';
 import type * as SelectPillBar from '@/components/multi-select/select-pill-bar';
 import type * as SelectPillBarIos from '@/components/multi-select/select-pill-bar.ios';
+import type * as RecentSwitch from '@/components/recent/recent-switch';
+import type * as RecentSwitchIos from '@/components/recent/recent-switch.ios';
 import type * as ImageProgress from '@/components/reader/image-progress';
 import type * as ImageProgressWeb from '@/components/reader/image-progress.web';
 import type * as IntStepper from '@/components/reader/int-stepper';
@@ -56,10 +58,6 @@ import type * as CoverGlowReader from '@/lib/cover-glow-reader';
 import type * as CoverGlowReaderWeb from '@/lib/cover-glow-reader.web';
 import type * as ScrubHaptics from '@/lib/scrub-haptics';
 import type * as ScrubHapticsWeb from '@/lib/scrub-haptics.web';
-import type * as ShelfCanvas from '@/components/home-bookshelf/shelf-canvas';
-import type * as ShelfCanvasWeb from '@/components/home-bookshelf/shelf-canvas.web';
-import type * as ShelfPictures from '@/components/home-bookshelf/pictures';
-import type * as ShelfPicturesWeb from '@/components/home-bookshelf/pictures.web';
 
 /**
  * Every platform file checked against its base. Call sites only ever see the base (tsconfig has no
@@ -120,13 +118,12 @@ type Drift<Base, Impl, Skipped extends string = never> = {
 type Conforms<T extends Record<string, never>> = T;
 
 export type PlatformContracts = [
-  Conforms<Drift<typeof ShelfCanvas, typeof ShelfCanvasWeb>>,
-  Conforms<Drift<typeof ShelfPictures, typeof ShelfPicturesWeb>>,
   Conforms<Drift<typeof AddFab, typeof AddFabIos>>,
   Conforms<Drift<typeof AppTabs, typeof AppTabsIos>>,
   Conforms<Drift<typeof SelectPillBar, typeof SelectPillBarIos>>,
   Conforms<Drift<typeof FloatOver, typeof FloatOverWeb>>,
   Conforms<Drift<typeof OverflowMenu, typeof OverflowMenuAndroid>>,
+  Conforms<Drift<typeof RecentSwitch, typeof RecentSwitchIos>>,
   Conforms<Drift<typeof ImageProgress, typeof ImageProgressWeb>>,
   Conforms<Drift<typeof DrawLayout, typeof DrawLayoutWeb>>,
   Conforms<Drift<typeof IntStepper, typeof IntStepperAndroid>>,

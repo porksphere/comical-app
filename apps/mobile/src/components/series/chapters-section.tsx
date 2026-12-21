@@ -74,7 +74,7 @@ import {
   type ApiCollectionItem,
 } from '@/data/api';
 import { autoDownloadChapter } from '@/data/downloads/auto';
-import { wholeChapters } from '@/data/downloads/derive';
+import { keptChapterIds, wholeChapters } from '@/data/downloads/derive';
 import { enqueueChapters } from '@/data/downloads/engine';
 import { forgetChapter } from '@/data/downloads/index-cache';
 import { fromHere, selectableGroups, toEnqueue } from '@/data/downloads/select';
@@ -83,7 +83,6 @@ import { useCommentScopes } from '@/data/comments-prefs';
 import { queryClient } from '@/data/query-client';
 import { coverDelayMs, relativeTime } from '@/data/mock';
 import { stableScrollbarGutter, useScrollbarGutter } from '@/lib/scrollbar-gutter';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 import { useSeriesPageWidth } from '@/lib/series-pane-context';
 import { chapterPageIndicesQuery, chapterProgressQuery, collectionItemsQuery, queryKeys } from '@/data/queries';
 import { useDataSource, useMockActive, type DataSource } from '@/data/source';
@@ -415,7 +414,6 @@ export function ChapterScrollList({
   footer,
   isLarge,
   topInset = 0,
-  scrollbarInsetTop = topInset + BarContentGap,
   onOpenChapter,
   sharedValues,
   onScrollEndDrag,
@@ -445,9 +443,6 @@ export function ChapterScrollList({
   isLarge: boolean;
   /** Height of the overlaying top bar, so the first content clears it (and scrolls behind it). */
   topInset?: number;
-  /** See `scrollbarInset`. Defaults to where the content starts; a `topInset` that is not a bar
-   *  (the series page's hero strip, which scrolls away) passes the bar's own height instead. */
-  scrollbarInsetTop?: number;
   /** Opening a chapter version is handed HERE — the preferred-group side effect applies first.
    *  There is no route to push instead: the series page's details panel and its in-place reader
    *  are one screen, and this is how the one hands a chapter to the other. */
@@ -481,6 +476,7 @@ export function ChapterScrollList({
     () => new Map(wholeChapters(dl?.chapters ?? []).map((c) => [c.chapterId, c])),
     [dl],
   );
+  const kept = useMemo(() => keptChapterIds(dl?.chapters ?? []), [dl]);
 
   // Read state. A bridge has no idea what the user has read — it lives in the local library as
   // per-chapter progress rows, fetched on its own key so marking a chapter read re-reads THIS and
@@ -617,6 +613,7 @@ export function ChapterScrollList({
       <ChapterRow
         group={g}
         preferredGroup={preferredGroup}
+        kept={kept}
         onOpen={openVersion}
         menu={bridgeId ? chapterMenu : undefined}
         dlState={dlState}
@@ -710,7 +707,7 @@ export function ChapterScrollList({
 
   const list = (
     <AnimatedLegendList
-      style={[styles.chapterList, scrollbarInset(scrollbarInsetTop)]}
+      style={styles.chapterList}
       scrollEnabled={scrollEnabled}
       sharedValues={sharedValues}
       onScrollEndDrag={onScrollEndDrag}
@@ -807,6 +804,7 @@ function versionLabel(v: Chapter): string {
 function ChapterRow({
   group,
   preferredGroup,
+  kept,
   onOpen,
   menu,
   dlState,
@@ -815,6 +813,8 @@ function ChapterRow({
 }: {
   group: ChapterGroup;
   preferredGroup?: string;
+  /** The ids of the series' fully downloaded chapters: the copy the row opens is one of them where it can be. */
+  kept?: ReadonlySet<string>;
   onOpen: (v: Chapter) => void;
   /** The per-chapter menu's rows (read state, collections, downloads): behind the row's ⋮ on
    *  Android, held or right-clicked elsewhere. */
@@ -831,7 +831,7 @@ function ChapterRow({
   const [expanded, setExpanded] = useState(false);
   const rowHover = useHovered();
   const versionsHover = useHovered();
-  const def = pickVersion(group, preferredGroup);
+  const def = pickVersion(group, preferredGroup, kept);
   // A logical chapter reads as "read" only once every version of it is read.
   const read = group.versions.every((v) => v.read);
   const multi = group.versions.length > 1;
@@ -1186,7 +1186,6 @@ export function PageThumbList({
   header,
   footer,
   topInset = 0,
-  scrollbarInsetTop = topInset + BarContentGap,
   onOpenPage,
   sharedValues,
   onScrollEndDrag,
@@ -1203,8 +1202,6 @@ export function PageThumbList({
   header?: ReactElement | null;
   /** Height of an overlaying top bar, so the first row clears it (and scrolls behind it). */
   topInset?: number;
-  /** See `ChapterScrollList`. */
-  scrollbarInsetTop?: number;
   /** Related-series rails — the list footer, below the grid and the "+N more"
    *  chip (while collapsed). */
   footer?: ReactElement | null;
@@ -1278,7 +1275,7 @@ export function PageThumbList({
 
   const list = (
     <AnimatedLegendList
-      style={[styles.pageList, stableScrollbarGutter, scrollbarInset(scrollbarInsetTop)]}
+      style={[styles.pageList, stableScrollbarGutter]}
       scrollEnabled={scrollEnabled}
       sharedValues={sharedValues}
       onScrollEndDrag={onScrollEndDrag}

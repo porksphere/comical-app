@@ -11,7 +11,6 @@ import { useListLayout } from '@/hooks/use-list-layout';
 import { useRowTransition } from '@/lib/row-motion';
 import { notifyScrollBeginDrag, notifyScrollEndDrag, notifyScrollRest } from '@/lib/scroll-release';
 import { stableScrollbarGutter } from '@/lib/scrollbar-gutter';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 import { ZoomSurfaceContext, useZoomSurfaceKey } from '@/lib/series-zoom';
 import { ScreenScrollMarker } from '@/components/screen-scroll-marker';
 
@@ -45,9 +44,9 @@ export function RecyclerList<T>({
   header,
   footer,
   paddingTop,
-  scrollbarInsetTop = paddingTop,
   paddingBottom,
   sidePad,
+  leadBleed = 0,
   sharedValues,
   onScroll,
   onEndReached,
@@ -57,6 +56,8 @@ export function RecyclerList<T>({
   wrapperStyle,
   scrollGesture,
   scrollEnabled,
+  keyboardInsets,
+  systemInsets,
 }: {
   data: T[];
   /** Identifies the current scope (bridge/page/query/…); folded into the list `key` so a scope
@@ -101,13 +102,14 @@ export function RecyclerList<T>({
   footer?: ReactElement | null;
   /** Space above the first row — typically the top bar's resting height (content scrolls behind it). */
   paddingTop: number;
-  /** See `scrollbarInset`. Defaults to `paddingTop`, which already clears the top bar; a list with a
-   *  pinned heading under the bar passes more. */
-  scrollbarInsetTop?: number;
   /** Space below the last row. */
   paddingBottom: number;
   /** Symmetric horizontal content padding (centres content in the full-width scroller). */
   sidePad: number;
+  /** How far the scroller itself reaches past its leading edge, its content staying where it was:
+   *  for a list whose content paints out that far (`useLeadBleed`), since a scroller clips what it
+   *  holds at its own edge. */
+  leadBleed?: number;
   /** Feeds a `useSlidingBar`'s UI-thread scroll offset. */
   sharedValues?: { scrollOffset: SharedValue<number> };
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
@@ -131,6 +133,13 @@ export function RecyclerList<T>({
    *  away). The list must stop scrolling under it — a page being swiped out is inert, and one that
    *  keeps scrolling while it slides is the tell that it isn't really being dismissed. */
   scrollEnabled?: boolean;
+  /** iOS: the list's bottom inset grows with the keyboard, so a screen typed into above the list
+   *  (the search tab) can still scroll its last rows into view. */
+  keyboardInsets?: boolean;
+  /** iOS: the system insets the list by the bars itself, so a large title that collapses into its
+   *  bar on scroll follows the finger; padding the list for the bar instead, the title only snapped
+   *  between its two sizes. `paddingTop`/`paddingBottom` are then what goes inside the bars. */
+  systemInsets?: boolean;
 }) {
   // LegendList's web build resets its render state *during* render on an empty→non-empty data swap
   // after it has held data ("Cannot update a component while rendering a different component"). Fold
@@ -167,7 +176,11 @@ export function RecyclerList<T>({
           // four components' prop types.
           refScrollView={scrollRef as unknown as ComponentProps<typeof AnimatedLegendList>['refScrollView']}
           key={listKey}
-          style={[styles.list, stableScrollbarGutter, scrollbarInset(scrollbarInsetTop)]}
+          style={[
+            styles.list,
+            stableScrollbarGutter,
+            leadBleed > 0 && { marginLeft: -leadBleed, paddingLeft: leadBleed },
+          ]}
           data={data}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
@@ -195,6 +208,8 @@ export function RecyclerList<T>({
           // just saturates the JS thread every frame during a fling, and the UI-thread `sharedValues`
           // offset works regardless.
           scrollEnabled={scrollEnabled}
+          automaticallyAdjustKeyboardInsets={keyboardInsets}
+          contentInsetAdjustmentBehavior={systemInsets ? 'automatic' : undefined}
           renderScrollComponent={
             Platform.OS === 'web' ? (scrollProps) => <Animated.ScrollView {...scrollProps} /> : undefined
           }

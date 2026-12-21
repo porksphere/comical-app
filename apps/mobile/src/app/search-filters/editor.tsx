@@ -1,34 +1,44 @@
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Stack } from 'expo-router';
+import { useState } from 'react';
 
-import { FilterEditor } from '@/components/filters/filter-editors';
-import { Spacing } from '@/constants/theme';
+import { filterOptionSections, filterSearchable } from '@/components/filters/filter-form';
+import { useFilterOptions } from '@/components/filters/use-filter-options';
+import type { FilterDef, FilterValue } from '@/components/filters/filter-types';
+import { SettingsList } from '@/components/settings/settings-list';
 import { useFilterSheetSession } from '@/data/filter-sheet';
 import { useLocalSearchParams } from '@/lib/nav';
 
 /**
- * One `multi`/`includeExclude`/`tags` filter's editor, pushed inside the filters sheet. The editor
- * is the overlay's own component, rendered without an overlay around it: its list caps and
- * heading fall back to the sheet defaults, and the sheet's own edge is what the keyboard moves.
+ * A several-of-a-list filter's checklist, pushed inside the filters sheet and titled by it: its
+ * options as `check` rows (`filterOptionSections`), with the bar's search field over a tag search
+ * or a long list.
  */
 export default function SearchFilterEditorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const insets = useSafeAreaInsets();
   const session = useFilterSheetSession();
   const def = session?.defs.find((d) => d.id === id);
-  return (
-    <View style={[styles.body, { paddingBottom: insets.bottom + Spacing.three }]}>
-      {session && def ? (
-        <FilterEditor def={def} value={session.values[def.id]} onChange={(v) => session.onChange(def.id, v)} />
-      ) : null}
-    </View>
-  );
+  if (!session || !def) return null;
+  return <Checklist def={def} value={session.values[def.id]} onChange={(v) => session.onChange(def.id, v)} />;
 }
 
-const styles = StyleSheet.create({
-  body: {
-    flex: 1,
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-  },
-});
+function Checklist({ def, value, onChange }: { def: FilterDef; value: FilterValue; onChange: (v: FilterValue) => void }) {
+  const [query, setQuery] = useState('');
+  const options = useFilterOptions(def, query);
+  return (
+    <>
+      <Stack.Screen options={{ title: def.label }} />
+      {filterSearchable(def) && (
+        <Stack.SearchBar
+          placeholder={def.type === 'tags' ? 'Search tags' : 'Search'}
+          placement="stacked"
+          hideWhenScrolling={false}
+          obscureBackground={false}
+          autoCapitalize="none"
+          onChangeText={(e) => setQuery(e.nativeEvent.text)}
+          onCancelButtonPress={() => setQuery('')}
+        />
+      )}
+      <SettingsList sections={filterOptionSections(def, value, onChange, options)} />
+    </>
+  );
+}

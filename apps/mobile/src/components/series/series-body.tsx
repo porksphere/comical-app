@@ -53,7 +53,7 @@ import { useHovered } from '@/hooks/use-hovered';
 import { useSeriesSave } from '@/hooks/use-series-save';
 import { useResolvedAsset } from '@/hooks/use-resolved-asset';
 import { useStartReading } from '@/hooks/use-start-reading';
-import { useSeriesStickerRead } from '@/hooks/use-home-bookshelf';
+import { useSeriesStickerRead } from '@/hooks/use-home-hero';
 import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
 import { leadingChapterNumber } from '@/lib/chapter-label';
 import { historySub } from '@/lib/history-sub';
@@ -1095,7 +1095,6 @@ export function SeriesBody({
     return (
       <PageThumbList
         topInset={topBarInset}
-        scrollbarInsetTop={defaultTopInset}
         thumbs={pageThumbs ?? []}
         loading={loading || listLoading || !listReady}
         seed={series.id}
@@ -1144,7 +1143,6 @@ export function SeriesBody({
       footer={relatedRailsEl}
       isLarge={isLarge}
       topInset={topBarInset}
-      scrollbarInsetTop={defaultTopInset}
       onOpenChapter={onOpenChapter}
       sharedValues={sharedValues}
       onScrollEndDrag={onScrollEndDrag}

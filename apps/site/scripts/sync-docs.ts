@@ -4,6 +4,7 @@
 // Each page gets Starlight frontmatter, its first H1 dropped (the title renders it), its links to
 // sibling docs rewritten to site routes, and any other relative link pointed at the file on GitHub.
 // The changelog additionally loses its CI-facing preamble and links each commit hash.
+import { execFileSync } from 'node:child_process';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -103,3 +104,7 @@ for (const page of pages) {
   await writeFile(dest, frontmatter + md);
   console.log(`  ${page.src} → ${posix.join('src/content/docs', page.dest)}`);
 }
+
+// The licence notices the apps carry, as one file the site serves (linked from Content and rights).
+execFileSync(process.execPath, [join(repo, 'apps/mobile/scripts/licenses/cli.js'), 'render', join(site, 'public/third-party-licenses.txt')]);
+console.log('  licence notices → public/third-party-licenses.txt');

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Comical",
     "slug": "comical",
-    "version": "0.10.0",
+    "version": "0.11.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "comical",
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "com.porksphere.comical",
-      "versionCode": 20,
+      "versionCode": 23,
       "adaptiveIcon": {
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -67,6 +67,7 @@
         }
       ],
       "./plugins/with-kotlin-version.js",
+      "./plugins/with-licence-notices.js",
       "./plugins/with-android-build-limits.js",
       "./plugins/with-cmake-long-paths.js",
       "./plugins/with-comical-ios-sources.js",
@@ -104,7 +105,6 @@
         }
       ],
       "expo-image",
-      "react-native-webgpu",
       "expo-status-bar",
       "expo-web-browser"
     ],

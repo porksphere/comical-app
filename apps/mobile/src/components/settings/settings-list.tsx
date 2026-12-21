@@ -6,6 +6,7 @@ import type { LegacyPanGesture as PanGesture } from 'react-native-gesture-handle
 import { ChipRow } from '@/components/chip';
 import { Holdable } from '@/components/context-menu';
 import { CumulativeDownloadRadial } from '@/components/downloads/cumulative-radial';
+import { CheckIcon, ExcludedIcon } from '@/components/icons/ui-icons';
 import { SelectLead, SelectLeadGap, useDragSelect } from '@/components/multi-select/select-mode';
 import { IntStepper } from '@/components/reader/int-stepper';
 import { ScreenScrollMarker, ScreenScrollView } from '@/components/screen-scroll-marker';
@@ -34,7 +35,6 @@ import { useReselectScrollToTop } from '@/hooks/use-scroll-to-top-on-reselect';
 import { useSettingsListPad, useSettingsScrollPadding, useSettingsSidePad } from '@/hooks/use-settings-scroll-padding';
 import { useTheme } from '@/hooks/use-theme';
 import { hapticSelection } from '@/lib/haptics';
-import { scrollbarInset } from '@/lib/scrollbar-inset';
 
 /**
  * A settings screen's sections (`settings-form.ts`) drawn as the app's own cards and rows — the
@@ -111,7 +111,6 @@ function Sections({
     return (
       <RefreshableScrollView
         refresh={refresh}
-        style={scrollbarInset(padding.paddingTop)}
         contentContainerStyle={padding}
         contentStyle={[styles.content, { maxWidth: column }]}>
         {content}
@@ -123,7 +122,6 @@ function Sections({
       ref={ref}
       onScroll={(e) => onOffset(e.nativeEvent.contentOffset.y)}
       scrollEventThrottle={16}
-      style={scrollbarInset(padding.paddingTop)}
       contentContainerStyle={[
         styles.content,
         { maxWidth: column },
@@ -206,7 +204,7 @@ function RecycledSections({ sections, at, focus }: SettingsListProps & { at: num
             scrollY.current = e.nativeEvent.contentOffset.y;
           }}
           scrollEventThrottle={16}
-          style={[styles.recycled, scrollbarInset(paddingTop)]}
+          style={styles.recycled}
           data={section.fields as SettingsField[]}
           keyExtractor={fieldKey}
           recycleItems
@@ -323,6 +321,19 @@ function Field({ field, section, sweep }: { field: SettingsField; section: Setti
           <IntStepper value={field.value} min={field.min} max={field.max} onChange={field.onChange} testIdPrefix={id} />
         </View>
       );
+    case 'check': {
+      const right =
+        field.mark === 'checked' ? (
+          <CheckIcon color={theme.accent} size={20} />
+        ) : field.mark === 'excluded' ? (
+          <ExcludedIcon color={theme.danger} size={20} />
+        ) : undefined;
+      const onPress = () => {
+        hapticSelection();
+        field.onPress();
+      };
+      return <SettingsRow testID={id} label={field.label} description={field.description} right={right} onPress={onPress} chevron={false} />;
+    }
     case 'link':
       return <LinkRow field={field} section={section} id={id} sweep={sweep} />;
     case 'action': {

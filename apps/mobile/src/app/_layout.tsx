@@ -1,7 +1,13 @@
 import * as Sentry from '@sentry/react-native';
 import { Platform } from 'react-native';
 
-import { isE2eBuildChannel, SENTRY_BUILD_CHANNEL, SENTRY_DSN } from '@/lib/sentry';
+import {
+  isE2eBuildChannel,
+  scrubBreadcrumb,
+  scrubReport,
+  SENTRY_BUILD_CHANNEL,
+  SENTRY_DSN,
+} from '@/lib/sentry';
 
 // Runs before any other module below, so JS errors/native crashes are caught
 // from the earliest possible point in app startup. Disabled on web: the
@@ -20,6 +26,11 @@ Sentry.init({
   // watchdog's readings to mean anything.
   enableAppHangTracking: !isE2eBuildChannel(SENTRY_BUILD_CHANNEL),
   initialScope: { tags: { buildChannel: SENTRY_BUILD_CHANNEL } },
+  beforeBreadcrumb: scrubBreadcrumb,
+  beforeSend: scrubReport,
+  // The native SDK's own request breadcrumbs never pass through beforeBreadcrumb, and they hold
+  // every page and cover the image loader fetched.
+  enableNetworkBreadcrumbs: false,
 });
 
 /* eslint-disable import/first -- these must stay below Sentry.init above:
@@ -54,6 +65,7 @@ import { installDesktopChapterCheck } from '@/data/activity/desktop-check';
 import { installDesktopSyncRefresh } from '@/data/sync/desktop';
 import { startEmbeddedRuntime } from '@/data/embedded/startup';
 import { installErrorToasts } from '@/data/error-toasts';
+import { installConnectivity } from '@/lib/connectivity';
 import { installAppUpdateAutoCheck } from '@/data/use-app-update';
 import { installBrowserZoomToast } from '@/lib/browser-zoom-toast';
 import { useDesktopShellCommands, useNavigationKeys } from '@/lib/desktop-commands';
@@ -84,6 +96,8 @@ installHomeWidgets();
 // App-update auto-check on launch + foreground return — see data/use-app-update.ts. No-ops on
 // internal/dev build channels.
 installAppUpdateAutoCheck();
+
+installConnectivity();
 
 // Red toasts for failed requests, unless Settings → General turns them off.
 installErrorToasts();
@@ -199,6 +213,8 @@ function RootNavigation() {
               A sheet is its own view controller, above the app-root overlay hosts, so it hosts a
               stack of its own and pushes the editors as screens — see app/search-filters. */}
           <Stack.Screen name="search-filters" options={filterSheet} />
+          {/* Android's: a Material bottom sheet, one screen, since its sheets hold no stack. */}
+          <Stack.Screen name="filter-sheet" options={filterSheet} />
           {/* Each item of the overlay stack, as a system sheet sized to its content (iOS; the
               provider draws its own sheets everywhere else) — see lib/native-overlay-sheets. */}
           <Stack.Screen name="overlay-sheet" options={overlaySheet} />
@@ -242,6 +258,8 @@ function RootNavigation() {
           <Stack.Screen name="settings-developer" options={settingsScreen('Developer')} />
           <Stack.Screen name="settings-about" options={settingsScreen('About')} />
           <Stack.Screen name="settings-whats-new" options={settingsScreen("What's new")} />
+          <Stack.Screen name="licenses" options={settingsScreen('Open-source licenses')} />
+          <Stack.Screen name="license-text" options={settingsScreen('License')} />
           <Stack.Screen name="scan-sync-server" options={settingsScreen('Scan a code')} />
           <Stack.Screen name="bridges" options={settingsScreen('Bridges')} />
           <Stack.Screen name="trackers" options={settingsScreen('Trackers')} />
@@ -295,5 +313,8 @@ function RootNavigation() {
 
 // Touch breadcrumbs stay on, but the per-touch fiber-tree walk is cut to the touched component
 // alone: at the default depth (20 levels) the boundary's _onTouchStart costs ~20ms of JS on every
-// touch-down — right when a page-swipe gesture needs the thread.
-export default Sentry.wrap(RootLayout, { touchEventBoundaryProps: { maxComponentTreeSize: 1 } });
+// touch-down — right when a page-swipe gesture needs the thread. The touched view's text is not
+// read at all: scrubBreadcrumb would drop it.
+export default Sentry.wrap(RootLayout, {
+  touchEventBoundaryProps: { maxComponentTreeSize: 1, extractTextFromChildren: false },
+});

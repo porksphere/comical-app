@@ -3,10 +3,10 @@
  * scrollbar is laid out INSIDE the scroller's box, so a grid that divides the box's width into
  * columns has that much less room than it was told — LegendList's column slots shrink by a share of
  * it each, and the gaps between cards come out narrower than the hand-laid rails beside them. 0 on
- * native and wherever scrollbars overlay the content (macOS, phones).
+ * native and wherever scrollbars overlay the content (macOS, phones, the desktop app).
  *
- * Watched rather than measured once: the desktop shell restyles the scrollbar on `dom-ready`, which
- * can land after the first render, and the probe's content box changes size when it does.
+ * Watched rather than measured once: scrollbars can change while the page is open (macOS shows
+ * classic ones while a mouse is plugged in), and the probe's content box changes size when they do.
  */
 import { observable } from '@legendapp/state';
 import { use$ } from '@legendapp/state/react';

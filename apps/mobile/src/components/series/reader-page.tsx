@@ -33,6 +33,7 @@ import { CollectPageControl, CollectPageShortcut } from '@/components/reader/col
 import { SettingsControl } from '@/components/reader/settings-panel';
 import { ReaderNativeToolbar } from '@/components/reader/reader-native-toolbar';
 import { RetryBlock } from '@/components/retry-block';
+import { OFFLINE_NOT_KEPT, useOffline, useRetryOnReconnect } from '@/lib/connectivity';
 import { BridgeMissingNotice } from '@/components/bridge-missing';
 import { ThemedText } from '@/components/themed-text';
 import { TopBarSwitch } from '@/components/top-bar-switch';
@@ -229,6 +230,7 @@ export function SeriesReaderPage({
   );
   const {
     chapters,
+    kept,
     inLibrary,
     target,
     targetChapterId,
@@ -242,6 +244,8 @@ export function SeriesReaderPage({
   } = useSeriesRead(params, { pinned: sequenceTarget ?? override, off: !!sequence });
   // In sequence mode the sequence IS the page list — the chapter query never runs.
   const pages = sequence ? sequence.uris : chapterPages;
+  const offline = useOffline();
+  useRetryOnReconnect(!!error, refetch);
 
   // ── Adjacent chapters (chaptered only; no stitching — see the header comment) ──
   const currentChapter = useMemo(
@@ -249,12 +253,12 @@ export function SeriesReaderPage({
     [chapters, targetChapterId],
   );
   const nextChapter = useMemo(
-    () => (currentChapter && chapters ? getAdjacentChapter(chapters, currentChapter, 1, getPreferredGroup()) : null),
-    [chapters, currentChapter],
+    () => (currentChapter && chapters ? getAdjacentChapter(chapters, currentChapter, 1, getPreferredGroup(), kept) : null),
+    [chapters, currentChapter, kept],
   );
   const prevChapter = useMemo(
-    () => (currentChapter && chapters ? getAdjacentChapter(chapters, currentChapter, -1, getPreferredGroup()) : null),
-    [chapters, currentChapter],
+    () => (currentChapter && chapters ? getAdjacentChapter(chapters, currentChapter, -1, getPreferredGroup(), kept) : null),
+    [chapters, currentChapter, kept],
   );
   // `landing` defaults to whichever keeps PAGING continuous: forward
   // lands on page 1, backward on the last page. The navigator's skip buttons pass 'first'.
@@ -1524,7 +1528,7 @@ export function SeriesReaderPage({
                 </View>
               ) : !missingBridge ? (
                 <View style={styles.centerFill}>
-                  <RetryBlock message={error} onRetry={refetch} error={failure} />
+                  <RetryBlock message={offline ? OFFLINE_NOT_KEPT[isDirect ? 'series' : 'chapter'] : error} onRetry={refetch} error={failure} />
                 </View>
               ) : (
                 <View style={styles.centerFill}>

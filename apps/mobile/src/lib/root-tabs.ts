@@ -3,8 +3,8 @@
 export const ROOT_TAB_PATHS = {
   browse: '/',
   library: '/library',
-  history: '/history',
-  activity: '/activity',
+  recent: '/recent',
+  find: '/find',
   settings: '/settings',
 } as const;
 

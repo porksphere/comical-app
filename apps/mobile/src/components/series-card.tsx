@@ -91,7 +91,7 @@ export const coverStyles = StyleSheet.create({
 });
 
 /** The ring's colour — brighten, not dim: an opacity-dim over a picture reads as broken. */
-export const coverRingColor = (theme: ReturnType<typeof useTheme>) => theme.text;
+export const coverRingColor = (theme: ReturnType<typeof useTheme>) => theme.coverRing;
 
 /**
  * A cover's real (capped) aspect ratio, learned from the visible `<Image>`'s own `onLoad`. Since
@@ -145,6 +145,7 @@ export function CoverFrame({
   onLayout,
   contentStyle,
   book,
+  pending,
   children,
 }: {
   aspect: number;
@@ -161,22 +162,25 @@ export function CoverFrame({
   contentStyle?: StyleProp<ViewStyle>;
   /** Drawn as a book: its corners, and a shadow beneath it. The chrome itself is the caller's. */
   book?: BookCover | null;
+  /** The book's picture hasn't arrived, so the box is the plain placeholder any cover waits as. It
+   *  keeps its form's views all the same: changing them would mount the picture again as it lands. */
+  pending?: boolean;
   children: ReactNode;
 }) {
   const desktop = useIsDesktop();
   const theme = useTheme();
-  const corners = book ? [ContinuousCorner, { borderRadius: bookRadius(book, desktop) }] : null;
+  const corners = book && !pending ? [ContinuousCorner, { borderRadius: bookRadius(book, desktop) }] : null;
   if (book?.form === 'sheets') {
     // A CG set: a print, the picture in its paper's window. The print tipped behind it is the card's
     // (`BehindPrint`), since the card is what has the picture. The paper is outside the window's clip,
     // so the box itself can't clip; this is the one form that pays for extra views on native.
     return (
       <View ref={coverRef} style={[styles.coverBox, { aspectRatio: aspect }, hidden && styles.coverHidden]} onLayout={onLayout}>
-        <PrintPaper aspect={aspect} windowStyle={contentStyle}>
+        <PrintPaper aspect={aspect} blank={pending} windowStyle={contentStyle}>
           {children}
         </PrintPaper>
-        {ring && Platform.OS === 'web' && (
-          <View style={[coverStyles.ring, styles.printRing, corners, { borderColor: coverRingColor(theme), pointerEvents: 'none' }]} />
+        {ring && !pending && Platform.OS === 'web' && (
+          <View style={[coverStyles.ring, styles.printRing, corners, { pointerEvents: 'none' }]} />
         )}
       </View>
     );
@@ -205,7 +209,7 @@ export function CoverFrame({
       <View style={[styles.coverClip, corners ?? [coverStyles.corner, desktop && coverStyles.cornerDesktop], contentStyle]}>
         {children}
       </View>
-      {book && <BookStaples cover={book} />}
+      {book && !pending && <BookStaples cover={book} />}
       {ring && Platform.OS === 'web' && (
         <View
           style={[
@@ -560,7 +564,7 @@ function SeriesCardBody({
 
   // The quick-actions menu is only offered when there's a real bridge to act against (`bridgeId` —
   // absent in mock mode). Its status queries no longer touch the card at all: they run inside the
-  // menu's rows, which only mount while the menu is open (native long-press / web 3-dot), so a
+  // menu's rows, which only mount while the menu is open (native long-press / web right-click), so a
   // scrolling grid pays nothing for them. See `series-card-menu.tsx`.
   const menuEnabled = !!bridgeId;
 
@@ -804,7 +808,7 @@ function SeriesCardBody({
         ) : (
           pictureInner
         )}
-        {book && <BookChrome cover={book} />}
+        {book && coverReady && <BookChrome cover={book} />}
         <CardOverlays badges={entry.badges} rank={rank} unread={entry.unread} book={book} />
         {/* A wash in the page colour, not an opacity dim: here "broken" is the message, but the
             badges above still have to read. */}
@@ -818,10 +822,10 @@ function SeriesCardBody({
 
     const cover = (
       <>
-        {/* Only under a cover that has loaded: a shadow under a blank or pulsing placeholder is a
-            shadow of nothing. */}
+        {/* A book only once its cover has loaded: until then the card is the placeholder every cover
+            waits as, with no shadow, print or spine around nothing. */}
         {book && !coverHidden && coverReady && <BookShadow aspect={coverAspect} sheets={book.form === 'sheets'} cover={resolvedCover} />}
-        {book?.form === 'sheets' && !coverHidden && <BehindPrint aspect={coverAspect} cover={resolvedCover} recyclingKey={entry.id} />}
+        {book?.form === 'sheets' && !coverHidden && coverReady && <BehindPrint aspect={coverAspect} cover={resolvedCover} recyclingKey={entry.id} />}
         {/* What the iOS system menu lifts: the cover, not the card with its title. */}
         {liftTarget(
           <CoverFrame
@@ -830,6 +834,7 @@ function SeriesCardBody({
             hidden={coverHidden}
             ring={active || menuOpen}
             book={book}
+            pending={!coverReady}
             onLayout={shrink.onCoverLayout}>
             {coverContents}
           </CoverFrame>,
@@ -926,7 +931,7 @@ function SeriesCardBody({
             // nested navigator, which an anchor href can't express (see useDrillRelatedSeries).
             onPress={linked ? undefined : open}
             // Native long-press opens the shared quick-actions menu; undefined on web (which uses the
-            // hover 3-dot instead). A long-press suppresses the tap, so it never also navigates.
+            // right-click instead). A long-press suppresses the tap, so it never also navigates.
             onLongPress={onLongPress}
             {...handlers}
             // After the spread so it wins, and calls through to the held-state's own press-in.
@@ -1130,6 +1135,9 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
   printRing: {
+    // Ink, in either scheme: the ring lies on the print's paper, which is white in both, and the
+    // dark scheme's light ring was lost on it.
+    borderColor: 'rgba(0,0,0,0.4)',
     left: `${PRINT.left * 100}%`,
     top: `${PRINT.top * 100}%`,
     right: `${(1 - PRINT.left - PRINT.width) * 100}%`,

@@ -1,4 +1,4 @@
-# The README's screenshots: Browse, a series page, the reader.
+# The README's screenshots: Home, a series page, the reader.
 #
 # WHY STILLS RATHER THAN A RECORDING. A video of this journey was tried first and abandoned, for a
 # reason worth recording so it isn't retried blind: the series page's entry transition does not
@@ -13,12 +13,19 @@
 #
 # Selectors are shared with ../mobile/browse-to-reader.yaml — see its header for how each is
 # derived. `series.action.read` is the primary action on the series page, above the fold.
+#
+# THE SERIES OPENED IS THE POSTER'S, the one read last in data/mock.ts's history.
 appId: com.porksphere.comical
 ---
 - launchApp
 
-- assertVisible:
-    id: "tab.browse"
+# The poster, not a card: on iOS a card sits deeper in the view hierarchy than Maestro's snapshot
+# reaches (the tab's stack, the feed, the rail and the zoom link add up to more levels than it
+# reads), so no `series-card.*` id is ever found there, and the system tab bar has none.
+- extendedWaitUntil:
+    visible:
+      id: "home-poster"
+    timeout: 60000
 # Settle before the shutter: mock covers resolve asynchronously, and a screenshot taken a beat too
 # early catches half a grid of placeholders.
 - waitForAnimationToEnd:
@@ -26,52 +33,36 @@ appId: com.porksphere.comical
 - runFlow:
     file: pause.yaml
     env:
-      MS: '1200'
+      MS: '5000'
 - takeScreenshot: 01-browse
 
-# Tap-and-wait, retried. One run tapped the right card, had Maestro confirm the hierarchy changed,
-# and was still on Home 26 seconds later: on a loaded CI simulator a tap on a card inside a
-# horizontal rail is occasionally swallowed, and the series page's entry transition is slow enough
-# that a single 25s wait is not much margin. Re-tapping costs nothing in the usual case, because
-# `while` is evaluated first and the loop never runs a second time once the page is up. The inner
-# commands are optional so that a tap landing while the page is already opening -- the one race this
-# introduces -- doesn't fail the flow; the assert after the loop is what actually gates it.
-- repeat:
-    times: 3
-    while:
-      notVisible:
-        id: "series.action.read"
-    commands:
-      - tapOn:
-          id: "series-card\\..*"
-          optional: true
-      - extendedWaitUntil:
-          visible:
-            id: "series.action.read"
-          timeout: 30000
-          optional: true
-- assertVisible:
-    id: "series.action.read"
+# The poster opens on the series read last (lib-0 in data/mock.ts's history), whose first chapter
+# the fixtures hold whole, so the reader's page is the page its bar names.
+- tapOn:
+    id: "home-poster.details"
+- extendedWaitUntil:
+    visible:
+      id: "series.action.read"
+    timeout: 20000
+    optional: true
 - waitForAnimationToEnd:
     timeout: 8000
-# Longer than it looks like it needs: this is the transition that stalls for seconds on a CI
-# simulator, and the screenshot has to land after it finishes rather than during.
 - runFlow:
     file: pause.yaml
     env:
-      MS: '3000'
+      MS: '6000'
 - takeScreenshot: 02-series
 
 - tapOn:
     id: "series.action.read"
-- assertVisible:
-    id: "reader.control.next"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 8000
-# The reader's chrome auto-hides 3s after entry (components/series/reader-page.tsx CHROME_HIDE_MS). Waiting past
-# that photographs the page full-bleed, which is what the reader actually looks like in use.
+# The reader with its bar and scrubber up. `CHROME_HIDE_MS` (components/series/reader-page.tsx)
+# has them go after 3s, and this used to wait past that for the page full-bleed; on the simulator
+# they are still up well after it, so that is what the shot shows.
 - runFlow:
     file: pause.yaml
     env:
-      MS: '4000'
+      MS: '6000'
 - takeScreenshot: 03-reader

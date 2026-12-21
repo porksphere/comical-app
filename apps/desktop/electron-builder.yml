@@ -55,6 +55,12 @@ files:
   - build/web/**/*
   - package.json
 
+# The licence texts of everything inlined above, beside the ones Electron ships for itself and
+# Chromium. Written by scripts/build-main.ts.
+extraResources:
+  - from: build/third-party-licenses.txt
+    to: third-party-licenses.txt
+
 # macOS: the app's own tile. A dock icon is expected to be one, and macOS draws no plate of its own.
 # Windows and Linux override it below with the book alone on transparent (assets/, rendered from the
 # same master by `bun run icons`) — neither masks an icon, so the tile shows up there as a black

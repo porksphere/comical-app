@@ -1,0 +1,283 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Platform, type ViewInstance } from 'react-native';
+
+import { EmptyMessage } from '@/components/empty-message';
+import { HistoryRow } from '@/components/history-row';
+import { TrashIcon } from '@/components/icons/ui-icons';
+import type { RecentContent, RecentContentArgs } from '@/components/recent/recent-content';
+import { RetryBlock } from '@/components/retry-block';
+import { RowHairline } from '@/components/row-hairline';
+import { SeriesCardMenu } from '@/components/series-card-menu';
+import { SwipeableRow } from '@/components/settings/swipeable-row';
+import { ThemedText } from '@/components/themed-text';
+import { useZoomId, withZoomSource } from '@/components/zoom-source';
+import { useWarmChapterPages, useWarmSeriesDetail } from '@/data/prefetch';
+import { historyQuery, libraryQuery, queryKeys } from '@/data/queries';
+import { useDataSource, useMockActive } from '@/data/source';
+import { DIRECT_CHAPTER_ID, type HistoryEntry } from '@/data/types';
+import { useBridgeMap } from '@/hooks/use-bridges';
+import { useIsDesktop } from '@/hooks/use-responsive';
+import { useVisibleByBridge } from '@/hooks/use-visible-by-bridge';
+import { historyProgress, historySub } from '@/lib/history-sub';
+import { useRouter } from '@/lib/nav';
+import { relTime } from '@/lib/rel-time';
+import { historyResumeParams, seriesDetailParams } from '@/lib/series-links';
+import { useIsZoomingSeries, useZoomOriginSource, useZoomSourceKey, useZoomSurfaceKey } from '@/lib/series-zoom';
+import { useZoomSurfaceList } from '@/lib/zoom-surface-list';
+
+/** The Recent tab's History: what you have read, newest first, each row resuming where you stopped. */
+export function useHistoryContent({ ready, query, listRef, active }: RecentContentArgs): RecentContent<HistoryEntry> {
+  const ds = useDataSource();
+  const mock = useMockActive();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { nameOf, directOf } = useBridgeMap();
+
+  // This list as a zoom surface — see AGENTS.md → Zoom transitions.
+  const zoomSurface = useZoomSurfaceKey('history');
+
+  const { data: items = undefined, error, isLoading, refetch } = useQuery(historyQuery(ds, mock));
+  // History rows for collected series say where the reader stands in the series (chapters read of
+  // those known). The counts come from the library listing (one query, already cached by the
+  // Library tab) rather than a request per row.
+  const { data: collected } = useQuery(libraryQuery(ds, mock, '', 'lastRead'));
+  const chaptersOf = useMemo(() => {
+    const map = new Map<string, { read: number; known: number }>();
+    for (const e of collected ?? []) {
+      if (e.known > 0) map.set(`${e.bridgeId}:${e.seriesId}`, { read: Math.max(0, e.known - e.unread), known: e.known });
+    }
+    return map;
+  }, [collected]);
+
+  const [focusedOnce, setFocusedOnce] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedOnce) void refetch();
+      else setFocusedOnce(true);
+    }, [focusedOnce, refetch]),
+  );
+
+  // Optimistic remove: hide the row immediately, roll back on error. Hidden rather than dropped from
+  // the cache, since it may still be the series' resume point.
+  const removeMutation = useMutation({
+    mutationFn: (h: HistoryEntry) => ds.removeHistoryEntry(h.bridgeId, h.seriesId),
+    onMutate: async (h: HistoryEntry) => {
+      const key = queryKeys.history(mock);
+      await queryClient.cancelQueries({ queryKey: key });
+      const prev = queryClient.getQueryData<HistoryEntry[]>(key);
+      queryClient.setQueryData<HistoryEntry[]>(key, (cur) =>
+        (cur ?? []).map((x) => (x.bridgeId === h.bridgeId && x.seriesId === h.seriesId ? { ...x, hidden: true } : x)),
+      );
+      return { prev };
+    },
+    onError: (_e, _h, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(queryKeys.history(mock), ctx.prev);
+    },
+  });
+
+  // Memoized so the identity only changes when the ORDER can have: a fresh array every render
+  // would tell every collapse in flight that the list moved (see the notice below).
+  const safe = useVisibleByBridge(items);
+  const visible = useMemo(() => {
+    if (!items) return undefined;
+    const shown = safe.filter((h) => !h.hidden);
+    // A filter over rows already loaded, not a query: this list is fetched whole, so narrowing it
+    // costs nothing and needs no server support.
+    const q = query.trim().toLowerCase();
+    return q ? shown.filter((h) => h.title.toLowerCase().includes(q)) : shown;
+  }, [items, safe, query]);
+
+  // Reading reorders this list, so a series opened from partway down can end up above the viewport
+  // by the time the page closes — see useZoomSurfaceList.
+  useZoomSurfaceList(zoomSurface, active ? visible : undefined, historySeriesId, listRef);
+
+  // The 3-dot opens the SERIES side of that same page — no `reader` param, so it lands on
+  // the details with the reader as the strip, which is exactly a browse open. Same zoom off this
+  // row's thumbnail; the only difference from `resume` below is which side it opens on. On iOS that
+  // zoom is the system's, out of the thumbnail's source (`zoomId`).
+  const openDetail = (h: HistoryEntry, zoomId: string | null) => {
+    router.push({
+      pathname: '/series',
+      params: withZoomSource(seriesDetailParams(h, { name: nameOf(h.bridgeId), direct: directOf(h.bridgeId) }), zoomId),
+    });
+  };
+
+  // A row is a "carry on reading" action, so it opens the series page straight into the READER
+  // — a swipe up brings the details in, and the whole thing collapses back into this row's
+  // thumbnail.
+  const resume = (h: HistoryEntry, zoomId: string | null) => {
+    router.push({
+      pathname: '/series',
+      params: withZoomSource(
+        {
+          ...historyResumeParams(h, nameOf(h.bridgeId)),
+          ...(zoomId && h.thumbnailUrl ? { zoomFrom: 'cover' } : {}),
+        },
+        zoomId,
+      ),
+    });
+  };
+
+  const empty = (() => {
+    if (error) return <RetryBlock message={(error as Error).message || 'Failed to load history'} onRetry={refetch} />;
+    if (!ready || isLoading || items === undefined) return <ThemedText themeColor="textSecondary">Loading…</ThemedText>;
+    if (!visible || visible.length === 0) {
+      if (query.trim()) return <ThemedText themeColor="textSecondary">No matches</ThemedText>;
+      return <EmptyMessage title="No history yet" detail="Open a series and start reading — it’ll show up here." />;
+    }
+    return null;
+  })();
+
+  return {
+    surface: zoomSurface,
+    rows: visible ?? NO_ROWS,
+    empty,
+    keyOf: (h) => `${h.bridgeId}:${h.seriesId}`,
+    renderItem: (item) => (
+      <HistoryItem
+        item={item}
+        onResume={(zoomId) => resume(item, zoomId)}
+        onOpenDetail={(zoomId) => openDetail(item, zoomId)}
+        onRemove={() => removeMutation.mutate(item)}
+        bridge={nameOf(item.bridgeId)}
+        direct={directOf(item.bridgeId)}
+        chapters={chaptersOf.get(`${item.bridgeId}:${item.seriesId}`)}
+      />
+    ),
+  };
+}
+
+const NO_ROWS: readonly HistoryEntry[] = [];
+
+/** Stable, so the zoom surface registers once rather than every render — see useZoomSurfaceList. */
+const historySeriesId = (item: HistoryEntry) => item.seriesId;
+
+/**
+ * One History entry. A component (not inline in `renderItem`) so it can own the thumbnail ref that the
+ * native long-press preview lifts FROM — passing the row's own (wide) rect makes the flying cover start
+ * huge, whereas the small portrait thumbnail rect matches Browse/Library. Tap resumes; 3-dot opens the
+ * series page; long-press (native) opens the shared quick-actions popup; swipe-left reveals Delete.
+ */
+function HistoryItem({
+  item,
+  onResume,
+  onOpenDetail,
+  onRemove,
+  bridge,
+  direct,
+  chapters,
+}: {
+  item: HistoryEntry;
+  /** With the thumbnail's zoom source id, on iOS. */
+  onResume: (zoomId: string | null) => void;
+  onOpenDetail: (zoomId: string | null) => void;
+  onRemove: () => void;
+  bridge: string;
+  direct: boolean;
+  /** Chapters read of those known; undefined for a series not in the library. */
+  chapters?: { read: number; known: number };
+}) {
+  // The row's bar: pages seen of the chapter being read. A page count the reader hasn't learned
+  // yet (or a direct read, which has no chapter) leaves it off.
+  const progress = historyProgress(item);
+  // The series standing takes the time with it onto a second line; without one the time stays on
+  // the first, as it always has. On desktop the time is the row's own column (`when`), so neither
+  // line carries it, and the page reads as words rather than a fraction.
+  const desktop = useIsDesktop();
+  const standing = chapters ? `${chapters.read} of ${chapters.known} chapters` : undefined;
+  const sub = historySub(item, { withTime: !standing && !desktop, long: desktop });
+  const detail = standing ? (desktop ? standing : [standing, relTime(item.lastReadAt)].join('  ·  ')) : undefined;
+  const thumbRef = useRef<ViewInstance>(null);
+  // The row's thumbnail is the zoom transition's source rect,
+  // captured on press-IN because measuring answers asynchronously — measuring at press
+  // would put a native round trip in front of the navigation. And while its copy is in the air the
+  // original blanks, reusing `coverHidden` — the same slot, and the same reason, as the long-press
+  // preview's lifted copy.
+  // Keyed to this row's LIST, not to the series — see useZoomSourceKey (another copy of the same
+  // series elsewhere on screen is not what the page collapses into, and must keep its thumbnail;
+  // per list rather than per row because the list recycles row instances).
+  const zoomSource = useZoomSourceKey();
+  const zoomFlying = useIsZoomingSeries(item.seriesId, zoomSource);
+  // Radius 6 — the row thumbnail's corner, not the grid card's 10.
+  const captureZoomOrigin = useZoomOriginSource(item.seriesId, zoomSource, thumbRef, 6);
+  // iOS has the system's zoom instead, out of the thumbnail's source.
+  const [thumbZoomId, onThumbZoomId] = useZoomId();
+  // Press-in already measures; it now also starts the fetch the tap is about to need (see
+  // data/prefetch). The row resumes reading and the 3-dot opens the details, so they warm
+  // different things — each mirroring the params its own handler pushes.
+  const warmPages = useWarmChapterPages();
+  const warmDetail = useWarmSeriesDetail();
+  const resumeIsDirect = item.chapterId === DIRECT_CHAPTER_ID || !item.chapterId;
+  const onRowPressIn = () => {
+    captureZoomOrigin();
+    warmPages(item.bridgeId, item.seriesId, resumeIsDirect ? undefined : item.chapterId, item.lastPage ?? 0);
+  };
+  const onMorePressIn = () => {
+    captureZoomOrigin();
+    warmDetail(item.bridgeId, item.seriesId, {
+      direct,
+      bridgeName: bridge,
+      title: item.title,
+      cover: item.thumbnailUrl,
+    });
+  };
+  const renderRow = (coverHidden: boolean) => (
+    <HistoryRow
+      thumbnailUrl={item.thumbnailUrl}
+      title={item.title}
+      sub={sub}
+      detail={detail}
+      onPress={() => onResume(thumbZoomId.current)}
+      onPressIn={onRowPressIn}
+      onMore={() => onOpenDetail(thumbZoomId.current)}
+      onMorePressIn={onMorePressIn}
+      actions={[]}
+      progress={progress}
+      when={item.lastReadAt}
+      thumbRef={thumbRef}
+      coverHidden={coverHidden || zoomFlying}
+      onZoomId={onThumbZoomId}
+    />
+  );
+  return (
+    <>
+      <SwipeableRow
+        name={item.title}
+        // `collapses`: the remove is optimistic (see the mutation above), so the row folds shut and
+        // the ones below it come up, instead of the list re-laying out around a row that vanished.
+        actions={[{ label: 'Remove', icon: TrashIcon, destructive: true, collapses: true, onPress: onRemove }]}>
+        {Platform.OS === 'web' ? (
+          renderRow(false)
+        ) : (
+          <SeriesCardMenu
+            enabled={!!item.bridgeId}
+            bridgeId={item.bridgeId}
+            bridge={bridge}
+            entry={{ id: item.seriesId, title: item.title, cover: item.thumbnailUrl ?? '', coverForm: item.coverForm, readingDirection: item.readingDirection }}
+            direct={direct}
+            coverAspect={2 / 3}
+            startRadius={6} // matches HistoryRow's thumbnail corner
+            zoomSource={zoomSource}
+            measureRef={thumbRef}
+            rowActions={[
+              {
+                label: 'Remove from History',
+                Icon: TrashIcon,
+                symbol: 'trash',
+                loading: false,
+                destructive: true,
+                testID: 'history-row.menu.remove',
+                onPress: onRemove,
+              },
+            ]}
+            onOpen={() => onResume(null)}>
+            {({ hidden }) => renderRow(hidden)}
+          </SeriesCardMenu>
+        )}
+      </SwipeableRow>
+      <RowHairline />
+    </>
+  );
+}

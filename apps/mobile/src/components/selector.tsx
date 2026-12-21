@@ -6,6 +6,7 @@ import { MENU_MAX_ROWS, OptionList, useAnchoredOverlay, useOverlay } from '@/com
 import { OptionMenu, OptionRow } from '@/components/overlay/option-menu';
 import { ThemedText } from '@/components/themed-text';
 import { ContinuousCorner, Spacing } from '@/constants/theme';
+import { useGlassChrome } from '@/hooks/use-glass-chrome';
 import { useHover } from '@/hooks/use-hover';
 import { useCompactType, usePointerFine } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
@@ -31,10 +32,8 @@ type SelectorProps = {
   onChange: (value: string) => void;
   /** Optional thumbnail URLs keyed by option value, shown in the dropdown. */
   thumbnails?: Record<string, string>;
-  /** Optional LOCAL image modules (`require(...)`) keyed by option value — for a synthetic option
-   *  (e.g. Comical) whose art is a bundled asset rather than a remote URL. Takes precedence over
-   *  `thumbnails` for that option. */
-  sources?: Record<string, number>;
+  /** The option that is everything at once (Comical among the bridges), drawn as the asterisk. */
+  all?: string;
   /**
    * Optional display text keyed by option value. When an option's `value` is an opaque, unique key
    * (e.g. a bridge `id`) rather than something human-readable, this maps it to the label shown in the
@@ -44,31 +43,38 @@ type SelectorProps = {
   labels?: Record<string, string>;
   /** Visual size of the trigger text. */
   size?: 'title' | 'subtitle' | 'small';
+  /** The trigger as the chosen option's picture alone, for a bar with no room for a word: the search
+   *  tab's source, beside its field. */
+  thumbOnly?: boolean;
   /** Automation selector for the trigger; each option derives `${testID}.option.<value>` (see src/lib/test-id.ts). */
   testID: string;
 };
 
 /** The `subtitle` trigger's type for `text`: a bar's title, which these selectors are off iOS, so
- *  it is set in the title typeface where that can set it whole. `font` goes to `SelectorCaret`. */
+ *  it is set in the title typeface where that can set it whole. `font` goes to `SelectorCaret`.
+ *  In the desktop's glass capsule (`useGlassChrome`) it is a toolbar's title, not a page's. */
 export function useSubtitleSelectorStyle(text: string) {
   const compact = useCompactType();
+  const glass = useGlassChrome();
   const font = useTitleFontFor(text);
+  const size = glass ? styles.subtitleGlass : compact ? styles.subtitleCompact : styles.subtitleWide;
   return {
-    label: [compact ? styles.subtitleCompact : styles.subtitleWide, font && { fontFamily: font, fontWeight: 'normal' as const }],
+    label: [size, font && { fontFamily: font, fontWeight: 'normal' as const }],
     font,
   };
 }
 
-/** The trigger's dropdown caret. Centred on the label's x-height rather than its line box, which
- *  sits nearer the cap height — so it lines up with a word that ends in lowercase. The line box
- *  centres the face's ascender-to-descender span, so the x-height's middle sits that far off it. */
+/** The trigger's dropdown caret, centred on the label's capitals: the line box centres the face's
+ *  ascender-to-descender span, so the cap height's middle sits that far off it. On the x-height
+ *  instead, the chevron hung below a word that starts with a capital. */
 export function SelectorCaret({ size = 'subtitle', font }: { size?: SelectorProps['size']; font?: string }) {
   const theme = useTheme();
   const compact = useCompactType();
-  const px = size === 'title' ? 11 : size === 'subtitle' ? (compact ? 9 : 10) : 8;
-  const fontSize = size === 'title' ? 48 : size === 'subtitle' ? (compact ? 22.4 : 28) : 14;
-  const { ascender, descender, xHeight } = fontMetrics(font);
-  const drop = ((ascender - descender - xHeight) / 2) * fontSize;
+  const glass = useGlassChrome();
+  const px = size === 'title' ? 16 : size === 'subtitle' ? (compact || glass ? 13 : 15) : 12;
+  const fontSize = size === 'title' ? 48 : size === 'subtitle' ? (glass ? 17 : compact ? 22.4 : 28) : 14;
+  const { ascender, descender, capHeight } = fontMetrics(font);
+  const drop = ((ascender - descender - capHeight) / 2) * fontSize;
   return (
     <View style={[styles.caret, { transform: [{ translateY: Math.round(drop) }] }]}>
       <CaretDownIcon color={theme.textSecondary} size={px} />
@@ -77,10 +83,11 @@ export function SelectorCaret({ size = 'subtitle', font }: { size?: SelectorProp
 }
 
 /** Tappable label that opens a single-select bottom-sheet menu (via the overlay system). */
-export function Selector({ title, value, options, onChange, thumbnails, sources, labels, size = 'title', testID }: SelectorProps) {
+export function Selector({ title, value, options, onChange, thumbnails, all, labels, size = 'title', thumbOnly, testID }: SelectorProps) {
   const { ref, openAt } = useAnchoredOverlay();
   const theme = useTheme();
   const { hovered, handlers } = useHover();
+  const glass = useGlassChrome();
   const shown = labels?.[value] ?? value;
   const subtitle = useSubtitleSelectorStyle(shown);
   const font = size === 'subtitle' ? subtitle.font : undefined;
@@ -89,7 +96,9 @@ export function Selector({ title, value, options, onChange, thumbnails, sources,
       testID={testID}
       ref={ref}
       {...handlers}
-      style={[styles.trigger, hovered && { backgroundColor: theme.backgroundSelected }]}
+      accessibilityRole="button"
+      accessibilityLabel={thumbOnly ? `${title}, ${shown}` : undefined}
+      style={[styles.trigger, hovered && { backgroundColor: glass ? theme.glassHover : theme.backgroundSelected }]}
       onPress={() =>
         openAt(
           () => (
@@ -99,7 +108,7 @@ export function Selector({ title, value, options, onChange, thumbnails, sources,
               selected={value}
               onSelect={onChange}
               thumbnails={thumbnails}
-              sources={sources}
+              all={all}
               labels={labels}
               testID={testID}
             />
@@ -111,13 +120,25 @@ export function Selector({ title, value, options, onChange, thumbnails, sources,
           { popover: options.length <= MENU_MAX_ROWS },
         )
       }>
-      <ThemedText
-        type={size}
-        numberOfLines={1}
-        style={[styles.triggerLabel, size === 'subtitle' && subtitle.label]}>
-        {shown}
-      </ThemedText>
-      <SelectorCaret size={size} font={font} />
+      {thumbOnly ? (
+        <BridgeThumb
+          uri={thumbnails?.[value]}
+          label={shown}
+          all={all !== undefined && value === all}
+          size={BridgeThumbSize}
+          style={styles.optionThumb}
+        />
+      ) : (
+        <>
+          <ThemedText
+            type={size}
+            numberOfLines={1}
+            style={[styles.triggerLabel, size === 'subtitle' && subtitle.label]}>
+            {shown}
+          </ThemedText>
+          <SelectorCaret size={size} font={font} />
+        </>
+      )}
     </Pressable>
   );
 }
@@ -128,7 +149,7 @@ function SelectMenu({
   selected,
   onSelect,
   thumbnails,
-  sources,
+  all,
   labels,
   testID,
 }: {
@@ -137,7 +158,7 @@ function SelectMenu({
   selected: string;
   onSelect: (value: string) => void;
   thumbnails?: Record<string, string>;
-  sources?: Record<string, number>;
+  all?: string;
   labels?: Record<string, string>;
   testID: string;
 }) {
@@ -152,7 +173,7 @@ function SelectMenu({
             label={labels?.[opt] ?? opt}
             selected={opt === selected}
             titleFace
-            leading={<OptionThumb label={labels?.[opt] ?? opt} thumbnail={thumbnails ? (thumbnails[opt] ?? null) : undefined} source={sources?.[opt]} />}
+            leading={<OptionThumb label={labels?.[opt] ?? opt} thumbnail={thumbnails ? (thumbnails[opt] ?? null) : undefined} all={all !== undefined && opt === all} />}
             onPress={() => {
               onSelect(opt);
               closeTop();
@@ -181,20 +202,20 @@ export function useOptionThumbBox() {
 function OptionThumb({
   label,
   thumbnail,
-  source,
+  all,
 }: {
   label: string;
   /** `undefined` when the menu has no thumbnails at all; `null` for an option that just doesn't
    *  have one (still reserves the slot). */
   thumbnail?: string | null;
-  source?: number;
+  all?: boolean;
 }) {
   const box = useOptionThumbBox();
-  if (thumbnail === undefined && source === undefined) return null;
+  if (thumbnail === undefined && !all) return null;
   return (
     <BridgeThumb
       key={thumbnail ?? label}
-      source={source}
+      all={all}
       uri={thumbnail ?? undefined}
       label={label}
       size={box.size}
@@ -239,6 +260,11 @@ const styles = StyleSheet.create({
   subtitleWide: {
     fontSize: 28,
     lineHeight: 34,
+    fontWeight: '700',
+  },
+  subtitleGlass: {
+    fontSize: 17,
+    lineHeight: 22,
     fontWeight: '700',
   },
   caret: {

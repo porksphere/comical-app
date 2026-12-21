@@ -5,6 +5,7 @@ import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } f
 import type { LegacyComposedGesture as ComposedGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RetryBlock } from '@/components/retry-block';
+import { OFFLINE_NOT_SAVED, useOffline, useRetryOnReconnect } from '@/lib/connectivity';
 import { SeriesRemovedNotice } from '@/components/series/series-removed';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -92,6 +93,9 @@ export function SeriesDetailsHost({
     enabled: !!id && !defer,
   });
 
+  const offline = useOffline();
+  useRetryOnReconnect(!!queryError, refetch);
+
   // The hero cover's measured aspect. SEEDED from the card this page grew out of rather than from
   // the flat 2:3 placeholder, because this box is the zoom's DESTINATION BOUND and that bound is
   // latched on its first layout — a bridge whose covers aren't 2:3 therefore had a source rect at
@@ -129,7 +133,11 @@ export function SeriesDetailsHost({
   if (queryError) {
     return (
       <View style={styles.centerFill}>
-        <RetryBlock message={(queryError as Error).message || 'Failed to load series'} onRetry={refetch} error={queryError} />
+        <RetryBlock
+          message={offline ? OFFLINE_NOT_SAVED : (queryError as Error).message || 'Failed to load series'}
+          onRetry={refetch}
+          error={queryError}
+        />
       </View>
     );
   }

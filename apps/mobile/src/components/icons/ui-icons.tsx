@@ -15,12 +15,14 @@ import {
   CheckCheck,
   CircleArrowDown,
   CircleCheck,
+  CircleMinus,
   CornerDownRight,
   ExternalLink,
   Heart,
   MessageSquare,
   Pin,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ChevronUp,
   ChevronsUpDown,
@@ -38,7 +40,6 @@ import {
   RefreshCw,
   RotateCcw,
   RotateCw,
-  Triangle,
   TriangleAlert,
   Undo2,
   Globe,
@@ -49,8 +50,6 @@ import {
   Minus,
   MonitorSmartphone,
   MoreVertical,
-  PanelLeftClose,
-  PanelLeftOpen,
   Pencil,
   Play,
   Plus,
@@ -62,7 +61,6 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native';
-import { View } from 'react-native';
 
 export type IconProps = {
   color: string;
@@ -77,8 +75,6 @@ export type IconProps = {
   strokeWidth?: number;
 };
 
-export const PanelCollapseIcon = ({ color, size = 16 }: IconProps) => <PanelLeftClose color={color} size={size} />;
-export const PanelExpandIcon = ({ color, size = 16 }: IconProps) => <PanelLeftOpen color={color} size={size} />;
 export const SearchIcon = ({ color, size = 16 }: IconProps) => <Search color={color} size={size} />;
 export const AsteriskIcon = ({ color, size = 16, strokeWidth }: IconProps) => (
   <Asterisk color={color} size={size} strokeWidth={strokeWidth} />
@@ -102,23 +98,26 @@ export const LogInIcon = ({ color, size = 16 }: IconProps) => <LogIn color={colo
 export const SavedIcon = ({ color, size = 16 }: IconProps) => <Bookmark color={color} size={size} fill={color} />;
 export const CheckIcon = ({ color, size = 16 }: IconProps) => <Check color={color} size={size} />;
 /** A double check — "everything up to here", as distinct from `CheckIcon`'s single item. */
+/** An option chosen against: an excluded genre. */
+export const ExcludedIcon = ({ color, size = 16 }: IconProps) => <CircleMinus color={color} size={size} />;
 export const CheckAllIcon = ({ color, size = 16 }: IconProps) => <CheckCheck color={color} size={size} />;
 export const ListPlusIcon = ({ color, size = 16 }: IconProps) => <ListPlus color={color} size={size} />;
 /** "Currently reading" — the tracker import's reading-only filter. */
 export const ReadingIcon = ({ color, size = 16 }: IconProps) => <BookOpen color={color} size={size} />;
-// Vertical 3-dot "more actions" trigger — the web series-card context-menu affordance.
+// Vertical 3-dot "more actions" trigger.
 export const MoreVerticalIcon = ({ color, size = 16 }: IconProps) => <MoreVertical color={color} size={size} />;
 export const ChevronDownIcon = ({ color, size = 16 }: IconProps) => <ChevronDown color={color} size={size} />;
 /** A site's anti-bot check — the verification prompt. */
 export const ShieldCheckIcon = ({ color, size = 16 }: IconProps) => <ShieldCheck color={color} size={size} />;
+export const ChevronLeftIcon = ({ color, size = 16, strokeWidth }: IconProps) => (
+  <ChevronLeft color={color} size={size} strokeWidth={strokeWidth} />
+);
 export const ChevronRightIcon = ({ color, size = 16, strokeWidth }: IconProps) => (
   <ChevronRight color={color} size={size} strokeWidth={strokeWidth} />
 );
-/** A dropdown's caret: lucide's triangle, solid and turned to point down. */
+/** A dropdown's caret, heavier than a row's chevron since it is drawn small beside a title. */
 export const CaretDownIcon = ({ color, size = 16 }: IconProps) => (
-  <View style={{ transform: [{ rotate: '180deg' }] }}>
-    <Triangle color={color} size={size} fill={color} />
-  </View>
+  <ChevronDown color={color} size={size} strokeWidth={2.6} />
 );
 export const ChevronUpIcon = ({ color, size = 16 }: IconProps) => <ChevronUp color={color} size={size} />;
 export const ChevronsUpDownIcon = ({ color, size = 16 }: IconProps) => <ChevronsUpDown color={color} size={size} />;

@@ -15,16 +15,6 @@ export function useTitleFont(): string | undefined {
   return loaded ? TITLE_FONT : undefined;
 }
 
-/**
- * The home bookshelf's spines: Shippori Mincho B1 at its medium weight, the Japanese serif a
- * volume's spine is set in (SIL Open Font License; `assets/fonts/ShipporiMinchoB1-OFL.txt`), cut
- * to the same Latin as the title face. It was the tabs' title face before the antique one, and
- * read too serious there; down a spine it is what a book looks like. Its bolder weights were
- * more than a spine wants, and Dela Gothic One, a masthead's gothic, far more. Only the shelf
- * draws with it, into pictures of its own, so nothing registers it with the system.
- */
-export const SPINE_FONT = 'ShipporiMinchoB1-Medium';
-
 // What the cut-down files hold — keep in step with the subset it was cut to: printable ASCII,
 // Latin-1, dashes, curly quotes and the ellipsis.
 const COVERED = /^[ -~ -ÿ–—‘-‟…]*$/;
@@ -43,11 +33,11 @@ export function useTitleFontFor(text: string): string | undefined {
 }
 
 /** A face's vertical metrics, in ems: the hhea ascender and descender iOS lays a line out by, and
- *  the heights of a capital H and a lowercase x, measured from the files. */
-export type FontMetrics = { ascender: number; descender: number; capHeight: number; xHeight: number };
+ *  the height of a capital H, measured from the files. */
+export type FontMetrics = { ascender: number; descender: number; capHeight: number };
 
-const SYSTEM_METRICS: FontMetrics = { ascender: 0.952, descender: 0.241, capHeight: 0.705, xHeight: 0.53 };
-const TITLE_METRICS: FontMetrics = { ascender: 1.16, descender: 0.288, capHeight: 0.733, xHeight: 0.524 };
+const SYSTEM_METRICS: FontMetrics = { ascender: 0.952, descender: 0.241, capHeight: 0.705 };
+const TITLE_METRICS: FontMetrics = { ascender: 1.16, descender: 0.288, capHeight: 0.733 };
 
 /** The metrics of a face these hooks returned: the title typeface, else (`undefined`) the system's. */
 export function fontMetrics(font: string | undefined): FontMetrics {

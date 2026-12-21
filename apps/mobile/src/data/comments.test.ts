@@ -221,7 +221,7 @@ describe('mock threads', () => {
     const ids: string[] = [];
     let cursor: string | undefined;
     do {
-      const page = mockCommentPage('panelfox', 'series-1', {}, cursor);
+      const page = mockCommentPage('komga', 'series-1', {}, cursor);
       ids.push(...page.items.map((c) => c.id));
       cursor = page.nextCursor;
     } while (cursor);
@@ -230,15 +230,15 @@ describe('mock threads', () => {
   });
 
   test('each sort is the same comments in another order', () => {
-    const first = (sort: string) => mockCommentPage('panelfox', 'series-1', { sort }).items.map((c) => c.id);
+    const first = (sort: string) => mockCommentPage('komga', 'series-1', { sort }).items.map((c) => c.id);
     expect(first('new')).not.toEqual(first('old'));
-    expect(mockCommentPage('panelfox', 'series-1', { sort: 'old' }).total).toBe(mockCommentCount('series-1'));
+    expect(mockCommentPage('komga', 'series-1', { sort: 'old' }).total).toBe(mockCommentCount('series-1'));
   });
 
   test('replies come by their parent, and a bare series has an empty thread', () => {
-    const replies = mockCommentPage('panelfox', 'series-1', { parentId: 'x:c7' });
+    const replies = mockCommentPage('komga', 'series-1', { parentId: 'x:c7' });
     expect(replies.items.every((c) => c.parentId === 'x:c7')).toBe(true);
     expect(replies.nextCursor).toBeDefined();
-    expect(mockCommentPage('panelfox', 'bare-1', {}).items).toEqual([]);
+    expect(mockCommentPage('komga', 'bare-1', {}).items).toEqual([]);
   });
 });

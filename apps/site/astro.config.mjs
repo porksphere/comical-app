@@ -52,6 +52,7 @@ export default defineConfig({
         },
         { label: 'Changelog', slug: 'changelog' },
         { label: 'Privacy', slug: 'privacy' },
+        { label: 'Content and rights', slug: 'content' },
       ],
     }),
   ],

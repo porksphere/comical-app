@@ -1,10 +1,9 @@
 import type { LegendListRef } from '@legendapp/list/react-native';
 import { useCallback, useMemo, useState, type ReactElement, type RefObject } from 'react';
-import { Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import type { LegacyComposedGesture as ComposedGesture } from 'react-native-gesture-handler';
 import Animated, { type AnimatedRef, type SharedValue } from 'react-native-reanimated';
 
-import { FeedBackdrop, type FeedBand } from '@/components/feed-backdrop';
 import { HomeGridBlock } from '@/components/home-grid-block';
 import { SkeletonCard, useSkeletonRows } from '@/components/grid-skeleton';
 import {
@@ -26,6 +25,7 @@ import {
   type StickySection,
 } from '@/components/sticky-section-header';
 import { useBridgeMap } from '@/hooks/use-bridges';
+import { useLeadBleed } from '@/hooks/use-content-width';
 import { BottomTabInset, Spacing, TopLevelGutter, topLevelCenterInset } from '@/constants/theme';
 import { contentRowType, type ContentRow, type FeedCardEntry, type SeeAllTarget } from '@/data/content-rows';
 import { DEFAULT_THUMB_ASPECT, rowCoverAspect } from '@/lib/aspect-ratio';
@@ -45,10 +45,6 @@ import { useRouter } from '@/lib/nav';
 const SECTION_GAP = 12;
 const HEADING_GAP = Spacing.two;
 export const SECTION_HEAD_ROW_HEIGHT = SECTION_HEAD_HEIGHT + SECTION_GAP + HEADING_GAP;
-// iOS draws the ambient colour inside the list's own content, behind its rows. The screen holding
-// the navigation bar finds the list to put its scroll-edge effect on by walking each first subview
-// down from itself, and a backdrop laid first, behind the list, is where that walk stops.
-const BACKDROP_IN_LIST = Platform.OS === 'ios';
 
 /** A rail's See-all target → `/results` route params (expo-router params are strings). Omits absent
  *  fields; `direct` becomes '1' only when true; `listId` (home rail), `query` (search rail), or
@@ -127,7 +123,6 @@ export function ContentFeed({
   stickyBarOffset,
   stickyPinned,
   onSectionChange,
-  ambient,
   sharedValues,
   onScroll,
   onEndReached,
@@ -135,6 +130,8 @@ export function ContentFeed({
   wrapperStyle,
   scrollGesture,
   scrollEnabled,
+  keyboardInsets,
+  systemInsets,
 }: {
   rows: ContentRow[];
   /** Feeds the list `key` and the terminal cards' recycle `cohort` (reset on scope change). */
@@ -144,9 +141,8 @@ export function ContentFeed({
   scrollRef?: AnimatedRef<Animated.ScrollView>;
   /**
    * What the page opens on, above the first row and of a height known ahead of it. It is the list's
-   * header, which the list never unmounts, so it suits a thing that is costly to start again (the
-   * home bookshelf's renderer); and unlike `header` its height is given, so the sticky heading and
-   * the tint bands below it keep their offsets. No band is laid behind it.
+   * header, which the list never unmounts, so it suits a thing that is costly to start again; and
+   * unlike `header` its height is given, so the sticky heading below it keeps its offsets.
    */
   hero?: { element: ReactElement; height: number } | null;
   /** Above the first row — the error-retry block (the back banner never shows on composed Home). */
@@ -173,9 +169,6 @@ export function ContentFeed({
   /** The section whose heading is pinned, by label — null above the first. The iOS bar shows it
    *  as its title, since nothing pins under the native bar (see StickySectionHeader). */
   onSectionChange?: (label: string | null) => void;
-  /** Tint the page behind each section — see `FeedBackdrop`. Needs `sharedValues`, which is what
-   *  moves it. */
-  ambient?: boolean;
   sharedValues?: { scrollOffset: SharedValue<number> };
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onEndReached?: () => void;
@@ -185,8 +178,12 @@ export function ContentFeed({
   scrollGesture?: ComposedGesture;
   /** Passed through to `RecyclerList` — false while a back-swipe is dragging this surface away. */
   scrollEnabled?: boolean;
+  /** Passed through to `RecyclerList` — the bottom inset follows the keyboard. */
+  keyboardInsets?: boolean;
+  /** Passed through to `RecyclerList` — the system insets the list by the bars. */
+  systemInsets?: boolean;
 }) {
-  const { numColumns, cardWidth, columnGap, rowGap, books, railViewport, width, gutter, insets } = useGridLayout();
+  const { numColumns, cardWidth, columnGap, rowGap, books, railViewport, width, gutter } = useGridLayout();
   // A terminal cell reserves its row gap the way a results-grid cell does (see `SeriesGrid`), so a home
   // terminal row sits at exactly the height of a results row and of the fixed `cellHeight`.
   const cellPad = rowPad(rowGap);
@@ -197,8 +194,7 @@ export function ContentFeed({
   const router = useRouter();
   // Per-bridge `cardSubtitles` flags: each rail reserves the sub line only if ITS bridge sends one
   // (aggregate rails mix bridges), and the terminal grid follows the feed's own bridge.
-  const { subOf, byId } = useBridgeMap();
-  const bridgeOrder = useMemo(() => new Map([...byId.keys()].map((id, i) => [id, i] as const)), [byId]);
+  const { subOf } = useBridgeMap();
 
   const cellHeight = estimatedCardHeight(cardWidth, subOf(bridgeId)) + rowGap;
   // A terminal row is laid out to its tallest cover — the 2:3 maximum unless every card in it says
@@ -214,6 +210,7 @@ export function ContentFeed({
   // terminal `gridRow` via `styles.row`). So the container carries ONLY the centering inset, and
   // each row's own gutter lands its content at the same x as a results-grid cell.
   const centerPad = topLevelCenterInset(width);
+  const leadBleed = useLeadBleed();
 
   // Which series this feed still holds, for a page collapsing back into it — see zoomSourceHolds.
   // RAIL rows are deliberately excluded: each rail is its own zoom surface with its own key (see
@@ -280,34 +277,19 @@ export function ContentFeed({
     setMeasuredHeights((m) => (Math.abs((m[key] ?? -1) - h) < 0.5 ? m : { ...m, [key]: h }));
   }, []);
   type FeedSection = StickySection & { seeAll?: SeeAllTarget };
-  const { sections, bands } = useMemo(() => {
+  const sections = useMemo(() => {
     const out: FeedSection[] = [];
-    const bands: FeedBand[] = [];
-    if (stickyHeaderTop === undefined && !ambient) return { sections: out, bands };
+    if (stickyHeaderTop === undefined) return out;
     // A list header (the error-retry block) or banner sits above the rows and shifts every offset by
     // its unmeasured height — no sticky while one is up; a pinned heading matters least then.
-    if (header || banner) return { sections: out, bands };
+    if (header || banner) return out;
     let y = paddingTop + (hero?.height ?? 0);
     for (const row of rows) {
-      // A band is a heading and everything under it, up to the next heading. A loading rail is
-      // self-headed, so it opens one too — the colours are there before the covers are.
-      if (row.type === 'sectionHead') {
-        bands.push({ top: y, bodyTop: y + SECTION_HEAD_ROW_HEIGHT, bottom: y, tint: bands.length });
-      }
-      // The heading `railRowHeight` puts inside the row.
-      if (row.type === 'railSkeleton') {
-        bands.push({ top: y, bodyTop: y + SECTION_HEAD_HEIGHT + Spacing.two, bottom: y, tint: bands.length });
-      }
-      // A bridge is one colour wherever it shows: its place among the installed ones, once a row
-      // says whose the section is. Until one does the section keeps its own place in the feed.
-      const owner = ('bridgeId' in row ? row.bridgeId : undefined) ?? bridgeId;
-      const open = bands[bands.length - 1];
-      if (open && owner !== undefined) open.tint = bridgeOrder.get(owner) ?? open.tint;
       // The HEAD's top (past the row's own top gap): the pinned copy is that head, so pinning it
       // there superimposes the two exactly at the hand-off — the band's padding is the band's, not
       // the row's. The row key rides along so that heading can hide itself while the pinned copy is
       // up, and the See-all target so the pinned chevron stays live.
-      if (row.type === 'sectionHead' && stickyHeaderTop !== undefined) {
+      if (row.type === 'sectionHead') {
         out.push({
           key: row.key,
           label: row.title,
@@ -318,11 +300,9 @@ export function ContentFeed({
       const h = getFixedItemSize(row) ?? measuredHeights[row.key];
       if (h === undefined) break;
       y += h;
-      const band = bands[bands.length - 1];
-      if (band) band.bottom = y;
     }
-    return { sections: out, bands };
-  }, [rows, header, banner, hero?.height, stickyHeaderTop, ambient, paddingTop, getFixedItemSize, measuredHeights, bridgeId, bridgeOrder]);
+    return out;
+  }, [rows, header, banner, hero?.height, stickyHeaderTop, paddingTop, getFixedItemSize, measuredHeights]);
 
   // The heading the pinned copy is currently standing in for — that row keeps its space but drops
   // its content, so one heading is never drawn twice.
@@ -361,30 +341,8 @@ export function ContentFeed({
     </View>
   ) : null;
 
-  const backdrop =
-    ambient && sharedValues ? (
-      <FeedBackdrop
-        bands={bands}
-        // Under the safe area's sides as well, which the list's content is padded past.
-        width={width + insets.left + insets.right}
-        scrollOffset={sharedValues.scrollOffset}
-        // Below the pinned heading's band when there is one: it is as opaque as the bar it rides.
-        chromeBottom={
-          stickyHeaderTop === undefined ? paddingTop : stickyHeaderTop + sectionHeadHeight(compact) + HEADING_GAP * 2
-        }
-        barOffset={stickyBarOffset}
-        // In the list: from the content's origin, which is outside the header's padding, and the
-        // list's own shift and dim already apply. Behind it: that shift and dim, so the colour is
-        // pulled and faded with the rows over it.
-        {...(BACKDROP_IN_LIST
-          ? { inList: true, style: { top: -paddingTop, left: -centerPad - insets.left } }
-          : { style: wrapperStyle })}
-      />
-    ) : null;
-
   return (
     <View style={styles.fill}>
-    {!BACKDROP_IN_LIST && backdrop}
     <RecyclerList
       data={rows}
       scopeKey={scopeKey}
@@ -402,9 +360,8 @@ export function ContentFeed({
       // than the default 250 — fewer off-screen rails alive at once = fewer simultaneous image loads.
       drawDistance={120}
       header={
-        (BACKDROP_IN_LIST && backdrop) || hero || banner ? (
+        hero || banner ? (
           <>
-            {BACKDROP_IN_LIST && backdrop}
             {banner}
             {hero?.element}
             {header}
@@ -415,14 +372,9 @@ export function ContentFeed({
       }
       footer={footer}
       paddingTop={paddingTop}
-      // Below the pinned heading too, which covers the track just as the bar does.
-      scrollbarInsetTop={
-        stickyHeaderTop === undefined
-          ? paddingTop
-          : Math.max(paddingTop, stickyHeaderTop + sectionHeadHeight(compact) + HEADING_GAP * 2)
-      }
       paddingBottom={paddingBottom ?? BottomTabInset + Spacing.five}
       sidePad={centerPad}
+      leadBleed={hero ? leadBleed : 0}
       sharedValues={sharedValues}
       onScroll={onScroll}
       onEndReached={onEndReached}
@@ -430,6 +382,8 @@ export function ContentFeed({
       wrapperStyle={wrapperStyle}
       scrollGesture={scrollGesture}
       scrollEnabled={scrollEnabled}
+      keyboardInsets={keyboardInsets}
+      systemInsets={systemInsets}
       renderItem={({ item }) => {
         switch (item.type) {
           case 'sectionHead':
