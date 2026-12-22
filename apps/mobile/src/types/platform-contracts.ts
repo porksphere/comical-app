@@ -17,6 +17,8 @@ import type * as MaterialNavAndroid from '@/components/material-nav.android';
 import type * as MaterialToast from '@/components/material-toast';
 import type * as MaterialToastAndroid from '@/components/material-toast.android';
 import type * as MaterialContextMenuAndroid from '@/components/material-context-menu.android';
+import type * as MaterialMenu from '@/components/material-menu';
+import type * as MaterialMenuAndroid from '@/components/material-menu.android';
 import type * as OverflowMenu from '@/components/overflow-menu';
 import type * as OverflowMenuAndroid from '@/components/overflow-menu.android';
 import type * as MaterialChoiceDialog from '@/components/settings/material-choice-dialog';
@@ -153,6 +155,7 @@ export type PlatformContracts = [
   Conforms<Drift<typeof OverflowMenu, typeof OverflowMenuAndroid>>,
   Conforms<Drift<typeof RecentSwitch, typeof RecentSwitchIos>>,
   Conforms<Drift<typeof MaterialContextMenu, typeof MaterialContextMenuAndroid>>,
+  Conforms<Drift<typeof MaterialMenu, typeof MaterialMenuAndroid>>,
   Conforms<Drift<typeof MaterialConfirm, typeof MaterialConfirmAndroid>>,
   Conforms<Drift<typeof MaterialToast, typeof MaterialToastAndroid>>,
   Conforms<Drift<typeof MaterialOptionMenu, typeof MaterialOptionMenuAndroid>>,
