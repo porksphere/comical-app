@@ -9,14 +9,16 @@ import Animated, {
   interpolateColor,
   runOnJS,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomePoster, homePosterHeight } from '@/components/home-hero/home-poster';
-import { BarSurface } from '@/components/bar-surface';
+import { BarSurface, MATERIAL_BARS } from '@/components/bar-surface';
 import { BridgeThumb } from '@/components/bridge-thumb';
+import { BrowseBridgeMark } from '@/components/browse-bridge-mark';
 import { GlassCapsule, SHELL_SEARCH_RESERVE } from '@/components/glass-surface';
 import { GridSkeleton } from '@/components/grid-skeleton';
 import { ContentFeed } from '@/components/content-feed';
@@ -29,6 +31,7 @@ import { ThemedView } from '@/components/themed-view';
 import { PullIndicator } from '@/components/pull-indicator';
 import { HoldActionTarget } from '@/components/hold-action-target';
 import { BrowseNativeToolbar } from '@/components/browse-native-toolbar';
+import { MaterialTabTitle } from '@/components/material-tab-header';
 import { NativeTabHeader } from '@/components/native-tab-header';
 import { WebCheckPrompt } from '@/components/web-check-prompt';
 import { BarContentGap, BottomTabInset, CircularCorner, MaxTopLevelWidth, Spacing, TopLevelGutter } from '@/constants/theme';
@@ -77,6 +80,7 @@ import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useRevealDim } from '@/hooks/use-reveal-dim';
 import { useScrollToTopOnReselect } from '@/hooks/use-scroll-to-top-on-reselect';
 import { useTheme } from '@/hooks/use-theme';
+import { MATERIAL_BAR_HEIGHT } from '@/lib/material-stack';
 import { useRouter } from '@/lib/nav';
 import { useTitleFont } from '@/lib/title-font';
 import { useWindowControlsClearance } from '@/lib/window-controls';
@@ -595,7 +599,9 @@ export default function BrowseScreen() {
   };
 
   // Shared with the series-detail bar so both stay the same height.
-  const barHeight = useTopBarHeight();
+  // The other tabs' bars on Android are Material's native one (`tab-stack.android`), and this one, ours, stands as tall.
+  const customBarHeight = useTopBarHeight();
+  const barHeight = MATERIAL_BARS ? MATERIAL_BAR_HEIGHT : customBarHeight;
   const clearance = useWindowControlsClearance(MaxTopLevelWidth);
   // Beside the desktop's sidebar the bar is bare and its controls are glass capsules.
   const glass = useGlassChrome();
@@ -625,7 +631,8 @@ export default function BrowseScreen() {
   // the safe-area inset), overlaid on the scrolling list. Unlike the old
   // expand-at-top/collapse-on-scroll animation, the bar itself never changes size —
   // instead it slides as a whole (see `headerStyle` below), tracking the scroll.
-  const headerHeight = useTopChromeHeight();
+  const chromeHeight = useTopChromeHeight();
+  const headerHeight = MATERIAL_BARS ? insets.top + barHeight : chromeHeight;
 
   // The bridge/page bar slides up 1:1 with scroll via the shared `useSlidingBar`
   // helper — the same one the Search filter bar uses, so their motion can't drift. The slide
@@ -686,19 +693,40 @@ export default function BrowseScreen() {
   // picture runs up under it and fades out behind the selectors. The bar takes its surface and its
   // rule back over the first of the scroll, as the picture leaves from under it, so nothing that
   // follows the picture is read through a bar.
-  const barSurfaceStyle = useAnimatedStyle(() => {
-    const solid = heroUnderBar ? Math.min(1, Math.max(0, scrollY.value / BARE_BAR_SCROLL)) : 1;
-    return {
-      backgroundColor: interpolateColor(solid, [0, 1], [`${theme.background}00`, theme.background]),
-      borderBottomColor: stickyPinned.value ? 'transparent' : interpolateColor(solid, [0, 1], [`${theme.barHairline}00`, theme.barHairline]),
-    };
-  }, [heroUnderBar, theme.background, theme.barHairline]);
-  const bareFadeStyle = useAnimatedStyle(
-    () => ({ opacity: heroUnderBar ? Math.min(1, Math.max(0, scrollY.value / BARE_BAR_SCROLL)) : 1 }),
+  const barSolid = useDerivedValue(
+    () => (heroUnderBar ? Math.min(1, Math.max(0, scrollY.value / BARE_BAR_SCROLL)) : 1),
     [heroUnderBar],
   );
+  // A Material bar (Android) has no rule, and fades its own fill by `barSolid` (`surface`).
+  const barSurfaceStyle = useAnimatedStyle(() => {
+    const solid = barSolid.value;
+    return {
+      ...(MATERIAL_BARS ? null : { backgroundColor: interpolateColor(solid, [0, 1], [`${theme.background}00`, theme.background]) }),
+      borderBottomColor: stickyPinned.value ? 'transparent' : interpolateColor(solid, [0, 1], [`${theme.barHairline}00`, theme.barHairline]),
+    };
+  }, [theme.background, theme.barHairline]);
+  const bareFadeStyle = useAnimatedStyle(() => ({ opacity: barSolid.value }), [barSolid]);
 
-  const selectors = (
+  const title = [currentBridge?.name, pageLabels[pageKey(page)]].filter(Boolean).join(' ');
+  // Android's bars are in the iOS bar's shape, as its other tabs' native ones are: the title and the
+  // hold at the leading edge, the bridge's picture at the end with the bridges and pages.
+  const selectors = MATERIAL_BARS ? (
+    <>
+      <View style={styles.materialTitle}>
+        <MaterialTabTitle title={title} holdTestID="browse.nsfw-hold" />
+      </View>
+      <BrowseBridgeMark
+        bridges={visibleBridges}
+        thumbnails={bridgeThumbnails}
+        bridgeId={currentBridge?.id}
+        onSelectBridge={selectBridge}
+        withBridges={!railNav}
+        pages={pageOptions}
+        page={pageKey(page)}
+        onSelectPage={selectPage}
+      />
+    </>
+  ) : (
     <>
       {currentBridge ? (
         <HoldActionTarget testID="browse.nsfw-hold" size={thumbSize}>
@@ -750,6 +778,7 @@ export default function BrowseScreen() {
     // its fade (`bareFadeStyle`).
     <BarSurface
       bare={glass}
+      surface={barSolid}
       fadeStyle={bareFadeStyle}
       style={[styles.topBar, { height: headerHeight }, headerStyle, glass ? null : barSurfaceStyle]}>
       {/* Inner row capped to the content width so the selectors line up with the
@@ -761,6 +790,7 @@ export default function BrowseScreen() {
         style={[
           styles.selectorRow,
           { height: barHeight, maxWidth: Platform.OS === 'web' ? MaxTopLevelWidth : undefined },
+          MATERIAL_BARS && styles.materialRow,
           (clearance > 0 || glass) && {
             paddingRight: TopLevelGutter + clearance + (glass ? SHELL_SEARCH_RESERVE : 0),
           },
@@ -793,7 +823,7 @@ export default function BrowseScreen() {
   // button's hold is its menu, so the gesture moves to the one thing in the bar that is ours.
   const nativeHeader = (
     <>
-      <NativeTabHeader title={[currentBridge?.name, pageLabels[pageKey(page)]].filter(Boolean).join(' ')} />
+      <NativeTabHeader title={title} />
       <BrowseNativeToolbar
         bridges={visibleBridges}
         thumbnails={bridgeThumbnails}
@@ -1025,6 +1055,14 @@ const styles = StyleSheet.create({
   capsuleThumb: {
     borderRadius: BridgeThumbSize / 2,
     ...CircularCorner,
+  },
+  materialTitle: {
+    flex: 1,
+    minWidth: 0,
+  },
+  // The native bars' end inset (`MaterialTabHeader`), so the picture stands where theirs does.
+  materialRow: {
+    paddingRight: Spacing.one,
   },
   selectorRow: {
     flexDirection: 'row',

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
 import { ThemedText } from '@/components/themed-text';
+import { Spinner } from '@/components/spinner';
 import { Spacing } from '@/constants/theme';
 import type { WebLoginSetting } from '@/data/api';
 import { useTheme } from '@/hooks/use-theme';
@@ -93,7 +94,7 @@ function SheetBody({ login, onDone }: { login: WebLoginSetting; onDone: (cookies
           style={styles.web}
         />
       ) : (
-        <ActivityIndicator style={styles.web} />
+        <Spinner page style={styles.web} />
       )}
     </View>
   );

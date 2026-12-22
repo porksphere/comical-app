@@ -14,7 +14,10 @@
 # Selectors (confirmed against source):
 #   - settings.category.trackers   settings.tsx category row
 #   - trackers.row.anilist         testId('trackers.row', t.info.id) — first mock tracker (AniList)
-#   - swipe-action.anilist.uninstall  SwipeableRow pill, testId('swipe-action', name, action.key)
+#   - swipe-action.anilist.uninstall  SwipeableRow pill, testId('swipe-action', name, action.key);
+#                                     on Android the ⋮ menu's item, the same id
+#   - trackers.row.anilist.actions  the row's ⋮ on Android (settings-list.android.tsx), which
+#                                   holds what iOS's swipe reveals
 #   - confirm.confirm / confirm.cancel  confirm-popup.tsx
 appId: com.porksphere.comical
 ---
@@ -32,7 +35,7 @@ appId: com.porksphere.comical
 - assertVisible:
     id: "trackers.row.anilist"
 
-# Swipe the row to reveal its Uninstall pill, then tap it. Its onPress opens the confirm popup —
+# Swipe the row to reveal its Uninstall pill (on Android, open its ⋮), then tap it. Its onPress opens the confirm popup —
 # uninstall is guarded, never an immediate delete.
 #
 # Anchored to the ROW ELEMENT, not screen percentages. This used to be `start: "90%, 20%"` ->
@@ -59,11 +62,21 @@ appId: com.porksphere.comical
 # too few intermediate touch points for the row's pan to claim it (activeOffsetX -12), leaving the
 # underlying Pressable to win. A slower drag sends the moves the gesture handler needs to recognise
 # it as a drag, on both platforms.
-- swipe:
-    from:
-      id: "trackers.row.anilist"
-    direction: LEFT
-    duration: 600
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          from:
+            id: "trackers.row.anilist"
+          direction: LEFT
+          duration: 600
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "trackers.row.anilist.actions"
 - tapOn:
     id: "swipe-action.anilist.uninstall"
 

@@ -21,7 +21,6 @@
  * one menu on every platform.
  */
 import { observable, ObservableHint, type OpaqueObject } from '@legendapp/state';
-import * as Haptics from 'expo-haptics';
 import {
   useCallback,
   useEffect,
@@ -48,10 +47,10 @@ import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  ANDROID_BLUR,
   BACKDROP_BLUR,
   BACKDROP_TINT,
   BACKDROP_TINT_OPACITY,
+  FROSTED,
   type BackdropBlurMode,
   EDGE_PAD,
   HIGHLIGHT_OPACITY,
@@ -66,7 +65,9 @@ import {
   type MenuRowSpec,
 } from '@/components/context-menu-material';
 import { useWindowSize } from '@/hooks/use-window-size';
+import { MaterialContextMenu } from '@/components/material-context-menu';
 import { useDismissKey } from '@/lib/dismiss-key';
+import { hapticImpactLight, hapticImpactMedium, hapticSelection } from '@/lib/haptics';
 import { isTypingTarget } from '@/lib/key-hold';
 import { moveDirectionOf, readerScopeActive } from '@/lib/keybindings';
 import { HOLD_ARM_DISTANCE } from '@/lib/series-card-menu';
@@ -192,7 +193,7 @@ export function installMenuKeys(): void {
 }
 
 function selectionTick(): void {
-  void Haptics.selectionAsync();
+  hapticSelection();
 }
 
 /**
@@ -303,8 +304,9 @@ export function ContextMenuHold({
 export function ContextMenuHost() {
   const req = useContextMenu();
   if (!req) return null;
-  if (typeof req.rows === 'function') return req.rows((rows) => <HostMenu req={req} rows={rows} />);
-  return <HostMenu req={req} rows={req.rows} />;
+  const Menu = Platform.OS === 'android' ? MaterialContextMenu : HostMenu;
+  if (typeof req.rows === 'function') return req.rows((rows) => <Menu req={req} rows={rows} />);
+  return <Menu req={req} rows={req.rows} />;
 }
 
 function HostMenu({ req, rows: specs }: { req: ContextMenuRequest; rows: MenuRowSpec[] }) {
@@ -345,7 +347,7 @@ function HostMenu({ req, rows: specs }: { req: ContextMenuRequest; rows: MenuRow
 
   useEffect(() => {
     // The hold pays off with the card popup's medium thump; a plain button tap gets a light tick.
-    void Haptics.impactAsync(fixed ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
+    (fixed ? hapticImpactLight : hapticImpactMedium)();
     progress.set(withSpring(1, OPEN_SPRING));
   }, [progress, fixed]);
   useDismissKey(dismiss);
@@ -461,12 +463,9 @@ function HostMenu({ req, rows: specs }: { req: ContextMenuRequest; rows: MenuRow
         <View style={StyleSheet.absoluteFill}>
           {backdrop === 'none' ? null : (
             <>
-              <AnimatedBlurView
-                tint={tint}
-                experimentalBlurMethod={ANDROID_BLUR}
-                animatedProps={backdropBlurProps}
-                style={StyleSheet.absoluteFill}
-              />
+              {FROSTED && (
+                <AnimatedBlurView tint={tint} animatedProps={backdropBlurProps} style={StyleSheet.absoluteFill} />
+              )}
               <Animated.View
                 style={[StyleSheet.absoluteFill, { backgroundColor: BACKDROP_TINT[tint] }, backdropTintStyle]}
               />

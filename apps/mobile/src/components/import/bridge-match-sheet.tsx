@@ -5,11 +5,12 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CatalogResultRow, CatalogSearchField, catalogSearchStyles, SheetScroll, SourceTabs } from '@/components/catalog-search';
 import { useOverlay } from '@/components/overlay/overlay';
 import { ThemedText } from '@/components/themed-text';
+import { Spinner } from '@/components/spinner';
 import { Spacing } from '@/constants/theme';
 import type { ApiSeriesEntry } from '@/data/api';
 import { fetchBrowseScope, queryKeys } from '@/data/queries';
@@ -125,7 +126,7 @@ export function BridgeMatchSheet({
         <View style={catalogSearchStyles.results}>
           {lead.map((s) => row(s, s.id === here?.id ? 'Current match' : 'Possible match'))}
           {submittedQuery && searchQuery.isLoading ? (
-            <ActivityIndicator style={styles.loading} />
+            <Spinner page style={styles.loading} />
           ) : searchQuery.isError ? (
             <ThemedText type="small" style={[catalogSearchStyles.resultsEmpty, { color: theme.danger }]}>
               {friendlyError(searchQuery.error, 'Search failed.')}

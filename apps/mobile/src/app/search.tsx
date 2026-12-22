@@ -19,12 +19,15 @@ import { SHELL_SEARCH_RESERVE } from '@/components/glass-surface';
 import { ContentFeed } from '@/components/content-feed';
 import { GridSkeleton } from '@/components/grid-skeleton';
 import { ChevronLeftIcon } from '@/components/icons/chevron-left';
-import { ClearIcon } from '@/components/icons/ui-icons';
-import { BarSurface } from '@/components/bar-surface';
+import { ArrowLeftIcon, ClearIcon } from '@/components/icons/ui-icons';
+import { BarSurface, MATERIAL_BARS } from '@/components/bar-surface';
+import { BridgeThumb } from '@/components/bridge-thumb';
 import { PullIndicator } from '@/components/pull-indicator';
 import { SeriesGrid } from '@/components/series-grid';
 import { RetryBlock } from '@/components/retry-block';
 import { SearchField } from '@/components/search-field';
+import { MATERIAL_MARK, MaterialMark, materialMarkStyles } from '@/components/material-mark';
+import { MaterialTabHeader } from '@/components/material-tab-header';
 import { NativeTabHeader } from '@/components/native-tab-header';
 import { NavBarLeadingMenu, navBarLeadingMenuItem, useMenuLeads } from '@/components/nav-bar-leading-menu';
 import { useSearchSourceMenu } from '@/components/search-source-menu';
@@ -56,9 +59,12 @@ import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useRevealDim } from '@/hooks/use-reveal-dim';
 import { useSlidingBar } from '@/hooks/use-sliding-bar';
 import { useIsDesktop, useTopBarHeight } from '@/hooks/use-responsive';
+import { useRipple } from '@/hooks/use-ripple';
 import { useTheme } from '@/hooks/use-theme';
 import { useVisibleByBridge } from '@/hooks/use-visible-by-bridge';
 import { hapticImpactLight } from '@/lib/haptics';
+import { useUnderMaterialBar } from '@/lib/material-stack';
+import { testId } from '@/lib/test-id';
 import { useRouter } from '@/lib/nav';
 import { isPaneTabLive, PaneTabContext } from '@/lib/pane-tab';
 import { isSeriesPaneOpen } from '@/lib/series-pane';
@@ -137,6 +143,7 @@ export default function SearchScreen({
   const ds = useDataSource();
   const mock = useMockActive();
   const theme = useTheme();
+  const barRipple = useRipple({ borderless: true, radius: 20 });
   const router = useRouter();
   const openLink = useOpenLink();
   const insets = useSafeAreaInsets();
@@ -148,6 +155,7 @@ export default function SearchScreen({
   // The system bar, for the pushed route only: the docked pane and the embedded layer sit inside
   // another screen's bar.
   const nativeBar = NATIVE_HEADER && !docked && !embedded;
+  const materialBar = useUnderMaterialBar();
   const searchBarRef = useRef<SearchBarCommands>(null);
   // Paint the top/filter bars first, then mount the heavy grid `runAfterInteractions` so the push
   // transition plays immediately instead of stuttering behind the list's first render (native only).
@@ -442,7 +450,7 @@ export default function SearchScreen({
   // Full height the (overlaid) top bar occupies — status bar + the bar itself, or the system bar
   // with its field. Everything below it positions from here: the filter bar's clip window, the
   // grid's top padding, the pull spinner.
-  const topBarTotal = nativeBar ? topChrome : insets.top + barHeight;
+  const topBarTotal = nativeBar || materialBar ? topChrome : insets.top + barHeight;
   // The search tab's large title collapses into its bar on scroll, which follows the finger only
   // over a list the system insets by the bars itself (`systemInsets`); padded for the bar by hand,
   // as every other screen's list is, the title snapped between its sizes and the list jumped with
@@ -797,15 +805,99 @@ export default function SearchScreen({
       </View>
     ) : null;
 
+  const sourceSelector = (
+    <Selector
+      testID="search.source"
+      title="Search"
+      value={bridgeId ?? COMICAL_BRIDGE_ID}
+      options={[COMICAL_BRIDGE_ID, ...sources.map((b) => b.id)]}
+      onChange={setBridge}
+      thumbnails={bridgeThumbnails}
+      all={COMICAL_BRIDGE_ID}
+      labels={sourceLabels}
+      thumbOnly
+    />
+  );
+  const searchField = (
+    <SearchField
+      // Remounted per open request: the field holds unsubmitted text of its own, which a
+      // committed query that was already empty has no way to clear.
+      key={tab ? undefined : focusRequest}
+      testID="search.field"
+      value={query}
+      placeholder={!isComical && currentBridge ? `Search ${currentBridge.name}` : EVERYTHING_PLACEHOLDER}
+      onSubmit={submit}
+      onClear={() => setQuery('')}
+      onChangeText={setTyped}
+      autoFocus={autoFocus}
+      focusRequest={focusRequest}
+    />
+  );
+  const filtersButton =
+    filterSheet && hasFilters ? (
+      <Pressable
+        testID="search.filters"
+        onPress={openFilters}
+        hitSlop={8}
+        android_ripple={barRipple}
+        accessibilityRole="button"
+        accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} set` : 'Filters'}
+        style={styles.filtersButton}>
+        <FiltersIcon color={activeFilterCount > 0 ? theme.accent : theme.text} size={22} />
+        {activeFilterCount > 0 && (
+          <ThemedText type="small" style={[styles.filtersCount, { color: theme.accent }]}>
+            {activeFilterCount}
+          </ThemedText>
+        )}
+      </Pressable>
+    ) : null;
+  const sortControl =
+    sortOptions.length > 0 ? <SortControl sortOptions={sortOptions} sort={sortValue} onSortChange={setSortValue} /> : null;
+
   return (
     // Touch-driven pull-to-refresh for web + Android is caught here on the outer view, so it works
     // regardless of what's under the finger (iOS sources its pull from the native bounce instead).
     <ThemedView style={styles.container} {...pull.touchHandlers}>
       {nativeItems}
       {tab && !nativeBar && <TabBarFollow scrollY={scrollY} maxScrollY={maxScrollY} />}
+      {/* The Play Store's search tab: the field is the bar, the source's picture at its end where
+          an account's picture stands. */}
+      {materialBar && (
+        <MaterialTabHeader
+          field={<View style={styles.searchWrap}>{searchField}</View>}
+          pinned
+          trailing={
+            <>
+              {filtersButton}
+              {sortControl}
+              <MaterialMark
+                testID="search.source"
+                accessibilityLabel={`Search, ${sourceLabels[bridgeId ?? COMICAL_BRIDGE_ID] ?? ''}`}
+                sections={[
+                  {
+                    rows: [COMICAL_BRIDGE_ID, ...sources.map((b) => b.id)].map((id) => ({
+                      testID: testId('search.source', 'option', id),
+                      label: sourceLabels[id] ?? id,
+                      selected: id === (bridgeId ?? COMICAL_BRIDGE_ID),
+                      onPress: () => setBridge(id),
+                    })),
+                  },
+                ]}>
+                <BridgeThumb
+                  uri={bridgeThumbnails[bridgeId ?? COMICAL_BRIDGE_ID]}
+                  label={sourceLabels[bridgeId ?? COMICAL_BRIDGE_ID] ?? ''}
+                  all={isComical}
+                  size={MATERIAL_MARK}
+                  style={materialMarkStyles.picture}
+                />
+              </MaterialMark>
+            </>
+          }
+        />
+      )}
       {/* Overlaid top bar: back button + search field (autofocused after the push settles) + sort.
           Opaque, like every other bar (BarSurface): the results scroll behind it. */}
-      {!nativeBar && (
+      {!nativeBar && !materialBar && (
       <BarSurface style={[styles.topBar, topBarRuleStyle]}>
         <View
           style={[
@@ -833,56 +925,13 @@ export default function SearchScreen({
           ) : (
             <>
           {tab ? (
-            <View style={styles.sourceSlot}>
-              <Selector
-                testID="search.source"
-                title="Search"
-                value={bridgeId ?? COMICAL_BRIDGE_ID}
-                options={[COMICAL_BRIDGE_ID, ...sources.map((b) => b.id)]}
-                onChange={setBridge}
-                thumbnails={bridgeThumbnails}
-                all={COMICAL_BRIDGE_ID}
-                labels={sourceLabels}
-                thumbOnly
-              />
-            </View>
+            <View style={styles.sourceSlot}>{sourceSelector}</View>
           ) : (
             !desktop && <View style={styles.backSlot} />
           )}
-          <View style={[styles.searchWrap, desktop && { marginLeft: fieldIndent }]}>
-            <SearchField
-              // Remounted per open request: the field holds unsubmitted text of its own, which a
-              // committed query that was already empty has no way to clear.
-              key={tab ? undefined : focusRequest}
-              testID="search.field"
-              value={query}
-              placeholder={!isComical && currentBridge ? `Search ${currentBridge.name}` : EVERYTHING_PLACEHOLDER}
-              onSubmit={submit}
-              onClear={() => setQuery('')}
-              onChangeText={setTyped}
-              autoFocus={autoFocus}
-              focusRequest={focusRequest}
-            />
-          </View>
-          {filterSheet && hasFilters && (
-            <Pressable
-              testID="search.filters"
-              onPress={openFilters}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} set` : 'Filters'}
-              style={styles.filtersButton}>
-              <FiltersIcon color={activeFilterCount > 0 ? theme.accent : theme.text} size={20} />
-              {activeFilterCount > 0 && (
-                <ThemedText type="small" style={[styles.filtersCount, { color: theme.accent }]}>
-                  {activeFilterCount}
-                </ThemedText>
-              )}
-            </Pressable>
-          )}
-          {sortOptions.length > 0 && (
-            <SortControl sortOptions={sortOptions} sort={sortValue} onSortChange={setSortValue} />
-          )}
+          <View style={[styles.searchWrap, desktop && { marginLeft: fieldIndent }]}>{searchField}</View>
+          {filtersButton}
+          {sortControl}
             </>
           )}
         </View>
@@ -893,11 +942,11 @@ export default function SearchScreen({
             testID="search.back"
             onPress={goBack}
             hitSlop={12}
-            android_ripple={{ color: theme.backgroundSelected, borderless: true }}
+            android_ripple={barRipple}
             accessibilityRole="button"
             accessibilityLabel="Go back"
             style={[styles.edgeBack, { height: barHeight }]}>
-            <ChevronLeftIcon color={theme.text} />
+            {MATERIAL_BARS ? <ArrowLeftIcon color={theme.text} size={24} /> : <ChevronLeftIcon color={theme.text} />}
           </Pressable>
         )}
       </BarSurface>

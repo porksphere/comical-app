@@ -112,15 +112,6 @@ export const importStyles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: 'rgba(128,128,128,0.15)',
   },
-  // The settings-standard inset divider (see the Downloads page): absolute so rows stay exactly one
-  // settings-row tall for the fixed-size list.
-  divider: {
-    position: 'absolute',
-    bottom: 0,
-    left: SettingsCardInset,
-    right: 0,
-    height: StyleSheet.hairlineWidth,
-  },
   state: {
     alignItems: 'center',
     gap: Spacing.two,

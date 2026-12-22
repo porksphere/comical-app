@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { MaterialButton } from '@/components/material-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { challengeOf, loginRequiredOf, verifyChallenge } from '@/data/api';
@@ -16,6 +17,23 @@ export function RetryBlock({ message, onRetry, error }: { message: string; onRet
   const router = useRouter();
   const signInTo = loginRequiredOf(error)?.bridgeId;
   const verify = challengeOf(error) && canRunWebCheck();
+  const signIn = () => router.push({ pathname: '/bridge-settings', params: { bridgeId: signInTo } });
+  const runCheck = () => void verifyChallenge(error).then((ok) => ok && onRetry());
+  // Android's are Material's buttons: the way on filled, a plain retry tonal.
+  if (Platform.OS === 'android') {
+    return (
+      <View style={styles.block}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.message} selectable>
+          {message}
+        </ThemedText>
+        <View style={[styles.actions, styles.materialActions]}>
+          {signInTo && <MaterialButton testID="retry.sign-in" label="Sign in" variant="filled" onPress={signIn} />}
+          {verify && <MaterialButton testID="retry.verify" label="Verify" variant="filled" onPress={runCheck} />}
+          {!verify && <MaterialButton testID="retry.button" label="Retry" variant={signInTo ? 'text' : 'tonal'} onPress={onRetry} />}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={styles.block}>
       <ThemedText type="small" themeColor="textSecondary" style={styles.message} selectable>
@@ -25,7 +43,7 @@ export function RetryBlock({ message, onRetry, error }: { message: string; onRet
         {signInTo && (
           <Pressable
             testID="retry.sign-in"
-            onPress={() => router.push({ pathname: '/bridge-settings', params: { bridgeId: signInTo } })}
+            onPress={signIn}
             hitSlop={8}>
             <ThemedText type="smallBold" style={{ color: theme.accent }}>
               Sign in
@@ -33,7 +51,7 @@ export function RetryBlock({ message, onRetry, error }: { message: string; onRet
           </Pressable>
         )}
         {verify && (
-          <Pressable testID="retry.verify" onPress={() => void verifyChallenge(error).then((ok) => ok && onRetry())} hitSlop={8}>
+          <Pressable testID="retry.verify" onPress={runCheck} hitSlop={8}>
             <ThemedText type="smallBold" style={{ color: theme.accent }}>
               Verify
             </ThemedText>
@@ -65,5 +83,9 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     gap: Spacing.four,
+  },
+  materialActions: {
+    gap: Spacing.two,
+    marginTop: Spacing.two,
   },
 });

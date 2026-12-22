@@ -10,7 +10,12 @@
  * scroll edge effect (iOS 26) where the list is found: for a list react-native-screens can't reach
  * with the screen's own option, a SwiftUI one deep in its host.
  *
- * Null where the module isn't linked (Android, web, a build from before it existed).
+ * On Android it is the `scrolledPast` report, for the Material bars' container colour, and
+ * `tracksPull`: a finger's travel over a list at its top, through `onPullTouch` (`y` in points), for
+ * pull to refresh, which JavaScript's own touch events can't follow once the list has the drag. The
+ * rest is UIKit's and does nothing there.
+ *
+ * Null where the module isn't linked (web, a build from before it existed).
  */
 import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import type { ComponentType, Ref } from 'react';
@@ -18,12 +23,17 @@ import type { ViewProps } from 'react-native';
 
 export type ContentScrollAnchorRef = { scrollToTop(): Promise<void> };
 
+/** A finger on the list at its top: down, moving, up, or taken by a view under it. */
+export type PullPhase = 'start' | 'move' | 'end' | 'cancel';
+
 export type ContentScrollAnchorProps = ViewProps & {
   active?: boolean;
   tabBar?: boolean;
   scrolledPast?: number;
   onScrolledPast?: (event: { nativeEvent: { past: boolean; offset: number } }) => void;
   topEdge?: 'hidden' | 'soft' | 'hard' | 'automatic';
+  tracksPull?: boolean;
+  onPullTouch?: (event: { nativeEvent: { phase: PullPhase; y: number } }) => void;
   ref?: Ref<ContentScrollAnchorRef>;
 };
 

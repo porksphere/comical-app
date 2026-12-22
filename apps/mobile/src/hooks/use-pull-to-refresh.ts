@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { useAnimatedStyle, useDerivedValue, type SharedValue } from 'react-native-reanimated';
 
 import { REFRESH_MIN_VISIBLE_MS } from '@/components/pull-indicator';
+import { useScreenPullSource } from '@/components/screen-pull';
 import { useNativePullToRefresh } from '@/hooks/use-native-pull-to-refresh';
 import { useTouchPullToRefresh } from '@/hooks/use-touch-pull-to-refresh';
 
@@ -15,15 +16,17 @@ import { useTouchPullToRefresh } from '@/hooks/use-touch-pull-to-refresh';
  * platform pick, the content shift), so Browse and Search share one implementation instead of two
  * drifting ones:
  *
- *  - Web + Android (`useTouchPullToRefresh`): touch-driven — neither has usable elastic overscroll
- *    (web's RefreshControl is inert; Android clamps to a glow).
+ *  - Web + Android (`useTouchPullToRefresh`): finger-driven — neither has usable elastic overscroll
+ *    (web's RefreshControl is inert; Android clamps to a glow). Web reads touch events on the
+ *    screen's outer view; Android's list anchor reads the finger natively, since React Native
+ *    cancels a touch for JavaScript once the native list has the drag.
  *  - iOS (`useNativePullToRefresh`): reads the native bounce directly. RN's RefreshControl draws
  *    behind the top bar here, and `progressViewOffset` can't fix it — read that hook before
  *    reaching for the native control again.
  *
- * Both are inert off their platforms, so both are called unconditionally. We deliberately use no
- * native `RefreshControl` anywhere: one custom overlay beats the Material control looking different
- * on Android alone.
+ * Both are inert off their platforms, so both are called unconditionally. No native
+ * `RefreshControl` anywhere: the gesture and the overlay are the app's on every platform, and on
+ * Android what the overlay holds is Material's loading indicator (`pull-spinner.android`).
  *
  * `refresh` may close over query objects that change identity every render — it's held in a ref, so
  * the returned `onRefresh` stays stable and the gesture hooks don't resubscribe on every render.
@@ -32,7 +35,13 @@ import { useTouchPullToRefresh } from '@/hooks/use-touch-pull-to-refresh';
  * what's under the finger), put `listStyle` on the list's wrapper so the pulled-open gap actually
  * opens, pass `onScrollEndDrag` to the list, and hand `indicator` to `<PullIndicator top={…} />`.
  */
-export function usePullToRefresh(scrollY: SharedValue<number>, refresh: () => Promise<unknown>) {
+export function usePullToRefresh(
+  scrollY: SharedValue<number>,
+  refresh: () => Promise<unknown>,
+  /** False where the screen offers no pull: Android's source, read at the list, is not wired by
+   *  the screen's own spread of `touchHandlers`, so it has to be told. */
+  enabled = true,
+) {
   const [refreshing, setRefreshing] = useState(false);
   const activeRef = useRef(false);
   const startedAtRef = useRef(0);
@@ -66,6 +75,9 @@ export function usePullToRefresh(scrollY: SharedValue<number>, refresh: () => Pr
   const touchPull = useTouchPullToRefresh(scrollY, onRefresh, refreshing);
   const nativePull = useNativePullToRefresh(scrollY, onRefresh, refreshing);
   const pull = Platform.OS === 'ios' ? nativePull : touchPull;
+  // Android reads the finger at the list (see `ScreenPullProvider`): its touch events stop at
+  // the first points of a drag, and left wired they held the pull open a sliver.
+  useScreenPullSource(Platform.OS === 'android' && enabled ? touchPull.touch : null);
 
   // Shifts the list down so the gap the spinner sits in opens up. On web + Android this tracks the
   // pull the whole way; on iOS it stays 0 during the pull (the native bounce already moves the
@@ -79,9 +91,10 @@ export function usePullToRefresh(scrollY: SharedValue<number>, refresh: () => Pr
   return {
     refreshing,
     listStyle,
-    /** Spread onto the screen's outer view. Empty on iOS, which sources its pull from the bounce. */
+    /** Spread onto the screen's outer view. Empty on iOS, which sources its pull from the bounce,
+     *  and on Android, where the list's anchor does. */
     touchHandlers:
-      Platform.OS === 'ios'
+      Platform.OS !== 'web'
         ? null
         : { onTouchStart: touchPull.onTouchStart, onTouchMove: touchPull.onTouchMove, onTouchEnd: touchPull.onTouchEnd },
     /** Pass to the list. iOS-only: a release past the threshold triggers the refresh. */

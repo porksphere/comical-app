@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddFab } from '@/components/add-fab';
@@ -13,6 +13,7 @@ import { useKeyboardAvoidingInput, useOverlay } from '@/components/overlay/overl
 import { RetryBlock } from '@/components/retry-block';
 import { type SettingsField, type SettingsFormSection } from '@/components/settings/settings-form';
 import { SettingsList } from '@/components/settings/settings-list';
+import { Spinner } from '@/components/spinner';
 import { ThemedSwitch } from '@/components/themed-switch';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -218,7 +219,7 @@ export default function RegistriesScreen() {
     label: 'Refresh registries',
     testID: 'registries.refresh',
     onPress: () => void refreshLabels(),
-    icon: refreshing ? <ActivityIndicator size="small" /> : <RefreshIcon color={theme.text} size={20} />,
+    icon: refreshing ? <Spinner size="small" /> : <RefreshIcon color={theme.text} size={20} />,
     native: null,
   };
 
@@ -245,7 +246,7 @@ export default function RegistriesScreen() {
         </View>
       ) : isLoading || ordered === undefined ? (
         <View style={[styles.stateHost, contentPadding]}>
-          <ActivityIndicator />
+          <Spinner page />
         </View>
       ) : ordered === null ? (
         <View style={[styles.stateHost, styles.empty, contentPadding]}>

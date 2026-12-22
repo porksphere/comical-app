@@ -5,8 +5,7 @@ import { useInSettingsPane } from '@/lib/settings-pane';
 
 import { BottomTabInset, MaxContentWidth, SettingsCardInset, SettingsGutter, SettingsTopGap, Spacing } from '@/constants/theme';
 import { type SideInsets, useSideInsets } from '@/hooks/use-content-width';
-import { NATIVE_HEADER, useNativeHeaderHeight } from '@/hooks/use-native-header';
-import { useTopBarHeight } from '@/hooks/use-responsive';
+import { useTopChromeHeight } from '@/hooks/use-native-header';
 
 /**
  * The scroll-content padding shared by every settings screen — the landing tab, the pushed category
@@ -34,8 +33,7 @@ import { useTopBarHeight } from '@/hooks/use-responsive';
 export function useSettingsScrollPadding(column?: number) {
   const insets = useSafeAreaInsets();
   const sides = useSideInsets();
-  const barHeight = useTopBarHeight();
-  const nativeHeight = useNativeHeaderHeight();
+  const topChrome = useTopChromeHeight();
   // In the settings modal the screen has neither of the things this reserves room for: its `TopBar`
   // stands down (see `settings-pane`) and there is no tab bar under the panel. Paying for them
   // anyway left a bar's worth of empty space above the first row and a tab bar's worth below.
@@ -53,9 +51,9 @@ export function useSettingsScrollPadding(column?: number) {
     };
   }
   return {
-    // Same value `useTopBarInset()` returns — the tab screen and the pushed screens have the same
-    // bar, so they get the same inset without one of them having to know which it is.
-    paddingTop: (NATIVE_HEADER ? nativeHeight : insets.top + barHeight) + SettingsTopGap,
+    // The tab screen and the pushed screens have the same bar, so they get the same inset without
+    // one of them having to know which it is.
+    paddingTop: topChrome + SettingsTopGap,
     paddingBottom: BottomTabInset + insets.bottom + Spacing.five,
     // Also what a screen's floating controls (`AddFab`, `SelectPillBar`) stand off the edges by.
     paddingLeft: SettingsGutter + sides.left,

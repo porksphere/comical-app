@@ -1,8 +1,9 @@
 import type { LegendListRef } from '@legendapp/list/react-native';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { use, useCallback, useEffect, useRef, type RefObject } from 'react';
 import type { FlatList, ScrollViewInstance } from 'react-native';
 
+import { MaterialBarContext } from '@/lib/material-stack';
 import { registerScrollToTop } from '@/lib/reselect-scroll';
 
 // LegendList and FlatList both expose `scrollToOffset`; ScrollView uses `scrollTo`. The
@@ -14,6 +15,7 @@ type Scrollable = FlatList<unknown> | LegendListRef | ScrollViewInstance;
  * list) so tapping its already-active tab scrolls it to top.
  */
 export function useScrollToTopOnReselect(routeName: string, ref: RefObject<Scrollable | null>) {
+  const materialBar = use(MaterialBarContext);
   useFocusEffect(
     useCallback(() => {
       return registerScrollToTop(routeName, () => {
@@ -21,9 +23,10 @@ export function useScrollToTopOnReselect(routeName: string, ref: RefObject<Scrol
         if (!node) return;
         if ('scrollToOffset' in node) node.scrollToOffset({ offset: 0, animated: true });
         else node.scrollTo({ y: 0, animated: true });
+        materialBar?.expand();
       });
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [routeName]),
+    }, [routeName, materialBar]),
   );
 }
 

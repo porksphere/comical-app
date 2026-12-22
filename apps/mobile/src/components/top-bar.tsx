@@ -3,9 +3,10 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BarSurface } from '@/components/bar-surface';
+import { BarSurface, MATERIAL_BARS } from '@/components/bar-surface';
 import { useBarScrolled, useManagesBar } from '@/components/bar-scrolled';
 import { ChevronLeftIcon } from '@/components/icons/chevron-left';
+import { ArrowLeftIcon } from '@/components/icons/ui-icons';
 import { barTitleStyle } from '@/components/native-tab-header';
 import { PaneActions } from '@/components/settings/pane-actions';
 import { ThemedText } from '@/components/themed-text';
@@ -13,6 +14,7 @@ import { Spacing } from '@/constants/theme';
 import { NATIVE_HEADER } from '@/hooks/use-native-header';
 import { useTopBarHeight } from '@/hooks/use-responsive';
 import { useInSettingsPane } from '@/lib/settings-pane';
+import { useRipple } from '@/hooks/use-ripple';
 import { useTheme } from '@/hooks/use-theme';
 import { hapticImpactLight } from '@/lib/haptics';
 import { useRouter } from '@/lib/nav';
@@ -67,6 +69,7 @@ export function TopBar({
   actions?: TopBarAction[];
 }) {
   const theme = useTheme();
+  const ripple = useRipple({ borderless: true, radius: 20 });
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const barHeight = useTopBarHeight();
@@ -122,6 +125,33 @@ export function TopBar({
       </>
     );
   }
+  if (MATERIAL_BARS) {
+    // Material's small top app bar: the title at the start, beside the arrow.
+    return (
+      <BarSurface style={[styles.topBar, styles.materialBar, { height: insets.top + barHeight }]}>
+        {left ? (
+          <View style={styles.materialLeft}>{left}</View>
+        ) : (
+          <Pressable
+            testID="top-bar.back"
+            onPress={() => {
+              hapticImpactLight();
+              (onBack ?? (() => router.back()))();
+            }}
+            android_ripple={ripple}
+            style={styles.materialButton}
+            accessibilityRole="button"
+            accessibilityLabel="Go back">
+            <ArrowLeftIcon color={theme.text} size={24} />
+          </Pressable>
+        )}
+        <ThemedText numberOfLines={1} style={styles.materialTitle}>
+          {title}
+        </ThemedText>
+        {trailing}
+      </BarSurface>
+    );
+  }
   return (
     <BarSurface style={[styles.topBar, { height: insets.top + barHeight }]}>
       {left ? (
@@ -134,7 +164,7 @@ export function TopBar({
             (onBack ?? (() => router.back()))();
           }}
           hitSlop={12}
-          android_ripple={{ color: theme.backgroundSelected, borderless: true }}
+          android_ripple={ripple}
           style={[styles.backButton, { height: barHeight }]}
           accessibilityRole="button"
           accessibilityLabel="Go back">
@@ -165,7 +195,7 @@ export function TopBarButton({
   /** Automation selector — required so every top-bar action is reachable (see src/lib/test-id.ts). */
   testID: string;
 }) {
-  const theme = useTheme();
+  const ripple = useRipple({ borderless: true, radius: 20 });
   return (
     <Pressable
       testID={testID}
@@ -173,9 +203,9 @@ export function TopBarButton({
         hapticImpactLight();
         onPress();
       }}
-      hitSlop={12}
-      android_ripple={{ color: theme.backgroundSelected, borderless: true }}
-      style={styles.barButton}
+      hitSlop={MATERIAL_BARS ? undefined : 12}
+      android_ripple={ripple}
+      style={MATERIAL_BARS ? styles.materialButton : styles.barButton}
       accessibilityRole="button"
       accessibilityLabel={label}>
       {icon}
@@ -246,5 +276,31 @@ const styles = StyleSheet.create({
   },
   title: {
     maxWidth: '70%',
+  },
+  materialBar: {
+    justifyContent: 'flex-start',
+    paddingHorizontal: Spacing.one,
+  },
+  // As wide as the arrow it replaces at least: an empty slot (the series page's, whose chevron
+  // is drawn over the bar) still keeps the title clear of it.
+  materialLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    minWidth: 48,
+  },
+  materialButton: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Material's title-large.
+  materialTitle: {
+    flex: 1,
+    marginHorizontal: Spacing.two,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '400',
   },
 });

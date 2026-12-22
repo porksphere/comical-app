@@ -9,9 +9,10 @@
 import { useSelector } from '@legendapp/state/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { ChevronRightIcon, ShieldCheckIcon } from '@/components/icons/ui-icons';
+import { Spinner } from '@/components/spinner';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { verifyWaitingChecks } from '@/data/api';
@@ -57,7 +58,7 @@ export function WebCheckPrompt({ bridgeId }: { bridgeId?: string }) {
       <ThemedText type="smallBold" numberOfLines={2} style={styles.text}>
         {title}
       </ThemedText>
-      {running ? <ActivityIndicator /> : <ChevronRightIcon color={theme.textSecondary} size={18} />}
+      {running ? <Spinner /> : <ChevronRightIcon color={theme.textSecondary} size={18} />}
     </Pressable>
   );
 }

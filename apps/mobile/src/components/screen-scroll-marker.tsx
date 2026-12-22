@@ -3,6 +3,8 @@ import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { ScrollViewMarker } from 'react-native-screens';
 
 import { BAR_SCROLLED_AT, useBarManaged, useReportBarScrolled } from '@/components/bar-scrolled';
+import { useScreenPullTouch } from '@/components/screen-pull';
+import { useUnderMaterialBar } from '@/lib/material-stack';
 import { HIDDEN_TOP_EDGE } from '@/lib/native-bar';
 
 import { ContentScrollAnchor } from '../../modules/content-scroll-view';
@@ -43,7 +45,10 @@ export const ScreenScrollActiveContext = createContext(true);
  * (`automatic`, soft under a bar with a custom title), and the last one set on the scroll view wins,
  * so every tab root sets it hidden there: its bar's material is the backing.
  *
- * On Android and web it renders the child alone.
+ * On Android it is the anchor for two things: the list's crossings, for the Material bar over it
+ * (`BarSurface`), which takes its container colour once content is under it, and the finger's
+ * travel for pull to refresh (`screen-pull`). Under a native Material bar it also hands the list to
+ * that bar, which lifts and scrolls away by it. On web it renders the child alone.
  */
 export function ScreenScrollMarker({
   markerKey,
@@ -56,6 +61,33 @@ export function ScreenScrollMarker({
   const active = use(ScreenScrollActiveContext);
   const report = useReportBarScrolled();
   const managed = useBarManaged();
+  const pullTouch = useScreenPullTouch();
+  const materialBar = useUnderMaterialBar();
+  if (Platform.OS === 'android') {
+    // Under a native Material bar (`material-stack`) the bar lifts by the list it is told of; left
+    // to look for itself it takes the first scroll view down from the screen, and can miss.
+    const list =
+      materialBar && active ? (
+        <ScrollViewMarker key={markerKey} style={styles.fill}>
+          {children}
+        </ScrollViewMarker>
+      ) : (
+        children
+      );
+    if (!ContentScrollAnchor) return list;
+    const listens = report && managed === 'list' && active;
+    return (
+      <ContentScrollAnchor
+        key={markerKey}
+        style={styles.fill}
+        scrolledPast={listens ? BAR_SCROLLED_AT : undefined}
+        onScrolledPast={listens ? (e) => report(e.nativeEvent.past) : undefined}
+        tracksPull={!!pullTouch && active}
+        onPullTouch={pullTouch ? (e) => pullTouch(e.nativeEvent.phase, e.nativeEvent.y) : undefined}>
+        {list}
+      </ContentScrollAnchor>
+    );
+  }
   if (Platform.OS !== 'ios') return children;
   // A tab root's edge is off: its bar's material is the backing, switched by UIKit on the large
   // title's scroll edge, and the system's soft edge fading in under it would half-back the bar.
@@ -85,9 +117,11 @@ export function ScreenScrollMarker({
 
 /** A ScrollView that is its screen's main list. */
 export function ScreenScrollView(props: ComponentProps<typeof ScrollView>) {
+  // A native Material bar scrolls away with the list only through Android's nested scrolling.
+  const materialBar = useUnderMaterialBar();
   return (
     <ScreenScrollMarker>
-      <ScrollView {...props} />
+      <ScrollView nestedScrollEnabled={materialBar || undefined} {...props} />
     </ScreenScrollMarker>
   );
 }

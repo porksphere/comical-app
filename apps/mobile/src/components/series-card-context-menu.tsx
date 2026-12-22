@@ -1,7 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { usePathname } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useResolvedAsset } from '@/hooks/use-resolved-asset';
 import { Platform, StyleSheet, View } from 'react-native';
@@ -26,10 +25,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 
 import {
-  ANDROID_BLUR,
   BACKDROP_BLUR,
   BACKDROP_TINT,
   BACKDROP_TINT_OPACITY,
+  FROSTED,
   HIGHLIGHT_OPACITY,
   HOVER_FADE,
   HOVER_SPRING,
@@ -44,6 +43,7 @@ import {
   type MenuRowSpec,
   type SubmenuSpec,
 } from '@/components/context-menu-material';
+import { materialMenuPanelHeight, MaterialMenuPanel } from '@/components/material-menu';
 import { withRowActions } from '@/components/series-card-actions-menu';
 import { CheckIcon, DownloadsIcon, LogInIcon, PlayIcon, PlusIcon, RetryIcon, StarIcon } from '@/components/icons/ui-icons';
 import { coverPreviewSize, useEntryBook } from '@/components/series-card-preview';
@@ -61,6 +61,7 @@ import { useStartReading } from '@/hooks/use-start-reading';
 import { useActiveColorScheme } from '@/hooks/use-theme';
 import { useWindowSize } from '@/hooks/use-window-size';
 import { useDismissKey } from '@/lib/dismiss-key';
+import { hapticImpactMedium, hapticSelection } from '@/lib/haptics';
 import { clampThumbAspect, DEFAULT_THUMB_ASPECT } from '@/lib/aspect-ratio';
 import { largeCoverRadius } from '@/lib/book-cover';
 import { useRouter } from '@/lib/nav';
@@ -86,6 +87,15 @@ import { windowModalLayer } from '@/lib/window-controls';
 
 const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
 /**
+ * Android's popup lifts the cover the same way, and its menu is Material's: its items drawn in
+ * place under the cover (`MaterialMenuPanel`), a tap choosing one. Android has no hold-and-drag
+ * through a menu, so a finger lifted over a row chooses nothing there, and Save's collections take
+ * the menu's place rather than unfolding over it.
+ */
+const MATERIAL_MENU = Platform.OS === 'android';
+/** Read on its own, the middle rows, and the destructive ones last: the menu's three groups. */
+const MATERIAL_MENU_SECTIONS = 3;
+/**
  * The tick as the held finger crosses from one row to the next — what gives the menu its detents, so
  * dragging down it feels like clicking through positions rather than sweeping over a hover state.
  *
@@ -95,7 +105,7 @@ const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
  * ticks are punctuation, not the sentence.
  */
 function selectionTick(): void {
-  void Haptics.selectionAsync();
+  hapticSelection();
 }
 // Every motion in this popup is a spring, and they're all tuned around the same two numbers, because
 // those are the two things you actually feel:
@@ -324,7 +334,7 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
   const resolvedCover = useResolvedAsset(entry.cover);
 
   useEffect(() => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); // fire immediately — the press must feel instant
+    hapticImpactMedium(); // fire immediately — the press must feel instant
     // Nothing to wait for without a cover; otherwise the cover's onLoad drives the open, with this as a
     // fallback so a missing/failed decode still opens the menu.
     if (!entry.cover) {
@@ -405,7 +415,9 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
   const menuW = Math.min(MENU_WIDTH, maxRight - minLeft);
   const menuRowCount = MENU_ROWS - (favoriteStatus === 'unsupported' ? 1 : 0) + DEBUG_EXTRA_MENU_ROWS;
   const rowCount = menuRowCount;
-  const menuH = ROW_HEIGHT * menuRowCount + MENU_PAD_V * 2;
+  const menuH = MATERIAL_MENU
+    ? materialMenuPanelHeight(menuRowCount + (req.rowActions?.length ?? 0), MATERIAL_MENU_SECTIONS)
+    : ROW_HEIGHT * menuRowCount + MENU_PAD_V * 2;
   // The MENU centres on the card you pressed — as close to it as the screen edges allow. It's much
   // narrower than the panel, so where it sits actually matters: it lands under the thumb that's already
   // there, which is the same reasoning as the placement above (the popup appears where you're looking,
@@ -651,6 +663,8 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
   // pulls it up only as far as needed for the (capped) row area to clear the screen bottom.
   const [submenuGeom, setSubmenuGeom] = useState<{ row: number; anchorTop: number; listH: number } | null>(null);
   const submenuOpen = submenuGeom !== null;
+  // Android's: the collections in the menu's place (see MATERIAL_MENU).
+  const [collectionsShown, setCollectionsShown] = useState(false);
   const submenuProgress = useSharedValue(0);
   const submenuShift = useSharedValue(0);
   // The expanded list's scroll offset, reported back from the surface — the hold hit-test needs it to
@@ -1033,6 +1047,7 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
       {
         label: reading.label,
         Icon: PlayIcon,
+        symbol: 'play',
         primary: true,
         loading: false,
         testID: 'series.card-menu.read',
@@ -1048,13 +1063,16 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
       {
         label: save.menuLabel,
         Icon: save.saved ? CheckIcon : PlusIcon,
+        symbol: save.saved ? 'folder' : 'plus',
         loading: save.saved === null,
         active: !!save.saved,
         testID: 'series.card-menu.save',
         ...(save.saved && { submenu: collectionsSubmenu }),
         onPress: save.saved
           ? // Do NOT close the menu — the submenu expands over it while the rest pushes back.
-            () => openSubmenu(SAVE_ROW_INDEX, collectionsSubmenu())
+            MATERIAL_MENU
+            ? () => setCollectionsShown(true)
+            : () => openSubmenu(SAVE_ROW_INDEX, collectionsSubmenu())
           : () => act(save.onPress),
       },
       // Same faces as the series page's star (see there): absent without the capability, a way into
@@ -1064,6 +1082,7 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
             {
               label: 'Log in to favorite',
               Icon: LogInIcon,
+              symbol: 'person.crop.circle',
               loading: false,
               testID: 'series.card-menu.favorite',
               onPress: () => {
@@ -1077,6 +1096,7 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
               {
                 label: favorited ? 'Unfavorite' : 'Favorite',
                 Icon: StarIcon,
+                symbol: favorited ? 'star.fill' : 'star',
                 iconFilled: !!favorited,
                 loading: favoriteStatus !== 'ready',
                 active: !!favorited,
@@ -1088,6 +1108,7 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
       {
         label: download.label,
         Icon: DownloadsIcon,
+        symbol: 'arrow.down.to.line',
         loading: download.loading,
         active: download.active,
         disabled: download.disabled,
@@ -1100,6 +1121,7 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
         // to reach a series that ISN'T collected, which is how orphaned progress gets reclaimed.
         label: 'Reset read progress',
         Icon: RetryIcon,
+        symbol: 'arrow.counterclockwise',
         loading: false,
         destructive: true,
         testID: 'series.card-menu.reset-progress',
@@ -1127,6 +1149,7 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
   // submenu is expanded the SAME lift commits a SUBMENU row instead — the drag flowed into it (see
   // the submenu hit-test below), so `hoveredRow` now indexes the submenu, and the commit must too.
   useEffect(() => {
+    if (MATERIAL_MENU) return;
     if (submenuOpen && openSubmenuSpec) {
       setMenuRowActions(openSubmenuSpec.rows.map((r) => (r.loading ? () => {} : r.onPress)));
     } else {
@@ -1414,7 +1437,9 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
         {/* Blurred, tap-to-dismiss backdrop. */}
         <GestureDetector gesture={tapDismiss}>
           <View style={StyleSheet.absoluteFill}>
-            <AnimatedBlurView tint={menuTint} experimentalBlurMethod={ANDROID_BLUR} animatedProps={backdropBlurProps} style={StyleSheet.absoluteFill} />
+            {/* Off Android, where a scrim is Material's alone: expo-blur draws no blur there without a
+                target, only its tint, which washed the page out pale. */}
+            {FROSTED && <AnimatedBlurView tint={menuTint} animatedProps={backdropBlurProps} style={StyleSheet.absoluteFill} />}
             <Animated.View
               style={[StyleSheet.absoluteFill, { backgroundColor: BACKDROP_TINT[menuTint] }, backdropTintStyle]}
             />
@@ -1481,6 +1506,15 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
           dragged: its position is DERIVED from the panel's live height (see menuStyle), so it tracks
           the panel's bottom edge as the pan resizes it, and eases with it when late content changes
           the panel's natural height. */}
+      {MATERIAL_MENU ? (
+        <Animated.View style={[menuStyles.menuWrap, { width: menuW }, menuStyle]}>
+          {collectionsShown ? (
+            <MaterialMenuPanel title={collectionsSubmenu().label} rows={collectionsSubmenu().rows} width={menuW} />
+          ) : (
+            <MaterialMenuPanel rows={rows} width={menuW} />
+          )}
+        </Animated.View>
+      ) : (
       <GestureDetector gesture={menuHold}>
         <Animated.View style={[menuStyles.menuWrap, { width: menuW }, menuStyle]}>
           {/* The parent surface, pushed back (scaled + dimmed) while a submenu is expanded over it.
@@ -1530,6 +1564,7 @@ function ContextMenu({ req }: { req: SeriesCardMenuRequest }) {
           )}
         </Animated.View>
       </GestureDetector>
+      )}
       </View>
     </GestureDetector>
   );

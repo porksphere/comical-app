@@ -18,6 +18,7 @@ import {
 } from '@/components/icons/ui-icons';
 import { fields, type SettingsFormSection, type SettingsIcon } from '@/components/settings/settings-form';
 import { SettingsList } from '@/components/settings/settings-list';
+import { MaterialTabHeader } from '@/components/material-tab-header';
 import { NativeTabHeader } from '@/components/native-tab-header';
 import { TabTitleBar } from '@/components/tab-title-bar';
 import { ThemedView } from '@/components/themed-view';
@@ -33,6 +34,7 @@ import { useAppUpdateCheck } from '@/data/use-app-update';
 import { useDataSource, useHideNsfw } from '@/data/source';
 import { usePinnedTabBar } from '@/hooks/use-pinned-tab-bar';
 import { APP_VERSION } from '@/lib/build-info';
+import { useUnderMaterialBar } from '@/lib/material-stack';
 import { PROFILING_ENABLED } from '@/lib/profiling';
 import { useRouter } from '@/lib/nav';
 
@@ -75,6 +77,7 @@ export default function SettingsScreen() {
   // Settings keeps its bottom bar: this screen IS navigation, so sliding the nav away under the
   // finger only takes away the thing you came here to tap. See `usePinnedTabBar`.
   usePinnedTabBar();
+  const materialBar = useUnderMaterialBar();
 
   const counts = useCategoryCounts();
   // Same sources as the Settings tab pip — badge the exact rows that produced it so opening Settings
@@ -191,7 +194,9 @@ export default function SettingsScreen() {
   return (
     <ThemedView style={styles.container}>
       <SettingsList sections={sections} column={MaxTopLevelWidth} reselectRoute="settings" />
-      {NATIVE_HEADER ? (
+      {materialBar ? (
+        <MaterialTabHeader title="Settings" holdTestID="settings.nsfw-hold" />
+      ) : NATIVE_HEADER ? (
         <NativeTabHeader title="Settings" />
       ) : (
         <TabTitleBar title="Settings" holdTestID="settings.nsfw-hold" />
