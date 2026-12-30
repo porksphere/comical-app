@@ -63,6 +63,7 @@ import LicenseTextScreen from '@/app/license-text';
 import LicensesScreen from '@/app/licenses';
 import RegistryBrowseScreen from '@/app/registry-browse';
 import SeriesDownloadsScreen from '@/app/series-downloads';
+import TextPageTestScreen from '@/app/text-page-test';
 import TrackerSettingsScreen from '@/app/tracker-settings';
 import WhatsNewScreen from '@/app/settings-whats-new';
 
@@ -82,6 +83,7 @@ const SUB_PAGES: Record<
   '/downloads': { title: 'Downloads', Screen: DownloadsScreen },
   '/series-downloads': { title: 'Downloads', Screen: SeriesDownloadsScreen },
   '/gesture-trace': { title: 'Gesture trace', Screen: GestureTraceScreen },
+  '/text-page-test': { title: 'Text page test', Screen: TextPageTestScreen },
   '/settings-whats-new': { title: "What's new", Screen: WhatsNewScreen },
   '/licenses': { title: 'Open-source licenses', Screen: LicensesScreen },
   '/license-text': { title: 'License', titleOf: (params) => params.name, Screen: LicenseTextScreen },

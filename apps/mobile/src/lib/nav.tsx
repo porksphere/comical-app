@@ -171,6 +171,7 @@ const SETTINGS_PATHS = new Set([
   '/add-registry',
   '/diagnostics',
   '/gesture-trace',
+  '/text-page-test',
   '/downloads',
   '/series-downloads',
   '/storage',

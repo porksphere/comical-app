@@ -21,6 +21,8 @@ import type * as PagedReader from '@/components/reader/paged-reader';
 import type * as SettingsPanel from '@/components/reader/settings-panel';
 import type * as SettingsPanelIos from '@/components/reader/settings-panel.ios';
 import type * as PagedReaderWeb from '@/components/reader/paged-reader.web';
+import type * as TextPageTest from '@/components/reader/text-page-test';
+import type * as TextPageTestWeb from '@/components/reader/text-page-test.web';
 import type * as WebtoonReader from '@/components/reader/webtoon-reader';
 import type * as WebtoonReaderWeb from '@/components/reader/webtoon-reader.web';
 import type * as SeriesCardMenu from '@/components/series-card-menu';
@@ -141,6 +143,7 @@ export type PlatformContracts = [
       'scrubTarget' | 'scrubbing' | 'onReady' | 'onDragBegin' | 'onZoomChange' | 'pageTurn' | 'frameTop' | 'spreadFill'
     >
   >,
+  Conforms<Drift<typeof TextPageTest, typeof TextPageTestWeb>>,
   // As the pager, and web's list joins the next or previous chapter as it scrolls, so it has no
   // end-of-chapter sentinel or pull-back. Sizes only feed the poster and paged-mode detection.
   Conforms<

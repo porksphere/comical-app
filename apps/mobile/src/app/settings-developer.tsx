@@ -1,3 +1,4 @@
+import { useRouter } from '@/lib/nav';
 import { StyleSheet } from 'react-native';
 
 import type { SettingsFormSection } from '@/components/settings/settings-form';
@@ -15,6 +16,7 @@ import { devProfiler$, useDevProfilerEnabled } from '@/lib/dev-profiler-flag';
  *  `PROFILING_ENABLED`; the route itself stays registered unconditionally, since a route that exists
  *  but is unreachable costs nothing while a conditional <Stack.Screen> would just be noise. */
 export default function DeveloperSettingsScreen() {
+  const router = useRouter();
   const [mockEnabled, setMockEnabled] = useMockDataToggle();
   const [apiBase] = useApiBase();
   const profilerOn = useDevProfilerEnabled();
@@ -54,6 +56,13 @@ export default function DeveloperSettingsScreen() {
             'A trial. On a phone, the series page reads from a sticker hung on the cover’s corner, with the new-chapter burst on the other, in place of the Read capsule.',
           value: stickerRead,
           onChange: setSeriesStickerRead,
+        },
+        {
+          kind: 'link',
+          testID: 'developer.text-page-test',
+          label: 'Text page test',
+          description: 'Lays pages of text out in a web view, and takes the pictures of them a page curl would turn.',
+          onPress: () => router.push('/text-page-test'),
         },
         { kind: 'value', label: 'Server', description: apiBase, selectable: true },
       ],
