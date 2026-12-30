@@ -14,7 +14,6 @@ import {
   LIFT_SHADE,
   NEUTRAL_LIFT_GLOW,
   PRINT,
-  SPINE,
   STAPLE,
   STAPLES,
   bookRadius,
@@ -33,6 +32,8 @@ const FROM_SPINE = {
 const DOWN = { start: { x: 0, y: 0 }, end: { x: 0, y: 1 } } as const;
 const ACROSS = { start: { x: 0, y: 0 }, end: { x: 1, y: 0 } } as const;
 
+const SPINE = require('@/assets/images/book-spine.png');
+
 /** The book drawn over a cover's picture, inside its clip: a bound form's spine or an issue's fold, its
  *  fore-edge, and every form's top and bottom edge. Light and shade only — no outline, which on a page
  *  of the cover's own colour reads as an app tile's border rather than a book's edge. An issue's
@@ -40,11 +41,14 @@ const ACROSS = { start: { x: 0, y: 0 }, end: { x: 1, y: 0 } } as const;
 export function BookChrome({ cover }: { cover: BookCover }) {
   // A print's edge is its paper (`PrintPaper`); nothing is drawn over its picture.
   if (cover.form === 'sheets') return null;
-  const across = cover.form === 'volume' ? SPINE : cover.form === 'issue' ? FOLD : null;
   return (
     <>
-      {across && (
-        <LinearGradient style={styles.fill} colors={across.colors} locations={across.locations} {...FROM_SPINE[cover.binding]} />
+      {cover.form === 'volume' && (
+        // No fade: Android would fade the spine in on every card a list recycles.
+        <Image source={SPINE} resizeMode="stretch" fadeDuration={0} style={[styles.spine, cover.binding === 'right' && styles.turned]} />
+      )}
+      {cover.form === 'issue' && (
+        <LinearGradient style={styles.fill} colors={FOLD.colors} locations={FOLD.locations} {...FROM_SPINE[cover.binding]} />
       )}
       <LinearGradient style={styles.fill} colors={EDGES.colors} locations={EDGES.locations} {...DOWN} />
     </>
@@ -284,6 +288,17 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     pointerEvents: 'none',
+  },
+  spine: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    pointerEvents: 'none',
+  },
+  turned: {
+    transform: [{ scaleX: -1 }],
   },
   staple: {
     position: 'absolute',

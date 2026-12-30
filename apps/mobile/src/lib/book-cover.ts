@@ -133,26 +133,12 @@ export function largeCoverRadius(cover: BookCover | null): number {
 export type Shade = { colors: readonly [string, string, ...string[]]; locations: readonly [number, number, ...number[]] };
 
 /**
- * A bound book's shading across its width, read from the spine to the fore-edge. Measured off Apple
- * Books, whose books read as books on any art because every cue is narrow and crisp and kept to the
- * edges: the board rolling away at the spine, a highlight, one groove and a lip, all inside the first
- * 6.5% of the width, then nothing until a catch of light on the fore-edge. A wide, soft hinge (which
- * this was) loses to busy cover art: on manga it was simply gone.
- *
- * Each colour fades to transparent in its own hue before the next begins, so no stop interpolates
- * through grey. The spine's cues sit a third stronger than Apple's: at their measured strength busy
- * manga art still swallowed the groove.
+ * A bound book's light and shade is a picture (`assets/images/book-spine.png`, drawn by
+ * `scripts/generate-book-spine.py`, which holds its numbers), not a gradient: a book is lit from
+ * above, so its spine's highlights fade down the cover while its groove deepens, and a gradient runs
+ * one way only. Laid out from the spine to the fore-edge, and turned over for a book bound on the
+ * right. Its cues end at `SPINE_FRACTION.volume`.
  */
-export const SPINE: Shade = {
-  colors: [
-    'rgba(0,0,0,0.38)', 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0)',
-    'rgba(255,255,255,0)', 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0.135)', 'rgba(255,255,255,0)',
-    'rgba(0,0,0,0)', 'rgba(0,0,0,0.175)', 'rgba(0,0,0,0)',
-    'rgba(255,255,255,0)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0)',
-    'rgba(255,255,255,0)', 'rgba(255,255,255,0.08)',
-  ],
-  locations: [0, 0.01, 0.011, 0.011, 0.012, 0.016, 0.023, 0.026, 0.037, 0.048, 0.048, 0.054, 0.065, 0.988, 1],
-};
 
 /** A saddle-stitched issue: no board, but its cover bent round the staples — a bright lip where the
  *  fold catches the light and a crease behind it, inside 4.2% of the width — and the same lip at the
@@ -183,12 +169,12 @@ export const STAPLE: Shade = {
   locations: [0, 1],
 };
 
-/** Every form's top and bottom, read downward: the top edge catches the light and the bottom edge
- *  turns away from it, each inside the last 1.5–2% — Apple's +13% and −28%. These, not an outline,
- *  are what hold a cover's edge on a page of its own colour. */
+/** Every form's top and bottom, read downward: a bright line where the top edge catches the light
+ *  and the bottom edge turning away from it, each inside the last 1–1.5% of the height, as Apple
+ *  Books draws them. These, not an outline, are what hold a cover's edge on a page of its own colour. */
 export const EDGES: Shade = {
-  colors: ['rgba(255,255,255,0.13)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.28)'],
-  locations: [0, 0.014, 0.98, 1],
+  colors: ['rgba(255,255,255,0.3)', 'rgba(255,255,255,0.3)', 'rgba(255,255,255,0.1)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.04)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.28)'],
+  locations: [0, 0.0025, 0.0045, 0.008, 0.984, 0.992, 0.996, 1],
 };
 
 /**
