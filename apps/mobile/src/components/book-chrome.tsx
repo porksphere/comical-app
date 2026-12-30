@@ -10,7 +10,6 @@ import { useCoverGlow } from '@/hooks/use-cover-glow';
 import {
   BOOK_COVERS,
   EDGES,
-  FOLD,
   LIFT_SHADE,
   NEUTRAL_LIFT_GLOW,
   PRINT,
@@ -25,14 +24,13 @@ import {
 } from '@/lib/book-cover';
 import { liftGlow } from '@/lib/cover-glow';
 
-const FROM_SPINE = {
-  left: { start: { x: 0, y: 0 }, end: { x: 1, y: 0 } },
-  right: { start: { x: 1, y: 0 }, end: { x: 0, y: 0 } },
-} as const;
 const DOWN = { start: { x: 0, y: 0 }, end: { x: 0, y: 1 } } as const;
 const ACROSS = { start: { x: 0, y: 0 }, end: { x: 1, y: 0 } } as const;
 
-const SPINE = require('@/assets/images/book-spine.png');
+const ACROSS_COVER = {
+  volume: require('@/assets/images/book-spine.png'),
+  issue: require('@/assets/images/book-fold.png'),
+} as const;
 
 /** The book drawn over a cover's picture, inside its clip: a bound form's spine or an issue's fold, its
  *  fore-edge, and every form's top and bottom edge. Light and shade only — no outline, which on a page
@@ -43,12 +41,14 @@ export function BookChrome({ cover }: { cover: BookCover }) {
   if (cover.form === 'sheets') return null;
   return (
     <>
-      {cover.form === 'volume' && (
+      {cover.form !== 'scroll' && (
         // No fade: Android would fade the spine in on every card a list recycles.
-        <Image source={SPINE} resizeMode="stretch" fadeDuration={0} style={[styles.spine, cover.binding === 'right' && styles.turned]} />
-      )}
-      {cover.form === 'issue' && (
-        <LinearGradient style={styles.fill} colors={FOLD.colors} locations={FOLD.locations} {...FROM_SPINE[cover.binding]} />
+        <Image
+          source={ACROSS_COVER[cover.form]}
+          resizeMode="stretch"
+          fadeDuration={0}
+          style={[styles.spine, cover.binding === 'right' && styles.turned]}
+        />
       )}
       <LinearGradient style={styles.fill} colors={EDGES.colors} locations={EDGES.locations} {...DOWN} />
     </>

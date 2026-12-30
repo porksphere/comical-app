@@ -133,24 +133,12 @@ export function largeCoverRadius(cover: BookCover | null): number {
 export type Shade = { colors: readonly [string, string, ...string[]]; locations: readonly [number, number, ...number[]] };
 
 /**
- * A bound book's light and shade is a picture (`assets/images/book-spine.png`, drawn by
- * `scripts/generate-book-spine.py`, which holds its numbers), not a gradient: a book is lit from
- * above, so its spine's highlights fade down the cover while its groove deepens, and a gradient runs
- * one way only. Laid out from the spine to the fore-edge, and turned over for a book bound on the
- * right. Its cues end at `SPINE_FRACTION.volume`.
+ * A bound book's light and shade is a picture (`assets/images/book-spine.png`), and so is an issue's
+ * fold (`book-fold.png`), not a gradient: a book is lit from above, so its highlights fade down the
+ * cover while its groove deepens, and a gradient runs one way only. `scripts/generate-book-spine.py`
+ * draws both and holds their numbers. Each is laid out from the spine to the fore-edge, and turned over
+ * for a book bound on the right. Its cues end at the form's `SPINE_FRACTION`.
  */
-
-/** A saddle-stitched issue: no board, but its cover bent round the staples — a bright lip where the
- *  fold catches the light and a crease behind it, inside 4.2% of the width — and the same lip at the
- *  fore-edge. Deeper than a volume's cues, so the fold itself reads on busy art. */
-export const FOLD: Shade = {
-  colors: [
-    'rgba(255,255,255,0.3)', 'rgba(255,255,255,0.3)', 'rgba(255,255,255,0)',
-    'rgba(0,0,0,0)', 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0.08)', 'rgba(0,0,0,0)',
-    'rgba(255,255,255,0)', 'rgba(255,255,255,0.08)',
-  ],
-  locations: [0, 0.006, 0.0085, 0.0085, 0.011, 0.026, 0.042, 0.988, 1],
-};
 
 /**
  * An issue's two saddle staples, a fifth of the way in from each end, as fractions: `at` and `length`

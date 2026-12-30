@@ -1,8 +1,9 @@
-"""Generate the light and shade drawn across a bound book's cover (Settings -> General -> Book covers).
+"""Generate the light and shade drawn across a book's cover, a bound volume's spine and a stapled
+issue's fold (Settings -> General -> Book covers).
 
 A book is lit from above. Its spine's highlights are strongest at the head and fade towards the foot,
 while its groove deepens, so no single gradient across the cover can draw it: the cues change down the
-cover as well as across it. So it is a picture, stretched over each cover like the shadow's.
+cover as well as across it. So each is a picture, stretched over each cover like the shadow's.
 
 Measured off Apple Books' large cover, whose spine keeps every cue narrow and inside the first 6.5% of
 the width: the board rolling away at the edge, a highlight, a shoulder, one groove and a lip, then
@@ -10,17 +11,23 @@ nothing until a catch of light on the fore-edge. Each stop below is where a cue 
 of the cover's width, and its strength at the head and at the foot, positive for white laid over the
 art and negative for black. Between head and foot the strength runs straight.
 
-The picture is wide and short. Its cues are a pixel or two across at a card's size, so its width is
+An issue has no board, so nothing of Apple's to measure: a bright lip where its cover bends round the
+staples and a crease behind it, inside 4.2% of the width, and a faint lip at the fore-edge. Deeper
+than a volume's cues, so the fold itself reads on busy art. It takes the volume's lighting, each cue
+as far above and below its middle strength at the head and the foot as the volume's is.
+
+The pictures are wide and short. Their cues are a pixel or two across at a card's size, so the width is
 what keeps them crisp; down the cover nothing changes faster than one straight ramp.
 
 Run:  python3 scripts/generate-book-spine.py
-Writes apps/mobile/assets/images/book-spine.png. Committed output; rerun only to change the design.
+Writes apps/mobile/assets/images/book-spine.png and book-fold.png. Committed output; rerun only to
+change the design.
 """
 from PIL import Image
 
 W_PX, H_PX = 768, 128
 SAMPLES = 8                       # per pixel across, so a cue narrower than a pixel keeps its weight
-OUT = 'apps/mobile/assets/images/book-spine.png'
+OUT = 'apps/mobile/assets/images'
 
 # (% of the width from the spine, strength at the head, strength at the foot)
 SPINE = [
@@ -52,6 +59,19 @@ FORE_EDGE = [
     (1.80, 0.00, 0.00),
 ]
 
+FOLD = [
+    (0.00, 0.50, 0.10),           # the lip
+    (0.60, 0.50, 0.10),
+    (0.85, 0.00, 0.00),
+    (1.10, -0.15, -0.45),         # the crease
+    (2.60, -0.04, -0.12),
+    (4.20, 0.00, 0.00),
+]
+FOLD_FORE_EDGE = [
+    (0.00, 0.11, 0.05),
+    (1.20, 0.00, 0.00),
+]
+
 
 def at(stops, x):
     """A (head, foot) strength at `x` percent, straight between stops and nothing past the last."""
@@ -64,24 +84,29 @@ def at(stops, x):
     return 0.0, 0.0
 
 
-def column(i):
+def column(i, spine, fore_edge):
     head = foot = 0.0
     for s in range(SAMPLES):
         x = (i + (s + 0.5) / SAMPLES) / W_PX * 100
-        for h, f in (at(SPINE, x), at(FORE_EDGE, 100 - x)):
+        for h, f in (at(spine, x), at(fore_edge, 100 - x)):
             head += h / SAMPLES
             foot += f / SAMPLES
     return head, foot
 
 
-out = Image.new('RGBA', (W_PX, H_PX), (0, 0, 0, 0))
-px = out.load()
-for i in range(W_PX):
-    head, foot = column(i)
-    if head == 0 and foot == 0:
-        continue
-    for j in range(H_PX):
-        v = head + (foot - head) * (j + 0.5) / H_PX
-        tone = 255 if v > 0 else 0
-        px[i, j] = (tone, tone, tone, round(255 * abs(v)))
-out.save(OUT, optimize=True)
+def draw(spine, fore_edge, name):
+    out = Image.new('RGBA', (W_PX, H_PX), (0, 0, 0, 0))
+    px = out.load()
+    for i in range(W_PX):
+        head, foot = column(i, spine, fore_edge)
+        if head == 0 and foot == 0:
+            continue
+        for j in range(H_PX):
+            v = head + (foot - head) * (j + 0.5) / H_PX
+            tone = 255 if v > 0 else 0
+            px[i, j] = (tone, tone, tone, round(255 * abs(v)))
+    out.save(f'{OUT}/{name}.png', optimize=True)
+
+
+draw(SPINE, FORE_EDGE, 'book-spine')
+draw(FOLD, FOLD_FORE_EDGE, 'book-fold')
