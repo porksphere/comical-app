@@ -46,8 +46,12 @@ final class ContentScrollAnchorView: ExpoView {
     }
   }
 
-  /// Name the list for the bottom bar too: a tab root whose list react-native-screens' marker can't
-  /// hold (a SwiftUI list, deep in its host), so the tab bar's edge follows it.
+  /// Name the list for the tab bar too: a tab ROOT's list, so the tab bar follows it (the status
+  /// bar's tap-to-top). The screen's controller takes it on every edge, and so does the tab's own
+  /// controller, the one the tab bar controller holds and asks: what react-native-screens'
+  /// `ScrollViewMarker` does, which is still experimental in the 4.x releases (a build flag) and
+  /// holds only a React Native scroll view. Nothing takes the naming back, so never a pushed
+  /// page's list: popped, it would leave the tab following a dead scroll view.
   var tabBar = false {
     didSet {
       if tabBar != oldValue {
@@ -125,6 +129,9 @@ final class ContentScrollAnchorView: ExpoView {
     }
     retries = 0
     controller.setContentScrollView(scrollView, for: tabBar ? .all : .top)
+    if tabBar {
+      tabController(over: controller)?.setContentScrollView(scrollView, for: .all)
+    }
     applyTopEdge(scrollView)
     watch(scrollView)
   }
@@ -180,7 +187,8 @@ final class ContentScrollAnchorView: ExpoView {
     }
   }
 
-  /// The tab's reselect, for a list react-native-screens can't scroll itself (see `tabBar`).
+  /// The tab's reselect, for a list react-native-screens can't scroll itself: it looks for a
+  /// React Native scroll view first in line, and a SwiftUI list is neither.
   func scrollToTop() {
     guard let scrollView = findScrollView() else {
       return
@@ -208,6 +216,19 @@ final class ContentScrollAnchorView: ExpoView {
         return scrollView
       }
       queue.append(contentsOf: current.subviews)
+    }
+    return nil
+  }
+
+  /// The tab's own controller: the child of the tab bar controller that the screen's controller
+  /// sits under, the tab's stack between them.
+  private func tabController(over controller: UIViewController) -> UIViewController? {
+    var current = controller
+    while let parent = current.parent {
+      if parent is UITabBarController {
+        return current
+      }
+      current = parent
     }
     return nil
   }

@@ -164,7 +164,7 @@ export function RecyclerList<T>({
   const listExtra = useListLayout(ref, `${contentWidth}:${insets.left}:${insets.right}:${books}`, extraData);
   const rowTransition = useRowTransition(itemLayoutAnimation);
 
-  // The marker is keyed WITH the list: it registers the scroll view once per attach, so a list
+  // The marker is keyed WITH the list: it names the scroll view once per attach, so a list
   // remounting under a standing marker would leave UIKit following the old one.
   const list = (
     <ScreenScrollMarker markerKey={listKey}>

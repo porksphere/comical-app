@@ -28,7 +28,7 @@ import { setBackdropRecede } from '@/lib/series-backdrop';
  * The bar never minimizes (`minimizeBehavior="never"`): it stays as it is while the content scrolls,
  * as in most of Apple's own apps. iOS 26's hide-on-scroll shrank it to the selected tab's capsule
  * and brought it back only at the top or on a tap, which is UIKit's design and can't be changed from
- * outside (react-native-screens #3954). Each tab root's list is still registered with it through
+ * outside (react-native-screens #3954). Each tab root's list is still named to it through
  * `ScreenScrollMarker`, for the status bar's tap-to-top.
  *
  * Route NAMES (`(home)`, `library`, …) are the trigger names; the TABS table in `app-tabs.tsx` keys

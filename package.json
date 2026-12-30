@@ -22,8 +22,5 @@
   },
   "devDependencies": {
     "playwright": "^1.62.1"
-  },
-  "overrides": {
-    "react-native-screens": "5.0.0-beta.2"
   }
 }

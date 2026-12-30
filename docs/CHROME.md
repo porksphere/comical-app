@@ -14,14 +14,15 @@ minimizes (`minimizeBehavior="never"`), as in most of Apple's own apps: iOS 26's
 collapsed it to the selected item and re-expanded it only at the very top or on a tap, which is
 UIKit's design (react-native-screens #3954), not a list bug — the earlier native shell chased
 mid-scroll re-expansion for days and reverted, so don't. The scroll view the bar follows (for the
-status bar's tap-to-top) is registered by
-`ScreenScrollMarker` (react-native-screens' `ScrollViewMarker`, keyed with the list
+status bar's tap-to-top) is named by
+`ScreenScrollMarker` (keyed with the list
 it wraps) around each tab ROOT screen's list, under `TabRootScrollContext` from the tab's stack —
-never a pushed page's: the registration is a hand-off to UIKit nothing takes back. That part
-reaches the TAB screen only, never the stack screen holding the navigation bar. That screen is
-told by the local module `apps/mobile/modules/content-scroll-view`
-(`UIViewController.setContentScrollView`), because a list under wrappers goes unfound by UIKit and
-the bar never slides away from it. So EVERY screen's main list goes through `ScreenScrollMarker`,
+never a pushed page's: the naming is a hand-off to UIKit nothing takes back. It is made by the
+local module `apps/mobile/modules/content-scroll-view` (`UIViewController.setContentScrollView`, on
+the tab's own controller), the call react-native-screens' `ScrollViewMarker` makes: the marker is
+experimental on the stable 4.31, built only under a flag, so it is not used. The stack screen
+holding the navigation bar is told by the same module, because a list under wrappers goes unfound
+by UIKit and the bar never slides away from it. So EVERY screen's main list goes through `ScreenScrollMarker`,
 pushed pages and the series details included, or that screen's bar stays put; a page that is one
 ScrollView uses `ScreenScrollView`. The reader takes no marker: its bar never slides. The screen also
 finds the list by a walk of its own, each first subview down from it, to put its iOS 26
@@ -148,10 +149,8 @@ tab's large title, its menu and its filter (`NativeTabHeader`, above). The BAR s
 as the content scrolls down and back as it scrolls up: iOS 27's bar
 minimization, the way Settings' own pages behave, asked for on every tab and pushed bar
 `SLIDE_AWAY_BAR` in `lib/native-bar.ts`, react-native-screens' header config through
-expo-router's `unstable_nativeProps`). The props come with react-native-screens 5.0, on its BETA
-here (`5.0.0-beta.2`, npm's `next`) until it ships stable, and so do the tsconfig line pointing its `reanimated` types at the folder
-its build writes them to and the `metro.config.js` redirect that sends web to its TurboModule
-stub (without it web crashes at load). The reader's bar never slides (`never`): it follows the chrome. The title names the view on Browse ("<bridge> <page>") and
+expo-router's `unstable_nativeProps`). The props are new in react-native-screens 4.31, one minor ahead of
+the version Expo SDK 58 names (`~4.30.0`), which is why the app names `4.31.0` itself. The reader's bar never slides (`never`): it follows the chrome. The title names the view on Browse ("<bridge> <page>") and
 Library ("<view> <kind>", the kind only while the view holds more than one), and is the tab's
 name elsewhere; on every tab it is also the NSFW hold target, because the bars hold only SYSTEM
 items and a `UIBarButtonItem` has no long-press of its own (holding one opens its menu): the

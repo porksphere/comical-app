@@ -43,7 +43,7 @@ import { TabBarClearanceReporter } from '@/lib/tab-bar-clearance';
  * bar, and its reader the sibling `in-tab/series/read`, which grows out of the page's strip.
  *
  * The tab's root screen is the one whose list the system tab bar follows (the status bar's
- * tap-to-top): `TabRootScrollContext` is what lets that list register itself — see
+ * tap-to-top): `TabRootScrollContext` is what has that list named to it — see
  * `screen-scroll-marker`.
  *
  * `tab` is this directory's route name, which the layout cannot read for itself (the segments

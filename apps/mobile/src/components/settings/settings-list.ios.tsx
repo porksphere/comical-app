@@ -97,8 +97,8 @@ const CHEVRON = font({ size: 13, weight: 'semibold' });
  * Colour is explicit on every row: a button's label is tinted by the system, and a hierarchical
  * style inside one resolves against that tint, so the theme's text colours are named outright.
  *
- * The list sits a few views into the SwiftUI host, where neither UIKit nor react-native-screens'
- * marker finds it: the content-scroll-view anchor names it to the screen's controller (the bar's
+ * The list sits a few views into the SwiftUI host, where neither UIKit nor react-native-screens
+ * finds it: the content-scroll-view anchor names it to the screen's controller (the bar's
  * slide, and the tab bar's edge on the landing tab), and scrolls it on the tab's reselect.
  * `column` is the reading column's cap, which the form has no need of: a list insets itself.
  */

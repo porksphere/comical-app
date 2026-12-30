@@ -1,9 +1,7 @@
 import { createContext, use, type ComponentProps, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
-import { ScrollViewMarker } from 'react-native-screens';
 
 import { BAR_SCROLLED_AT, useBarManaged, useReportBarScrolled } from '@/components/bar-scrolled';
-import { HIDDEN_TOP_EDGE } from '@/lib/native-bar';
 
 import { ContentScrollAnchor } from '../../modules/content-scroll-view';
 
@@ -28,20 +26,20 @@ export const ScreenScrollActiveContext = createContext(true);
  *   controller is told by `ContentScrollAnchor`, since UIKit left to find the list for itself
  *   stops at a wrapper or two, and the bar never moves.
  * - The system tab bar (the status bar's tap-to-top; the bar itself never minimizes), tab roots only:
- *   react-native-screens' `ScrollViewMarker`, whose ONE child must itself be the scroll view (a
- *   LegendList's root is its Animated.ScrollView). The registration is a strong hand-off to UIKit
- *   that nothing takes back, so a pushed page's list registered and then popped would leave the tab
- *   following a dead scroll view. The root's list lives as long as the tab.
+ *   the same anchor names the list to the tab's own controller too (`tabBar`). That naming is a
+ *   strong hand-off to UIKit that nothing takes back, so a pushed page's list named and then popped
+ *   would leave the tab following a dead scroll view. The root's list lives as long as the tab.
+ *   (react-native-screens' `ScrollViewMarker` did this until the move to its stable 4.31, where the
+ *   marker is experimental, built only under a flag: the anchor makes the call the marker makes.)
  *
- * `markerKey` must change whenever the child list remounts (RecyclerList's `listKey`): both register
- * once per attach, so a new scroll view under an old marker would go unregistered.
+ * `markerKey` must change whenever the child list remounts (RecyclerList's `listKey`): the anchor
+ * names once per attach, so a new scroll view under an old anchor would go unnamed.
  *
- * `ScrollViewMarker` reaches the TAB screen only. The stack screen holding the navigation bar still
- * walks to the list by itself, each first subview down, to put its scroll-edge effect on it. Nothing
- * may be laid in ahead of the list there: Browse draws its colour backdrop inside the list's content
- * on iOS for that reason (see `ContentFeed`). The marker sets an edge effect too, its default
- * (`automatic`, soft under a bar with a custom title), and the last one set on the scroll view wins,
- * so every tab root sets it hidden there: its bar's material is the backing.
+ * The stack screen holding the navigation bar still walks to the list by itself, each first subview
+ * down, to put its scroll-edge effect on it. Nothing may be laid in ahead of the list there: Browse
+ * draws its colour backdrop inside the list's content on iOS for that reason (see `ContentFeed`).
+ * Every tab root's top edge is hidden: its bar's material is the backing. The anchor sets that on
+ * the list it finds, as it does wherever the bar switches its own backing.
  *
  * On Android and web it renders the child alone.
  */
@@ -56,29 +54,21 @@ export function ScreenScrollMarker({
   const active = use(ScreenScrollActiveContext);
   const report = useReportBarScrolled();
   const managed = useBarManaged();
-  if (Platform.OS !== 'ios') return children;
-  // A tab root's edge is off: its bar's material is the backing, switched by UIKit on the large
-  // title's scroll edge, and the system's soft edge fading in under it would half-back the bar.
-  const list = tabRoot ? (
-    <ScrollViewMarker key={markerKey} style={styles.fill} scrollEdgeEffects={HIDDEN_TOP_EDGE}>
-      {children}
-    </ScrollViewMarker>
-  ) : (
-    children
-  );
-  if (!ContentScrollAnchor) return list;
+  if (Platform.OS !== 'ios' || !ContentScrollAnchor) return children;
   return (
     <ContentScrollAnchor
       key={markerKey}
       active={active}
       style={styles.fill}
+      tabBar={tabRoot}
       scrolledPast={report && managed === 'list' ? BAR_SCROLLED_AT : undefined}
       onScrolledPast={report && managed === 'list' ? (e) => report(e.nativeEvent.past) : undefined}
       // Where the bar switches its own backing, the list's edge is its: hidden, so the system's soft
-      // edge never half-backs the bar. The screen's own edge option reaches a list first in line;
-      // one under wrappers gets it here.
-      topEdge={managed ? 'hidden' : undefined}>
-      {list}
+      // edge never half-backs the bar. A tab root's is hidden too: its bar's material is the backing,
+      // switched by UIKit on the large title's scroll edge. The screen's own edge option reaches a
+      // list first in line; one under wrappers gets it here.
+      topEdge={tabRoot || managed ? 'hidden' : undefined}>
+      {children}
     </ContentScrollAnchor>
   );
 }

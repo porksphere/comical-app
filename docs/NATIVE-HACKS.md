@@ -22,7 +22,7 @@ the end of this doc is the only guard.
 
 | # | Hack | Kind | Call | Done |
 |---|------|------|------|------|
-| 1 | react-native-screens 5.0 beta, with a Metro redirect and a tsconfig path | Pre-release dependency | Decide | [ ] |
+| 1 | react-native-screens 5.0 beta, with a Metro redirect and a tsconfig path | Resolved: the stable 4.31.0 | Done | [x] |
 | 2 | Bar test screens | Deleted | Done | [x] |
 | 3 | iOS 27 SDK image on every lane | Build | Done | [x] |
 | 26 | Temporary traces | Removed | Done | [x] |
@@ -54,32 +54,29 @@ the end of this doc is the only guard.
 
 ### 1. react-native-screens 5.0 beta
 
-- **What:** `react-native-screens` is pinned to `5.0.0-beta.2`, a tagged pre-release inside
-  expo-router 58's declared range (`^4.30.0 || ^5.0.0-alpha.3`), in place of the
-  `4.31.0-nightly-20261030` it was on. The beta carries the same legacy-stack minimization props
-  and the same two packaging slips as the nightly, so the redirect and the path stay.
-- **Where:**
-  - `apps/mobile/package.json` and the root `package.json` `overrides`.
-  - `apps/mobile/metro.config.js`: on web, redirects `./fabric/NativeScreensModule` to
-    `./fabric/legacy/NativeScreensModule`, because the nightly's web stub is in the wrong place.
-  - `apps/mobile/tsconfig.json`: a path for `react-native-screens/reanimated`, whose entry names a
-    folder the build no longer writes.
-- **Why:** the bar slide-away props (`minimizationBehavior`, `restorationBehavior`,
-  `safeAreaAdjustment`) only exist from 4.31.
-- **How it fails:** the web redirect failing broke the desktop build outright, so that one is loud.
-  The risk in the nightly itself is unknown: it is not a release.
-- **Removed by:** the stable 4.31. Then delete the redirect and the tsconfig path. If stable is not out
-  by release, drop the slide-away and go back to the SDK's version.
-- **Status (2026-11-06):** no stable 4.31 on npm. `latest` is 4.30.1 and `next` is 5.0.0-beta.1, with
-  the nightlies still numbered 4.31.0; the minimization props were merged for "Stack v5", so the
-  stable carrier is 5.0. The beta is the pin now; the decision left is whether a beta may ship, and
-  it is checked on a device like any bump (the update check below).
-- **Status (2026-11-28):** bumped to 5.0.0-beta.2 (`latest` still 4.30.1). It fixes a cancelled
-  swipe back leaving the bar hidden (and, on iOS 26, without its glass) and a recycled content
-  wrapper reporting to its old screen, and adds `axisBehavior` on bar items (iOS 27.1: which bar
-  of the open Duo an item stands in). Both packaging slips are still there, so the redirect and
-  the path stay.
-- **Upstream:** the web stub and the `reanimated` entry are worth reporting. Neither has been filed.
+- **Resolved (2026-12-30), pending the device check.** `react-native-screens` is on the stable
+  `4.31.0` (npm's `latest`, out 2026-12-04), inside expo-router 58's declared range
+  (`^4.30.0 || ^5.0.0-alpha.3`) and one minor ahead of the SDK's own `~4.30.0`, which lacks the bar
+  slide-away props (`minimizationBehavior`, `restorationBehavior`, `safeAreaAdjustment`). 4.31.0
+  carries them on the legacy stack's header config, whose iOS source is the 5.0 beta's own, and has
+  neither of the beta's packaging slips: the Metro redirect for web, the tsconfig path for
+  `react-native-screens/reanimated` and the root `overrides` entry are deleted with the pin.
+- **What it cost:** `ScrollViewMarker`. The 5.0 beta exports it from the package root and always
+  builds it. 4.31.0 keeps it experimental: exported from `react-native-screens/experimental`, its iOS
+  code compiled only under `RNS_GAMMA_ENABLED=1` at pod install, an empty stub otherwise. Rather than
+  trade a beta for a build flag that compiles in the library's whole experimental stack, the tab
+  roots name their list to the tab's controller through `content-scroll-view` (item 8), with the
+  same public call the marker makes.
+- **A second difference, in our favour:** the tab host's selection event names a JS-made switch
+  `programmatic-js` on 4.31.0, which is what expo-router 58 tests for, and `programmaticJs` on the
+  5.0 beta. On the beta every switch made from JS read as a tap, so expo-router emitted `tabPress`
+  for it (our scroll-to-top on a tab's reselect listens there); on 4.31.0 only a real tap does.
+- **History:** pinned to `4.31.0-nightly-20261030` for the props, then to `5.0.0-beta.1`
+  (2026-11-06) and `5.0.0-beta.2` (2026-11-28) while `latest` stayed 4.30.1.
+- **Not yet checked on a device.** The swap was typechecked and bundled, not run on iOS: do the
+  update check below, and item 8's tab line in particular.
+- **Later:** on react-native-screens 5.0 stable the marker is a plain export again; item 8 says
+  whether to go back to it.
 
 ### 2. Bar test screens
 
@@ -191,10 +188,13 @@ the end of this doc is the only guard.
   `setContentScrollView(_:for:)`. It finds the controller through the responder chain and the list by
   walking first subviews, and failing that by the nearest list at least half the window tall anywhere
   under it: a SwiftUI list (the settings screens' form, `settings-list.ios.tsx`) sits a few views
-  into its host and not first among them. For that list it also stands in for the marker, which can
-  hold only a React Native scroll view: `tabBar` names the list for the tab bar too (`.all`), and
-  `scrollToTop` (a view function) scrolls it on the tab's reselect, since react-native-screens
-  scrolls only the list its marker holds; `scrolledPast` has it watch the list's offset (KVO) and
+  into its host and not first among them. On a tab ROOT it also stands in for react-native-screens'
+  `ScrollViewMarker`, which is experimental on the stable 4.31 (item 1) and holds only a React
+  Native scroll view: `tabBar` names the list for the tab bar too, on every edge of the screen's
+  controller and of the tab's own, the child of the `UITabBarController` found up the parent chain,
+  which is the controller the marker names. `scrollToTop` (a view function) scrolls the SwiftUI
+  form on the tab's reselect, since react-native-screens scrolls only a React Native list first in
+  line; `scrolledPast` has it watch the list's offset (KVO) and
   report crossings of a threshold, which is how every iOS screen's bar learns to take its material
   (`bar-scrolled.tsx`).
 - **Where:** `apps/mobile/modules/content-scroll-view/`, `src/components/screen-scroll-marker.tsx`, and
@@ -205,12 +205,19 @@ the end of this doc is the only guard.
 - **Status: confirmed on a device.** The bar slides away and restores on the tab roots, the series
   details, the search and the settings pages, the SwiftUI form's included, and the crossings it
   reports drive the pushed pages' material.
+- **Status (2026-12-30): the tab bar's naming is NOT yet confirmed on a device.** Until the move to
+  4.31.0 the marker named a React Native tab root's list to the tab's controller; the anchor does it
+  now, and for the Settings tab as well, whose list was named to the screen's controller alone.
 - **Risks:**
   - It is a convention. A new screen whose list has no marker silently keeps a fixed bar.
   - Series details has layers on one route, so `ScreenScrollActiveContext` makes only the top layer's
     list the named one.
+  - The tab's controller is found by its place, the child of a `UITabBarController`, not by its
+    class. A shell that put another controller between the two would leave the tab bar unnamed,
+    silently: the status bar's tap would stop scrolling the tab's list.
 - **Removed by:** expo-router moving to the newer stack, or the marker reaching stack screens. Worth
-  filing.
+  filing. The `tabBar` half alone could go back to `ScrollViewMarker` on react-native-screens 5.0
+  stable, for the React Native lists; the SwiftUI form would still need it.
 - **Decide:** keep it if the device test passes. If it fails, drop the slide-away rather than move on to
   flattening wrappers screen by screen.
 
@@ -451,6 +458,9 @@ fails silently and only shows here.
 - [ ] **Item 6:** press Read on a series, and open a History row. Both zoom rather than slide.
 - [ ] **Item 7:** hold a series card, release just as the menu opens. Nothing else opens.
 - [ ] **Item 8:** scroll a settings page, a series details page and a Browse root. The bar slides away.
+      Scrolled down on each tab's root, Settings included, tap the status bar: the list scrolls to
+      the top. No soft edge fades in under a tab root's bar. Tap the selected tab on its root: the
+      list scrolls to the top (item 1).
 - [ ] **Item 10:** on a sidebar layout, the grid fills its column with no gap.
 - [ ] **Item 14:** while the bar slides, no row moves under the finger.
 - [ ] **Item 15:** a soft edge backs the status bar once Browse's bar has slid away.

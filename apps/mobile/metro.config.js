@@ -118,20 +118,4 @@ config.server.enhanceMiddleware = (metroMiddleware, server) => {
   };
 };
 
-// react-native-screens 5.0 beta: its web stub for the TurboModule sits in fabric/legacy while the index
-// still imports fabric/NativeScreensModule, which calls TurboModuleRegistry (absent on web) at load.
-// Point web at the stub until a release ships with the two back together.
-const priorResolve = config.resolver.resolveRequest;
-config.resolver.resolveRequest = (context, moduleName, platform) => {
-  const resolve = priorResolve ?? context.resolveRequest;
-  if (
-    platform === 'web' &&
-    moduleName === './fabric/NativeScreensModule' &&
-    /[\\/]react-native-screens[\\/]/.test(context.originModulePath)
-  ) {
-    return resolve(context, './fabric/legacy/NativeScreensModule', platform);
-  }
-  return resolve(context, moduleName, platform);
-};
-
 module.exports = withNotices(config);

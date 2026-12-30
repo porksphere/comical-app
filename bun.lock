@@ -80,7 +80,7 @@
         "react-native-reanimated": "4.7.1",
         "react-native-release-profiler": "^0.4.4",
         "react-native-safe-area-context": "~5.10.1",
-        "react-native-screens": "5.0.0-beta.2",
+        "react-native-screens": "4.31.0",
         "react-native-svg": "15.16.0",
         "react-native-web": "^0.21.4",
         "react-native-webview": "14.0.1",
@@ -110,9 +110,6 @@
         "typescript": "~6.0.3",
       },
     },
-  },
-  "overrides": {
-    "react-native-screens": "5.0.0-beta.2",
   },
   "packages": {
     "2g": ["2g@1.0.1", "", { "peerDependencies": { "typescript": ">=5.8.0" }, "optionalPeers": ["typescript"], "bin": { "2g": "bin/cli.js" } }, "sha512-+uViadKOS/wwR4pFu5g8TPn3QHpKqoX19JHCnp8k/3cLpImdcXozwvZA6Q/5PeW3AcU8neL8faaMidBcv7o8CA=="],
@@ -2257,7 +2254,7 @@
 
     "react-native-safe-area-context": ["react-native-safe-area-context@5.10.1", "", { "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-ax0T3cAHQIhuAjDQpJ9C1Le96aRiM9PF+Kmgg7Y8+mD7QJMEIx04cG0eG3EGUTdvymgOkCrkakgZFwuOIuNQGw=="],
 
-    "react-native-screens": ["react-native-screens@5.0.0-beta.2", "", { "dependencies": { "react-freeze": "^1.0.0", "warn-once": "^0.1.0" }, "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-5gRh3+vOtQKNUo1K2VgsmWG7jx4SxQqWRgSfkvhyWMq3J1FjOv6vsA4UoAWTPMltutU4ud6zbaHzjWsBTax7Fg=="],
+    "react-native-screens": ["react-native-screens@4.31.0", "", { "dependencies": { "react-freeze": "^1.0.0", "warn-once": "^0.1.0" }, "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-PbTiP2fN+KTgTOYNnM1f+z2vmK7N67upknSDXw/gIwYynbGX70Ghe/gdFsu6ABuEfbwTAg87Pue5fd7vpLPLBw=="],
 
     "react-native-skia-android": ["react-native-skia-android@154.0.0", "", {}, "sha512-brjJaJcrYguSOwdbvMBlh+tHJdIvzOMUZSjTmIpiIe4/V9x0HsBZM9sy3q32+WGoSPWibylR7hbDmaO12EYAUA=="],
 
