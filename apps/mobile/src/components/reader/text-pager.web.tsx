@@ -3,6 +3,9 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { parseTextChapterMessage, textChapterHtml } from '@/components/reader/text-chapter-html';
 import type { TextPagerHandle, TextPagerProps } from '@/components/reader/text-pager';
 
+/** How long a chapter is given to be counted before the count is given up on. */
+const COUNT_MS = 5000;
+
 /**
  * A chapter of text in a browser: the same document the phones put in a web view, in a frame that
  * can run its script and nothing else. It has no origin of its own, so it can reach neither the
@@ -10,7 +13,7 @@ import type { TextPagerHandle, TextPagerProps } from '@/components/reader/text-p
  * drawn from pictures of the pages, which a browser does not give.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
-  { text, start, layout, onReady, onPage, onTap, onEdge, before = null, after = null, onCross, onSelecting, marks, chrome, onPick, onMarkTap },
+  { text, start, layout, onReady, onPage, book = null, onTap, onEdge, before = null, after = null, onCross, onSelecting, marks, chrome, onPick, onMarkTap },
   ref,
 ) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -26,12 +29,21 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       marks,
       chrome,
       around: { before, after },
+      book,
       // A browser raises no menu over a selection that the app could add to.
       ownMenu: true,
     }),
   );
-  const call = (reader: 'turn' | 'go' | 'set' | 'marks' | 'show' | 'chrome' | 'around', ...args: unknown[]) =>
+  const call = (reader: 'turn' | 'go' | 'set' | 'marks' | 'show' | 'chrome' | 'around' | 'book' | 'count', ...args: unknown[]) =>
     frame.current?.contentWindow?.postMessage({ reader, args }, '*');
+  const numbered = useRef(book);
+  useEffect(() => {
+    if (numbered.current === book) return;
+    numbered.current = book;
+    call('book', book);
+  }, [book]);
+  const tokens = useRef(0);
+  const counting = useRef(new Map<number, (columns: number | null) => void>());
   const sent = useRef(layout);
   useEffect(() => {
     if (sent.current === layout) return;
@@ -67,6 +79,18 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       turn: (step) => call('turn', step),
       goTo: (page, animated = false) => call('go', page, animated),
       goToPlace: (place) => call('show', place),
+      count: (blocks) =>
+        new Promise<number | null>((resolve) => {
+          if (!frame.current?.contentWindow) return resolve(null);
+          const token = ++tokens.current;
+          const done = (columns: number | null) => {
+            if (!counting.current.delete(token)) return;
+            resolve(columns);
+          };
+          counting.current.set(token, done);
+          setTimeout(() => done(null), COUNT_MS);
+          call('count', token, blocks);
+        }),
     }),
     [],
   );
@@ -79,8 +103,10 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       if (message.type === 'ready') {
         // Marked since the document was built: it opened with the marks of then.
         call('marks', latestMarks.current);
-        onReady({ page: message.page, pages: message.pages });
-      } else if (message.type === 'page') onPage({ page: message.page, pages: message.pages });
+        call('book', numbered.current);
+        onReady({ page: message.page, pages: message.pages, columns: message.columns, stamp: message.stamp });
+      } else if (message.type === 'page') onPage({ page: message.page, pages: message.pages, columns: message.columns, stamp: message.stamp });
+      else if (message.type === 'counted') counting.current.get(message.token)?.(message.stamp === sent.current.stamp ? message.columns : null);
       else if (message.type === 'tap') onTap();
       else if (message.type === 'edge') onEdge(message.step);
       else if (message.type === 'cross') onCross(message.step);

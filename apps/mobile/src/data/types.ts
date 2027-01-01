@@ -91,6 +91,10 @@ export type Chapter = {
   /** What the chapter is made of (the contract's `content`): `text` is prose, read by the text
    *  reader and never asked for pages. Absent is pages. */
   content?: ContentKind;
+  /** The book published whole that the chapter is of (the contract's `book`), the same on each of
+   *  its chapters: the reader numbers their pages through the book. Absent on a chapter released
+   *  on its own. */
+  book?: string;
 };
 
 /**

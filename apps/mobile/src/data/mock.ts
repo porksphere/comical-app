@@ -906,6 +906,7 @@ function workChapters(seriesId: string, w: Work): Chapter[] {
     languageCode: w.languageCode ?? 'en',
     date: now - i * spacing,
     ...(c.blocks ? { content: 'text' as const } : { pageCount: c.pages }),
+    ...(c.blocks && w.whole && { book: seriesId }),
     read: i >= unread,
   }));
 }

@@ -408,6 +408,13 @@ export function SeriesReaderPage({
   const languageCode = text?.languageCode;
   const prevName = prevChapter?.name;
   const nextName = nextChapter?.name;
+  // A chapter of a book published whole is numbered through the book (see `useBookPlace`).
+  const bookOf = content === 'text' ? currentChapter?.book : undefined;
+  const textBook = useMemo(() => {
+    if (!bookOf) return null;
+    const parts = contents.filter((c) => c.book === bookOf && c.content === 'text').map((c) => c.id);
+    return parts.length > 1 ? { key: bookOf, chapters: parts } : null;
+  }, [bookOf, contents]);
   const textBefore = useMemo(
     () =>
       isText && prevText && prevText.writingMode === writingMode && prevText.languageCode === languageCode
@@ -1646,6 +1653,7 @@ export function SeriesReaderPage({
               ref={paneRef}
               before={textBefore}
               after={textAfter}
+              book={textBook}
               text={text}
               start={target.start}
               startPlace={target.place}

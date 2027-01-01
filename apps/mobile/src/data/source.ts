@@ -501,6 +501,7 @@ function toChapterList(list: api.ApiChapter[]): SeriesListResult {
     ...(c.languageCode !== undefined && { languageCode: c.languageCode }),
     ...(c.pageCount !== undefined && { pageCount: c.pageCount }),
     ...(c.content !== undefined && { content: c.content }),
+    ...(c.book !== undefined && { book: c.book }),
   }));
   // The Read label mirrors the Read button's target: the first chapter in reading
   // order (by number), not the raw array's first element (a newest-first layout the

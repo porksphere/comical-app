@@ -199,6 +199,17 @@ hold it together:
   number, so neither the navigator nor the page count is drawn over it. Where the read stands is
   still said outside the document, unseen (`reader.text.page`): for a screen reader, and for a
   flow, which cannot read inside the web view.
+- **A book published whole is numbered through; a chapter released on its own is numbered alone.**
+  Which it is is the bridge's to say (`Chapter.book`, the same on every chapter of one book):
+  nothing else tells a volume's chapters from a serial's. A book's pages exist only as some screen
+  sets them, so they are counted here: the pager is handed each other chapter's text, nearest
+  first, and sets it in a leaf nobody sees (`reader.count`, in the copy that is pictured where
+  there is one), and when the last is counted the folios change from the chapter's count to the
+  book's (`useBookPlace`, `reader.book`). Counts are kept while the app runs, by book and by
+  layout (`bookCounts`), so the next chapter opens numbered and a screen folded back finds its
+  count. Every count carries the layout it was made on (`stamp`): one made before a change of
+  size or type is of other pages and is dropped. A picture not yet loaded is counted at no height,
+  so a book with plates may be a page out until its chapters have been opened.
 - **A chapter is a document of its own, and the turn between two is still a page turned.** A
   chapter's pages are counted only once it is laid out, so chapters are not stitched into one run:
   each has its own document and its own pane, mounted anew (`paneKey`). What joins them is one

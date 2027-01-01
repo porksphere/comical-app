@@ -20,9 +20,10 @@ import { ThemedText } from '@/components/themed-text';
 import { PassageNoteForm } from '@/components/reader/passage-note-form';
 import type { TextChapterLayout, TextNeighbour, TextPlace } from '@/components/reader/text-chapter-html';
 import { marksOf, rangeOf } from '@/components/reader/text-marks';
-import { TextPager, type TextMarkTap, type TextPagerHandle, type TextPicked } from '@/components/reader/text-pager';
+import { TextPager, type TextMarkTap, type TextPagerAt, type TextPagerHandle, type TextPicked } from '@/components/reader/text-pager';
 import { paperOf, sideMargin, typeOf } from '@/components/reader/text-type';
 import type { ReaderPaneHandle } from '@/components/series/reader-pane';
+import { useBookPlace, type BookChapters } from '@/components/series/use-book-place';
 import { useReadProgress } from '@/components/series/use-read-progress';
 import type { HistoryEntry } from '@/data/types';
 import { useChapterPassages } from '@/hooks/use-chapter-passages';
@@ -86,6 +87,9 @@ export const TextReaderPane = forwardRef<
      *  turn off either end then lands on their page in this pane (see `TextReader`). */
     before?: TextNeighbour | null;
     after?: TextNeighbour | null;
+    /** The book the chapter is of, where it is one published whole: its pages are numbered as the
+     *  book's once the book is counted. A chapter released on its own has none. */
+    book?: BookChapters | null;
     /** In place of `onCrossChapter` for a turn that landed on a neighbour's page here. */
     onCrossed?: (delta: 1 | -1) => void;
     /** The chapter is laid out and drawn. */
@@ -127,6 +131,7 @@ export const TextReaderPane = forwardRef<
     onCrossChapter,
     before,
     after,
+    book,
     onCrossed,
     onDrawn,
     onSkipChapter,
@@ -149,32 +154,36 @@ export const TextReaderPane = forwardRef<
   const vertical = text.writingMode === 'vertical';
 
   const { textSize, textFace, textSpacing, textJustify, pageCountWhenHidden } = settings;
-  const layout = useMemo<TextChapterLayout>(
-    () => ({
-      ...typeOf({ textSize, textFace, textSpacing, textJustify }, { vertical, language: text.languageCode }),
+  const layout = useMemo<TextChapterLayout>(() => {
+    const type = typeOf({ textSize, textFace, textSpacing, textJustify }, { vertical, language: text.languageCode });
+    const page = {
       width,
       height,
       marginX: sideMargin({ width, height, left: insets.left, right: insets.right }),
       marginTop: MARGIN_TOP + insets.top,
       marginBottom: MARGIN_BOTTOM + insets.bottom,
       perView: !vertical && width > height && width >= TWO_UP_MIN_WIDTH ? 2 : 1,
+    } as const;
+    return {
+      ...type,
+      ...page,
+      stamp: JSON.stringify([type, page, vertical, text.languageCode ?? '']),
       folios: pageCountWhenHidden,
       title: chapterName || seriesTitle,
       color: paper.color,
       background: paper.background,
       tapTurns: true,
       turnMs: reduceMotion ? 0 : TURN_MS,
-    }),
-    [width, height, insets.left, insets.right, insets.top, insets.bottom, vertical, text.languageCode, textSize, textFace, textSpacing, textJustify, pageCountWhenHidden, chapterName, seriesTitle, paper.color, paper.background, reduceMotion],
-  );
+    };
+  }, [width, height, insets.left, insets.right, insets.top, insets.bottom, vertical, text.languageCode, textSize, textFace, textSpacing, textJustify, pageCountWhenHidden, chapterName, seriesTitle, paper.color, paper.background, reduceMotion]);
 
   // Where the pager stands, once it has laid the chapter out: until then there is no page count.
-  const [at, setAt] = useState<{ page: number; pages: number } | null>(null);
+  const [at, setAt] = useState<TextPagerAt | null>(null);
   const atRef = useRef(at);
   // A read is a page turned, a chapter picked, or a chapter of one page opened (see `ReaderPane`).
   const engaged = useRef(picked || !!startPlace);
   const onReady = useCallback(
-    (next: { page: number; pages: number }) => {
+    (next: TextPagerAt) => {
       atRef.current = next;
       if (next.pages === 1) engaged.current = true;
       setAt(next);
@@ -182,12 +191,14 @@ export const TextReaderPane = forwardRef<
     },
     [onDrawn],
   );
-  const onPage = useCallback((next: { page: number; pages: number }) => {
+  const onPage = useCallback((next: TextPagerAt) => {
     // Laid out anew to another count is not a turn: the same text is still on top.
     if (atRef.current && atRef.current.pages === next.pages && atRef.current.page !== next.page) engaged.current = true;
     atRef.current = next;
     setAt(next);
   }, []);
+
+  const bookPlace = useBookPlace({ book, bridgeId, seriesId, chapterId, stamp: layout.stamp, own: at, pager });
 
   const spot = useCallback(
     () => (recordProgress && engaged.current && atRef.current ? { lastPage: atRef.current.page, pageCount: atRef.current.pages } : null),
@@ -343,6 +354,7 @@ export const TextReaderPane = forwardRef<
           turn={settings.pageTurn === 'curl' && !reduceMotion ? 'curl' : 'slide'}
           onReady={onReady}
           onPage={onPage}
+          book={bookPlace}
           onTap={onToggleChrome}
           onEdge={onEdge}
           before={before}

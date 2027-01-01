@@ -1,4 +1,4 @@
-import type { ChapterText } from '@comical/contract';
+import type { ChapterText, TextBlock } from '@comical/contract';
 import { AlphaType, ColorType, Skia, type SkImage } from '@shopify/react-native-skia';
 import { forwardRef, type ComponentProps, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { findNodeHandle, Platform, StyleSheet, View, type ViewInstance } from 'react-native';
@@ -9,6 +9,7 @@ import {
   parseTextChapterMessage,
   readerCall,
   textChapterHtml,
+  type TextBook,
   type TextChapterLayout,
   type TextChapterMessage,
   type TextMark,
@@ -31,6 +32,8 @@ const SELECTION_TINT = '#007AFF';
  *  read to be drawn where it was sent, before either is given up on. */
 const PICTURE_MS = 1000;
 const SHOW_MS = 600;
+/** How long a chapter is given to be counted before the count is given up on. */
+const COUNT_MS = 5000;
 
 /** The picture of a web view the curl turns: the web view's own snapshot on iOS, and on Android the
  *  web view drawn into a canvas (see `modules/web-view-picture`). Null where neither is linked, and
@@ -54,7 +57,14 @@ export type TextPagerHandle = {
   goTo: (page: number, animated?: boolean) => void;
   /** To the page a point of the text is on. */
   goToPlace: (place: TextPlace) => void;
+  /** The pages another chapter's text comes to, set as this one is now; null where it can't be
+   *  said, or the layout changed under the count. */
+  count: (blocks: TextBlock[]) => Promise<number | null>;
 };
+
+/** Where the pager stands: the page and the pages a turn turns, the pages a book counts (two to a
+ *  turn side by side), and the layout they were counted on (`TextChapterLayout.stamp`). */
+export type TextPagerAt = { page: number; pages: number; columns: number; stamp: string };
 
 export type TextPagerProps = {
   text: ChapterText;
@@ -65,9 +75,12 @@ export type TextPagerProps = {
    *  of the pages; where none can be taken (the web build, Reduce Motion) the pages slide. */
   turn: 'slide' | 'curl';
   /** Laid out, and first drawn: where it opened, and how many pages the chapter came to. */
-  onReady: (at: { page: number; pages: number }) => void;
+  onReady: (at: TextPagerAt) => void;
   /** Now at another page, or laid out anew to another count. */
-  onPage: (at: { page: number; pages: number }) => void;
+  onPage: (at: TextPagerAt) => void;
+  /** Where the chapter lies in its book, once the book's pages are counted: its pages are then
+   *  numbered as the book's. */
+  book?: TextBook | null;
   /** A tap the pager turned nothing for: the middle of the page. */
   onTap: () => void;
   /** A turn past the last page (1) or the first (-1), where no chapter lies beside this one. */
@@ -110,7 +123,7 @@ const MENU_ITEMS = [
  * selection and all, until a turn lands.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
-  { text, start, layout, turn, onReady, onPage, onTap, onEdge, before = null, after = null, onCross, onSelecting, marks, chrome, onPick, onMarkTap },
+  { text, start, layout, turn, onReady, onPage, book = null, onTap, onEdge, before = null, after = null, onCross, onSelecting, marks, chrome, onPick, onMarkTap },
   ref,
 ) {
   const web = useRef<WebView<object>>(null);
@@ -132,8 +145,17 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       hostTurns: curls,
       marks,
       around: { before, after },
+      book,
     }),
   );
+  const numbered = useRef(book);
+  useEffect(() => {
+    if (numbered.current === book) return;
+    numbered.current = book;
+    const call = readerCall('book', book);
+    web.current?.injectJavaScript(call);
+    understudy.current?.injectJavaScript(call);
+  }, [book]);
   const beside = useRef({ before, after });
   useEffect(() => {
     const was = beside.current;
@@ -180,6 +202,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       view.injectJavaScript(`${readerCall('go', page, false)} ${readerCall('drawn', token)}`);
     });
   }, []);
+  const counting = useRef(new Map<number, (columns: number | null) => void>());
   const understudyReady = useRef<{ promise: Promise<void>; resolve: () => void } | null>(null);
   const whenUnderstudyReady = useCallback(() => {
     if (!understudyReady.current) {
@@ -233,11 +256,33 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   );
   const slide = useCallback((step: 1 | -1) => web.current?.injectJavaScript(readerCall('turn', step)), []);
 
+  // Counted by the copy nobody reads where there is one, so the page being read is not held up.
+  const count = useCallback(
+    async (blocks: TextBlock[]) => {
+      if (curls) await Promise.race([whenUnderstudyReady().promise, new Promise((done) => setTimeout(done, PICTURE_MS))]);
+      const view = (curls && understudy.current) || web.current;
+      return new Promise<number | null>((resolve) => {
+        if (!view) return resolve(null);
+        const token = ++tokens.current;
+        const done = (columns: number | null) => {
+          if (!counting.current.delete(token)) return;
+          resolve(columns);
+        };
+        counting.current.set(token, done);
+        setTimeout(() => done(null), COUNT_MS);
+        view.injectJavaScript(readerCall('count', token, blocks));
+      });
+    },
+    [curls, whenUnderstudyReady],
+  );
+
   const corners = useViewportCorners(layout.width, layout.height);
-  // A picture of a page is of its marks too: marked anew, the pages are pictured anew.
+  // A picture of a page is of its marks and its number too: marked or numbered anew, the pages
+  // are pictured anew.
   const layoutKey = useMemo(
-    () => `${JSON.stringify(layout)}|${marks.map((m) => (m.note ? `${m.key}n` : m.key)).join(',')}|${before?.title ?? ''}|${after?.title ?? ''}`,
-    [layout, marks, before, after],
+    () =>
+      `${JSON.stringify(layout)}|${marks.map((m) => (m.note ? `${m.key}n` : m.key)).join(',')}|${before?.title ?? ''}|${after?.title ?? ''}|${book ? `${book.start}/${book.total}` : ''}`,
+    [layout, marks, before, after, book],
   );
   const curl = useTextCurl({
     on: curls,
@@ -270,8 +315,9 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
         if (curls) curl.jump();
         web.current?.injectJavaScript(readerCall('show', place));
       },
+      count,
     }),
-    [curls, curl],
+    [curls, curl, count],
   );
 
   const shared = {
@@ -304,12 +350,16 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
             web.current?.injectJavaScript(readerCall('chrome', bars.current));
             // Marked since the document was built: it opened with the marks of then.
             web.current?.injectJavaScript(readerCall('marks', latestMarks.current));
+            web.current?.injectJavaScript(readerCall('book', numbered.current));
             place(message);
-            onReady({ page: message.page, pages: message.pages });
+            onReady({ page: message.page, pages: message.pages, columns: message.columns, stamp: message.stamp });
             break;
           case 'page':
             place(message);
-            onPage({ page: message.page, pages: message.pages });
+            onPage({ page: message.page, pages: message.pages, columns: message.columns, stamp: message.stamp });
+            break;
+          case 'counted':
+            counting.current.get(message.token)?.(message.stamp === layout.stamp ? message.columns : null);
             break;
           case 'cross':
             // As the curl counts, the pages beside the chapter are its first and its last.
@@ -366,8 +416,10 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
                 const message = parseTextChapterMessage(e.nativeEvent.data);
                 if (message?.type === 'ready') {
                   understudy.current?.injectJavaScript(readerCall('marks', latestMarks.current));
+                  understudy.current?.injectJavaScript(readerCall('book', numbered.current));
                   whenUnderstudyReady().resolve();
                 } else if (message?.type === 'drawn') waiting.current.get(message.token)?.(message.page);
+                else if (message?.type === 'counted') counting.current.get(message.token)?.(message.stamp === layout.stamp ? message.columns : null);
               }}
             />
           </View>

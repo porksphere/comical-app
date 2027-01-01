@@ -45,6 +45,9 @@ export type Work = Pick<SeriesEntry, 'coverForm' | 'readingDirection'> & {
   /** A novel's text: how its lines run, and the language it is in. */
   writingMode?: TextWritingMode;
   languageCode?: string;
+  /** A novel published whole, its chapters the parts of one book; without it each is a release
+   *  of its own, as a serial's are. */
+  whole?: boolean;
 };
 
 /** Pepper&Carrot's episodes as published, with each one's page count (the title and credits
@@ -227,6 +230,7 @@ export const PROSE_WORKS: Work[] = [
     art: [],
     writingMode: 'horizontal',
     languageCode: 'en',
+    whole: true,
   },
   {
     id: 'the-cat',

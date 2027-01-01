@@ -30,6 +30,7 @@ const OPTIONS: TextChapterOptions = {
   background: '#ffffff',
   tapTurns: true,
   turnMs: 260,
+  stamp: 'narrow',
 };
 
 describe('textChapterHtml', () => {
@@ -122,12 +123,41 @@ describe('the pages beside a chapter', () => {
   });
 });
 
+describe('a count of pages', () => {
+  test('says the pages a turn turns and the pages a book counts, and the layout they were counted on', () => {
+    expect(parseTextChapterMessage({ type: 'page', page: 1, pages: 4, columns: 7, stamp: 'wide' })).toMatchObject({
+      pages: 4,
+      columns: 7,
+      stamp: 'wide',
+    });
+    // Fewer pages than turns is no count at all: each turn shows at least one.
+    expect(parseTextChapterMessage({ type: 'page', page: 1, pages: 4, columns: 2 })).toMatchObject({ columns: 4 });
+  });
+
+  test('of another chapter comes back under the token it was asked with', () => {
+    expect(parseTextChapterMessage('{"type":"counted","token":3,"columns":12,"stamp":"wide"}')).toEqual({
+      type: 'counted',
+      token: 3,
+      columns: 12,
+      stamp: 'wide',
+    });
+    expect(parseTextChapterMessage({ type: 'counted', token: 3, columns: 0 })).toBeNull();
+    expect(parseTextChapterMessage({ type: 'counted', columns: 4 })).toBeNull();
+  });
+
+  test('where a chapter lies in its book is carried into the document as it opens', () => {
+    expect(textChapterHtml({ ...OPTIONS, book: { start: 40, total: 310 } })).toContain('"book":{"start":40,"total":310}');
+  });
+});
+
 describe('parseTextChapterMessage', () => {
   test('reads what the document sends, as text or as it was', () => {
     expect(parseTextChapterMessage('{"type":"ready","page":2,"pages":9,"painted":31}')).toEqual({
       type: 'ready',
       page: 2,
       pages: 9,
+      columns: 9,
+      stamp: '',
       before: false,
       after: false,
       painted: 31,
@@ -136,6 +166,8 @@ describe('parseTextChapterMessage', () => {
       type: 'page',
       page: 0,
       pages: 1,
+      columns: 1,
+      stamp: '',
       before: false,
       after: false,
       painted: 0,

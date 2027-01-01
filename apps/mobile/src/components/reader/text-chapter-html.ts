@@ -13,7 +13,9 @@
  * alone: it is the app's.
  *
  * To the app, as JSON through `ReactNativeWebView.postMessage` (or to the parent window):
- *   { type: 'ready' | 'page', page, pages, painted }   laid out, or now at another page
+ *   { type: 'ready' | 'page', page, pages, columns, stamp, painted }  laid out, or now at another page
+ *   { type: 'counted', token, columns, stamp }               asked for with \`count(token, blocks)\`: the pages
+ *                                                      that text comes to, set as this chapter is
  *   { type: 'tap', zone: 'left' | 'center' | 'right' } a tap that turned nothing
  *   { type: 'drawn', token, page, pages }              asked for with \`drawn(token)\`: what the
  *                                                      document showed by then is on the screen
@@ -23,12 +25,13 @@
  *                                                      picked: the passage it was picked for
  *   { type: 'mark', key, x, y, width, height }         a tap on a marked passage, and where it is
  * From the app, `window.reader`: `turn(step)`, `go(page, animated)`, `show(place)`, `set(options)`,
- * `drawn(token)`, `marks(list)`, `pick(key)`, `chrome(on)`, `around(step, chapter)`. A browser's
- * parent posts `{ reader: 'turn' | 'go' | 'set' | 'marks' | 'chrome' | 'around', args: [...] }`
+ * `drawn(token)`, `marks(list)`, `pick(key)`, `chrome(on)`, `around(step, chapter)`, `book(where)`,
+ * `count(token, blocks)`. A browser's parent posts `{ reader: <one of those>, args: [...] }`
  * instead.
  *
  * Each page carries its folios, as a printed one does: the chapter's name over the rows and the
- * page's number of the chapter's under them, and, two pages to a view, how many pages are left
+ * page's number of the chapter's under them (of the whole book's, where the app has counted the
+ * book and says where the chapter lies in it: `book`), and, two pages to a view, how many pages are left
  * over the second. They are part of the page and turn with it. Those over the rows are put away
  * while the app's bar is over them (`chrome`).
  *
@@ -84,6 +87,10 @@ export type TextChapterLayout = {
   tapTurns: boolean;
   /** How long a turn slides for, in milliseconds. 0 is no slide. */
   turnMs: number;
+  /** The app's name for everything here that decides where a page breaks. It comes back with
+   *  every count of pages, which is how a count made before a change of layout is told from one
+   *  made after. */
+  stamp: string;
 };
 
 /** A passage the reader marked. `key` is the app's name for it, handed back when it is tapped. */
@@ -91,6 +98,10 @@ export type TextMark = { key: string; from: TextPlace; to: TextPlace; text: stri
 
 /** The items of the menu over a selection. */
 export type TextPick = 'highlight' | 'note';
+
+/** Where a chapter lies in the book it is of, in pages as this screen sets them: how many come
+ *  before its first, and how many the book has. */
+export type TextBook = { start: number; total: number };
 
 /** A chapter beside the one being read: its text, and the name its pages carry. */
 export type TextNeighbour = { blocks: TextBlock[]; title: string };
@@ -113,11 +124,15 @@ export type TextChapterOptions = TextChapterLayout & {
   chrome?: boolean;
   /** The chapters before and after, as the chapter opens. Later, `around(step, chapter)`. */
   around?: { before?: TextNeighbour | null; after?: TextNeighbour | null };
+  /** The pages are numbered as the book's, not the chapter's. Later, `book(where)`. */
+  book?: TextBook | null;
 };
 
 export type TextChapterMessage =
-  | { type: 'ready'; page: number; pages: number; before: boolean; after: boolean; painted: number }
-  | { type: 'page'; page: number; pages: number; before: boolean; after: boolean; painted: number }
+  | { type: 'ready'; page: number; pages: number; columns: number; stamp: string; before: boolean; after: boolean; painted: number }
+  | { type: 'page'; page: number; pages: number; columns: number; stamp: string; before: boolean; after: boolean; painted: number }
+  /** The pages a text came to (`count`). `pages` above are views, which hold two of these side by side. */
+  | { type: 'counted'; token: number; columns: number; stamp: string }
   /** Landed on the page beside the chapter: the last of the one before (-1), the first of the next. */
   | { type: 'cross'; step: 1 | -1 }
   | { type: 'tap'; zone: 'left' | 'center' | 'right' }
@@ -152,10 +167,15 @@ export function parseTextChapterMessage(data: unknown): TextChapterMessage | nul
         type: m.type,
         page: m.page,
         pages: m.pages,
+        columns: whole(m.columns) && m.columns >= m.pages ? m.columns : m.pages,
+        stamp: typeof m.stamp === 'string' ? m.stamp : '',
         before: m.before === true,
         after: m.after === true,
         painted: typeof m.painted === 'number' ? m.painted : 0,
       };
+    case 'counted':
+      if (!whole(m.token) || !whole(m.columns) || m.columns < 1) return null;
+      return { type: 'counted', token: m.token, columns: m.columns, stamp: typeof m.stamp === 'string' ? m.stamp : '' };
     case 'cross':
       return m.step === 1 || m.step === -1 ? { type: 'cross', step: m.step } : null;
     case 'tap':
@@ -239,8 +259,11 @@ const SCRIPT = `
   }
   var folios = [folioOf(live), folioOf(spare)];
   if (o.chrome) document.getElementById('stage').className = 'chrome';
-  // The folios of the view a leaf shows: of this chapter, or of one beside it.
-  function number(folio, at, columns, title) {
+  // Where the chapter lies in its book, once the app has counted the book.
+  var book = o.book || null;
+  // The folios of the view a leaf shows: of this chapter, or of one beside it, which lies
+  // \`lead\` pages from this one's first.
+  function number(folio, at, columns, title, lead) {
     folio.box.style.display = o.folios ? '' : 'none';
     if (!o.folios) return;
     var per = o.vertical ? 1 : (o.perView || 1);
@@ -259,7 +282,7 @@ const SCRIPT = `
       head.style.top = (o.marginTop - 21) + 'px';
       foot.style.top = (o.height - o.marginBottom + 13) + 'px';
       head.textContent = i === 0 ? title || '' : left > 1 ? left + ' pages left in chapter' : left === 1 ? '1 page left in chapter' : '';
-      foot.textContent = (column + 1) + ' of ' + columns;
+      foot.textContent = book ? (book.start + lead + column + 1) + ' of ' + book.total : (column + 1) + ' of ' + columns;
     }
   }
 
@@ -269,16 +292,13 @@ const SCRIPT = `
     else if (window.parent !== window) window.parent.postMessage(text, '*');
   }
   function report(type) {
-    post({ type: type, page: page, pages: pages, before: !!ends[-1], after: !!ends[1], painted: Math.round(performance.now()) });
+    post({ type: type, page: page, pages: pages, columns: columns, stamp: o.stamp || '', before: !!ends[-1], after: !!ends[1], painted: Math.round(performance.now()) });
   }
 
   // The chapters either side: each a leaf, its rows, and the page of them a turn comes to.
   var ends = {};
-  function around(step, chapter) {
-    var was = ends[step];
-    if (was) was.leaf.parentNode.removeChild(was.leaf);
-    delete ends[step];
-    if (!chapter || !chapter.blocks) return;
+  // A leaf nobody sees, with another chapter's text set in it as this one's is.
+  function leafOf(blocks) {
     var leaf = document.createElement('div');
     leaf.className = 'leaf end';
     var rows = document.createElement('div');
@@ -286,19 +306,28 @@ const SCRIPT = `
     leaf.appendChild(rows);
     var own = {};
     for (var k in o) own[k] = o[k];
-    own.blocks = chapter.blocks;
+    own.blocks = blocks;
     buildFlow(rows, own);
     live.parentNode.appendChild(leaf);
-    ends[step] = { step: step, leaf: leaf, rows: rows, folio: folioOf(leaf), title: chapter.title || '' };
+    return { leaf: leaf, rows: rows };
   }
+  function around(step, chapter) {
+    var was = ends[step];
+    if (was) was.leaf.parentNode.removeChild(was.leaf);
+    delete ends[step];
+    if (!chapter || !chapter.blocks) return;
+    var made = leafOf(chapter.blocks);
+    ends[step] = { step: step, leaf: made.leaf, rows: made.rows, folio: folioOf(made.leaf), title: chapter.title || '', at: 0, count: 1 };
+  }
+  function numberEnd(end) { number(end.folio, end.at, end.count, end.title, end.step < 0 ? -end.count : columns); }
   function layEnd(end) {
     end.leaf.style.background = o.background;
     layFlow(end.rows, o);
     var per = o.vertical ? 1 : (o.perView || 1);
-    var count = countColumns(end.rows, o);
-    var at = end.step > 0 ? 0 : Math.ceil(count / per) - 1;
-    end.rows.style.transform = o.vertical ? 'translateY(' + (-at * o.height) + 'px)' : 'translateX(' + (-at * viewOf(o)) + 'px)';
-    number(end.folio, at, count, end.title);
+    end.count = countColumns(end.rows, o);
+    end.at = end.step > 0 ? 0 : Math.ceil(end.count / per) - 1;
+    end.rows.style.transform = o.vertical ? 'translateY(' + (-end.at * o.height) + 'px)' : 'translateX(' + (-end.at * viewOf(o)) + 'px)';
+    numberEnd(end);
   }
   // The chapter beside this one that a page past its ends is of, or null for a page of this one.
   function endAt(at) { return (at < 0 ? ends[-1] : at >= pages ? ends[1] : null) || null; }
@@ -316,7 +345,7 @@ const SCRIPT = `
   }
   function show(which, at) {
     which.style.transform = o.vertical ? 'translateY(' + (-at * o.height) + 'px)' : 'translateX(' + (-at * viewOf(o)) + 'px)';
-    number(folios[which === flow ? 0 : 1], at, columns, o.title);
+    number(folios[which === flow ? 0 : 1], at, columns, o.title, 0);
   }
   function lay() {
     document.body.style.color = o.color;
@@ -744,6 +773,22 @@ const SCRIPT = `
     },
     pick: pick,
     chrome: function (on) { document.getElementById('stage').className = on ? 'chrome' : ''; },
+    // Where the chapter lies in its book, or null for its own count: only the numbers change.
+    // A page turning or held by a finger is left where it is, and takes its number as it lands.
+    book: function (where) {
+      book = where || null;
+      if (ends[-1]) numberEnd(ends[-1]);
+      if (ends[1]) numberEnd(ends[1]);
+      if (!turning && !staged) rest();
+    },
+    // The pages another chapter's text comes to on this screen, at this size.
+    count: function (token, blocks) {
+      var made = leafOf(blocks || []);
+      layFlow(made.rows, o);
+      var count = countColumns(made.rows, o);
+      made.leaf.parentNode.removeChild(made.leaf);
+      post({ type: 'counted', token: token, columns: count, stamp: o.stamp || '' });
+    },
     // The chapter before (-1) or after (1) is here, or is another, or is gone.
     around: function (step, chapter) {
       if (turning) land(turning.to);
@@ -813,6 +858,9 @@ export function textChapterHtml(options: TextChapterOptions): string {
 }
 
 /** The script that calls one of `window.reader`'s, for a web view to run. */
-export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn' | 'marks' | 'pick' | 'show' | 'chrome' | 'around', ...args: unknown[]): string {
+export function readerCall(
+  name: 'turn' | 'go' | 'set' | 'drawn' | 'marks' | 'pick' | 'show' | 'chrome' | 'around' | 'book' | 'count',
+  ...args: unknown[]
+): string {
   return `window.reader && window.reader.${name}(${args.map(scriptJson).join(', ')}); true;`;
 }
