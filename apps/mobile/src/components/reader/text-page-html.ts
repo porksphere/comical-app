@@ -64,6 +64,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-text-size-adjust
 #flow .emphasis { -webkit-text-emphasis: sesame; text-emphasis: sesame; }
 #flow .upright { -webkit-text-combine: horizontal; text-combine-upright: all; }
 rt { font-size: 0.5em; }
+::highlight(mark) { background-color: rgba(255, 204, 0, 0.45); }
 `;
 
 // Runs in the page. Kept to what every web view the app supports understands.
@@ -135,6 +136,54 @@ const SCRIPT = `
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(report, report);
   else report();
+
+  // The selection as it last stood: a menu may drop it before its item's word reaches the page.
+  var last = null;
+  document.addEventListener('selectionchange', function () {
+    var selection = window.getSelection();
+    if (selection && selection.rangeCount && !selection.isCollapsed) last = selection.getRangeAt(0).cloneRange();
+  });
+  // Where a point of the text is: which block, and how many of its characters come before,
+  // readings beside the characters not counted. What a mark is kept by, whatever the page size.
+  function place(container, offset) {
+    var block = container;
+    while (block && block.parentNode !== flow) block = block.parentNode;
+    if (!block) return null;
+    var before = document.createRange();
+    before.setStart(block, 0);
+    before.setEnd(container, offset);
+    var walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    var count = 0;
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.parentNode.nodeName === 'RT') continue;
+      if (node === container) { count += offset; break; }
+      if (before.comparePoint(node, node.length) > 0) break;
+      count += node.length;
+    }
+    return { block: Array.prototype.indexOf.call(flow.children, block), offset: count };
+  }
+  var paint = null;
+  if (typeof Highlight === 'function' && window.CSS && CSS.highlights) {
+    paint = new Highlight();
+    CSS.highlights.set('mark', paint);
+  }
+  window.mark = function (kind) {
+    var marked = null;
+    if (last) {
+      if (paint) paint.add(last);
+      marked = {
+        text: String(last).slice(0, 48),
+        from: place(last.startContainer, last.startOffset),
+        to: place(last.endContainer, last.endOffset),
+        painted: !!paint
+      };
+      window.getSelection().removeAllRanges();
+      last = null;
+    }
+    var message = JSON.stringify({ kind: kind, marked: marked });
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(message);
+  };
 })();
 `;
 

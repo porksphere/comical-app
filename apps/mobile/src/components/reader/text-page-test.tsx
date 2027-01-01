@@ -25,6 +25,7 @@ import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWindowSize } from '@/hooks/use-window-size';
 
+import { SelectionMenuView, type SelectionMenuItem } from '../../../modules/selection-menu';
 import WebViewPicture from '../../../modules/web-view-picture';
 
 /**
@@ -38,6 +39,10 @@ import WebViewPicture from '../../../modules/web-view-picture';
  * (`modules/web-view-picture`): its own snapshot on iOS; on Android a copy of its part of the
  * window, and the web view drawing itself, since the curl's picture is expected to come out empty
  * there. Each picture is timed, measured for ink, and can be laid over the page to compare by eye.
+ *
+ * Text selected on a page is the system's: its handles and highlight in the system's blue, and its
+ * menu with Highlight and Add Note ahead of Copy, Look Up and Translate (`modules/selection-menu`).
+ * Either paints the selection on the page and reports where in the chapter it lies.
  */
 
 type Cell = { key: string; label: string; vertical: boolean; page: number };
@@ -125,6 +130,21 @@ if (picture) {
   WAYS.push({ id: 'draw', name: "The web view's own drawing", button: 'Picture, as the web view draws itself', take: (view) => modulePicture(picture, view) });
 }
 
+const MENU: SelectionMenuItem[] = [
+  { key: 'highlight', label: 'Highlight' },
+  { key: 'note', label: 'Add Note' },
+];
+// The system's blue on a light page. Inside the tabs a view is otherwise handed the tab bar's
+// accent, white in the dark, which leaves a selection on a white page all but invisible.
+const SELECTION_TINT = '#007AFF';
+
+type Place = { block: number; offset: number } | null;
+type Marked = { text: string; from: Place; to: Place; painted: boolean } | null;
+
+function placeName(place: Place): string {
+  return place ? `block ${place.block + 1} character ${place.offset}` : 'nowhere';
+}
+
 /** Two frames on: what was set is on screen. */
 function drawn(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -136,6 +156,7 @@ function PageCell({
   height,
   touches,
   onPainted,
+  onMarked,
   onView,
 }: {
   cell: Cell;
@@ -143,10 +164,47 @@ function PageCell({
   height: number;
   touches: boolean;
   onPainted: (key: string, painted: Painted) => void;
+  onMarked: (line: string) => void;
   onView: (key: string, view: ViewInstance | null) => void;
 }) {
+  const web = useRef<WebView<object>>(null);
   const [mounted] = useState(() => performance.now());
   const html = useMemo(() => htmlOf(cell, width, height), [cell, width, height]);
+  const page = (
+    <WebView
+      ref={web}
+      testID={`text-page-test.page.${cell.key}`}
+      source={{ html, baseUrl: 'about:blank' }}
+      originWhitelist={['about:blank']}
+      scrollEnabled={false}
+      bounces={false}
+      overScrollMode="never"
+      showsHorizontalScrollIndicator={false}
+      showsVerticalScrollIndicator={false}
+      setSupportMultipleWindows={false}
+      style={[styles.web, { backgroundColor: PAGE.background }]}
+      onMessage={(e) => {
+        let message: { painted?: number; pages?: number; kind?: string; marked?: Marked };
+        try {
+          message = JSON.parse(e.nativeEvent.data) as typeof message;
+        } catch {
+          return;
+        }
+        if (typeof message.kind === 'string') {
+          const name = MENU.find((item) => item.key === message.kind)?.label ?? message.kind;
+          const marked = message.marked;
+          onMarked(
+            marked
+              ? `${name} on ${cell.label}: "${marked.text}", from ${placeName(marked.from)} to ${placeName(marked.to)}, ${marked.painted ? 'painted on the page' : 'not painted, this web view cannot'}`
+              : `${name} on ${cell.label}: the page had no selection to mark`,
+          );
+          return;
+        }
+        if (typeof message.painted !== 'number' || typeof message.pages !== 'number') return;
+        onPainted(cell.key, { shown: Math.round(performance.now() - mounted), own: message.painted, pages: message.pages });
+      }}
+    />
+  );
   return (
     <View
       collapsable={false}
@@ -155,28 +213,17 @@ function PageCell({
         return () => onView(cell.key, null);
       }}
       style={{ width, height, backgroundColor: PAGE.background, pointerEvents: touches ? 'auto' : 'none' }}>
-      <WebView
-        testID={`text-page-test.page.${cell.key}`}
-        source={{ html, baseUrl: 'about:blank' }}
-        originWhitelist={['about:blank']}
-        scrollEnabled={false}
-        bounces={false}
-        overScrollMode="never"
-        showsHorizontalScrollIndicator={false}
-        showsVerticalScrollIndicator={false}
-        setSupportMultipleWindows={false}
-        style={[styles.web, { backgroundColor: PAGE.background }]}
-        onMessage={(e) => {
-          let message: { painted?: number; pages?: number };
-          try {
-            message = JSON.parse(e.nativeEvent.data) as typeof message;
-          } catch {
-            return;
-          }
-          if (typeof message.painted !== 'number' || typeof message.pages !== 'number') return;
-          onPainted(cell.key, { shown: Math.round(performance.now() - mounted), own: message.painted, pages: message.pages });
-        }}
-      />
+      {SelectionMenuView ? (
+        <SelectionMenuView
+          style={styles.web}
+          items={MENU}
+          {...(Platform.OS === 'ios' ? { tint: SELECTION_TINT } : null)}
+          onItem={(e) => web.current?.injectJavaScript(`window.mark(${JSON.stringify(e.nativeEvent.key)}); true;`)}>
+          {page}
+        </SelectionMenuView>
+      ) : (
+        page
+      )}
     </View>
   );
 }
@@ -209,6 +256,8 @@ export function TextPageTest() {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [showPhoto, setShowPhoto] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const onMarked = useCallback((line: string) => setLines((all) => [...all, line]), []);
 
   const views = useRef(new Map<string, ViewInstance>());
   const onView = useCallback((key: string, view: ViewInstance | null) => {
@@ -302,7 +351,7 @@ export function TextPageTest() {
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={onScrollEnd}>
             {CELLS.map((c) => (
-              <PageCell key={c.key} cell={c} width={width} height={height} touches={touches} onPainted={onPainted} onView={onView} />
+              <PageCell key={c.key} cell={c} width={width} height={height} touches={touches} onPainted={onPainted} onMarked={onMarked} onView={onView} />
             ))}
           </ScrollView>
           {photo && showPhoto && (
