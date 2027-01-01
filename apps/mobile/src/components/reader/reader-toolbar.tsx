@@ -27,6 +27,7 @@ export function ReaderToolbar({
   right,
   trailingWidth = TRAILING_SLOT_W,
   hideBack,
+  paper,
 }: {
   title: string;
   subtitle: string;
@@ -41,6 +42,9 @@ export function ReaderToolbar({
   /** The screen renders its OWN back button persisting across bar modes (series page's
    *  TopBarSwitch) — keep just the spacer here so the titles stay centred. */
   hideBack?: boolean;
+  /** The page under the bar is paper in the reader's own colours (a chapter of prose): the bar is
+   *  shaded with the paper and written in its ink, not white over a shade of black. */
+  paper?: { color: string; background: string };
 }) {
   const insets = useSafeAreaInsets();
   const controls = useWindowControlsInset();
@@ -52,7 +56,7 @@ export function ReaderToolbar({
   return (
     <Animated.View pointerEvents={visible ? 'box-none' : 'none'} style={[styles.wrap, style]}>
       <LinearGradient
-        colors={['rgba(0,0,0,0.78)', 'transparent']}
+        colors={paper ? [paper.background, transparentOf(paper.background)] : ['rgba(0,0,0,0.78)', 'transparent']}
         style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
       />
       <View
@@ -80,16 +84,16 @@ export function ReaderToolbar({
               style={styles.back}
               accessibilityRole="button"
               accessibilityLabel="Close reader">
-              <ChevronLeftIcon color="#fff" />
+              <ChevronLeftIcon color={paper?.color ?? '#fff'} />
             </Pressable>
           )}
         </View>
         <View style={styles.titles}>
-          <ThemedText type="smallBold" numberOfLines={1} style={styles.title}>
+          <ThemedText type="smallBold" numberOfLines={1} style={[styles.title, paper && { color: paper.color }]}>
             {title}
           </ThemedText>
           {!!subtitle && (
-            <ThemedText type="small" numberOfLines={1} style={styles.subtitle}>
+            <ThemedText type="small" numberOfLines={1} style={[styles.subtitle, paper && { color: paper.color, opacity: 0.6 }]}>
               {subtitle}
             </ThemedText>
           )}
@@ -100,6 +104,12 @@ export function ReaderToolbar({
       </View>
     </Animated.View>
   );
+}
+
+/** The same colour, clear: a gradient to plain `transparent` passes through grey on the way. */
+function transparentOf(color: string): string {
+  const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
+  return hex ? `#${hex}00` : 'transparent';
 }
 
 const styles = StyleSheet.create({

@@ -34,12 +34,15 @@ export function SettingsControl({
   seriesKey,
   text = false,
   onOpenChange,
+  color = '#fff',
 }: {
   /** `bridgeId:seriesId` — what the per-series spread shift is stored against. */
   seriesKey: string | null;
   /** The settings of a chapter of prose (see `useReaderSettingsForm`). */
   text?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The gear's colour: white over a page of pictures, the paper's ink over a chapter of prose. */
+  color?: string;
 }) {
   const { ref, open } = useReaderSettingsOverlay(seriesKey, onOpenChange, text);
   return (
@@ -51,7 +54,7 @@ export function SettingsControl({
       style={styles.gear}
       accessibilityRole="button"
       accessibilityLabel="Reader settings">
-      <SettingsIcon color="#fff" size={20} />
+      <SettingsIcon color={color} size={20} />
     </Pressable>
   );
 }

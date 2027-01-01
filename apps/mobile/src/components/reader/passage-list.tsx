@@ -95,7 +95,7 @@ export function PassageList({
 }
 
 /** The reader bar's button for the list, where the bar is the app's own. */
-export function HighlightsControl({ onPress }: { onPress: () => void }) {
+export function HighlightsControl({ onPress, color = '#fff' }: { onPress: () => void; color?: string }) {
   return (
     <Pressable
       testID="reader.highlights.open"
@@ -109,7 +109,7 @@ export function HighlightsControl({ onPress }: { onPress: () => void }) {
       style={styles.control}
       accessibilityRole="button"
       accessibilityLabel="Highlights">
-      <HighlighterIcon color="#fff" size={20} />
+      <HighlighterIcon color={color} size={20} />
     </Pressable>
   );
 }

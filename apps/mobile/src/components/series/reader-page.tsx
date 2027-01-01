@@ -1437,6 +1437,7 @@ export function SeriesReaderPage({
             style={backPersistStyle}
             touchable={chromeVisible}
             onPress={backStepsHome ? leaveReaderForDetails : closeLayer}
+            readerColor={isText ? textPaper.color : undefined}
           />
         )
       }
@@ -1464,11 +1465,12 @@ export function SeriesReaderPage({
               visible={chromeVisible}
               onBack={goBack}
               hideBack
+              paper={isText ? textPaper : undefined}
               trailingWidth={zoomControlShown ? TRAILING_SLOT_W + Spacing.two + ZOOM_CONTROL_W : undefined}
               right={
                 <>
                   {zoomControlShown && <ZoomControl onPress={showChrome} />}
-                  {isText ? <HighlightsControl onPress={openHighlights} /> : <CollectPageControl
+                  {isText ? <HighlightsControl onPress={openHighlights} color={textPaper.color} /> : <CollectPageControl
                     bridgeId={pageAction ? pageAction.bridgeId : bridgeId}
                     seriesId={pageAction ? pageAction.seriesId : id}
                     seriesTitle={pageAction ? pageAction.seriesTitle : seriesTitle}
@@ -1482,7 +1484,7 @@ export function SeriesReaderPage({
                   />}
                   {/* Held up while the menu is open: it is anchored to the gear, and the
                       toolbar fading out from under it would leave it pointing at nothing. */}
-                  <SettingsControl seriesKey={seriesKey} text={isText} onOpenChange={holdChrome} />
+                  <SettingsControl seriesKey={seriesKey} text={isText} onOpenChange={holdChrome} color={isText ? textPaper.color : undefined} />
                 </>
               }
             />
