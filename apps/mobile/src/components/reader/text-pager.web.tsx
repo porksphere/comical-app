@@ -10,7 +10,7 @@ import type { TextPagerHandle, TextPagerProps } from '@/components/reader/text-p
  * drawn from pictures of the pages, which a browser does not give.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
-  { text, start, layout, onReady, onPage, onTap, onEdge, onSelecting },
+  { text, start, layout, onReady, onPage, onTap, onEdge, onSelecting, marks, onPick, onMarkTap },
   ref,
 ) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -23,9 +23,12 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       rtl: vertical,
       language: text.languageCode ?? '',
       start,
+      marks,
+      // A browser raises no menu over a selection that the app could add to.
+      ownMenu: true,
     }),
   );
-  const call = (reader: 'turn' | 'go' | 'set', ...args: unknown[]) =>
+  const call = (reader: 'turn' | 'go' | 'set' | 'marks', ...args: unknown[]) =>
     frame.current?.contentWindow?.postMessage({ reader, args }, '*');
   const sent = useRef(layout);
   useEffect(() => {
@@ -33,6 +36,13 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     sent.current = layout;
     call('set', layout);
   }, [layout]);
+
+  const latestMarks = useRef(marks);
+  useEffect(() => {
+    if (latestMarks.current === marks) return;
+    latestMarks.current = marks;
+    call('marks', marks);
+  }, [marks]);
 
   useImperativeHandle(
     ref,
@@ -48,15 +58,26 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       if (e.source !== frame.current?.contentWindow) return;
       const message = parseTextChapterMessage(e.data);
       if (!message) return;
-      if (message.type === 'ready') onReady({ page: message.page, pages: message.pages });
-      else if (message.type === 'page') onPage({ page: message.page, pages: message.pages });
+      if (message.type === 'ready') {
+        // Marked since the document was built: it opened with the marks of then.
+        call('marks', latestMarks.current);
+        onReady({ page: message.page, pages: message.pages });
+      } else if (message.type === 'page') onPage({ page: message.page, pages: message.pages });
       else if (message.type === 'tap') onTap();
       else if (message.type === 'edge') onEdge(message.step);
       else if (message.type === 'selecting') onSelecting(message.on);
+      else if (message.type === 'picked') {
+        const { type: _type, ...pick } = message;
+        onPick(pick);
+      } else if (message.type === 'mark') {
+        const { type: _type, ...tap } = message;
+        const at = frame.current?.getBoundingClientRect();
+        onMarkTap({ ...tap, x: tap.x + (at?.left ?? 0), y: tap.y + (at?.top ?? 0) });
+      }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [onReady, onPage, onTap, onEdge, onSelecting]);
+  }, [onReady, onPage, onTap, onEdge, onSelecting, onPick, onMarkTap]);
 
   return (
     <iframe

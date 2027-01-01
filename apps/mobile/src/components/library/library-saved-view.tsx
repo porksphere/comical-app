@@ -30,7 +30,7 @@ const NONE_SAVED: Record<SavedKind, [title: string, detail: string]> = {
   page: ['No saved pages', 'While reading, tap the bookmark in the top bar to save a page.'],
 };
 
-const isSaved = (item: ApiCollectionItem): item is ApiSavedItem => item.type !== 'series';
+const isSaved = (item: ApiCollectionItem): item is ApiSavedItem => item.type === 'chapter' || item.type === 'page';
 const selectSaved = (items: ApiCollectionItem[] | null) => items?.filter(isSaved) ?? null;
 
 /**

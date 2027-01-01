@@ -1186,6 +1186,7 @@ import type {
   Collection as ApiCollection,
   CollectionItem as ApiCollectionItem,
   CollectionPageItem as ApiCollectionPageItem,
+  CollectionPassageItem as ApiCollectionPassageItem,
   CollectionChapterItem as ApiCollectionChapterItem,
   CollectionSeriesItem as ApiCollectionSeriesItem,
   LibraryBackup,
@@ -1210,6 +1211,7 @@ export type {
   ApiCollection,
   ApiCollectionItem,
   ApiCollectionPageItem,
+  ApiCollectionPassageItem,
   ApiCollectionChapterItem,
   ApiCollectionSeriesItem,
 };
@@ -1695,6 +1697,53 @@ export type PageItemSnapshotBody = {
   contentHash?: string;
 };
 
+/** GET /library/collected/passage/{b}/{s}/{c} → the passages of one chapter's text the reader
+ *  marked, in reading order. Stale ones are left out. A server with no library has none. */
+export async function getChapterPassages(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  signal?: AbortSignal,
+): Promise<ApiCollectionPassageItem[]> {
+  const found = await fetchJsonOptional<{ passages: ApiCollectionPassageItem[] }>(
+    collectedPassagePath(bridgeId, seriesId, chapterId),
+    signal,
+  );
+  return found?.passages ?? [];
+}
+
+/** The body `collectPassage` takes. A `note` left out is kept as it was; an empty one is taken away. */
+export type PassageItemSnapshotBody = {
+  seriesTitle: string;
+  chapterName?: string;
+  text: string;
+  note?: string;
+};
+
+/** PUT /library/collected/passage/{b}/{s}/{c}/{range} → mark a passage, or change its note.
+ *  `range` is `block.offset-block.offset`. Idempotent and merging, as a page's is. */
+export function collectPassage(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  range: string,
+  snapshot: PassageItemSnapshotBody,
+  signal?: AbortSignal,
+): Promise<ApiCollectionPassageItem> {
+  return fetchPut(`${collectedPassagePath(bridgeId, seriesId, chapterId)}/${range}`, snapshot, signal);
+}
+
+/** DELETE /library/collected/passage/{b}/{s}/{c}/{range} → unmark a passage. */
+export function uncollectPassage(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  range: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  return fetchOk(`${collectedPassagePath(bridgeId, seriesId, chapterId)}/${range}`, 'DELETE', signal);
+}
+
 /** DELETE /library/collected/page/{b}/{s}/{c}/{i} → remove a collected page outright. */
 export function uncollectPage(
   bridgeId: string,
@@ -1768,6 +1817,10 @@ export function setChapterCollections(
 
 function collectedChapterPath(bridgeId: string, seriesId: string, chapterId: string): string {
   return `/library/collected/chapter/${encodeURIComponent(bridgeId)}/${encodeURIComponent(seriesId)}/${encodeURIComponent(chapterId)}`;
+}
+
+function collectedPassagePath(bridgeId: string, seriesId: string, chapterId: string): string {
+  return `/library/collected/passage/${encodeURIComponent(bridgeId)}/${encodeURIComponent(seriesId)}/${encodeURIComponent(chapterId)}`;
 }
 
 function collectedPagePath(bridgeId: string, seriesId: string, chapterId: string): string {

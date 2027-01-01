@@ -172,6 +172,24 @@ export interface DataSource {
     pages: api.ChapterPageRef[],
     signal?: AbortSignal,
   ): Promise<{ indices: number[]; repaired: number; stale: number }>;
+  /** The passages of one chapter's text the reader marked, in reading order. */
+  getChapterPassages(
+    bridgeId: string,
+    seriesId: string,
+    chapterId: string,
+    signal?: AbortSignal,
+  ): Promise<api.ApiCollectionPassageItem[]>;
+  /** Mark a passage (`range` is `block.offset-block.offset`), or change the note kept with one. */
+  collectPassage(
+    bridgeId: string,
+    seriesId: string,
+    chapterId: string,
+    range: string,
+    snapshot: api.PassageItemSnapshotBody,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /** Unmark a passage. */
+  uncollectPassage(bridgeId: string, seriesId: string, chapterId: string, range: string, signal?: AbortSignal): Promise<void>;
   /** Collect one page. Idempotent and merging — safe to repeat, and safe to send partially. */
   collectPage(
     bridgeId: string,
@@ -705,6 +723,13 @@ const realDataSource: DataSource = {
     api.getChapterPageIndices(bridgeId, seriesId, chapterId, signal),
   reconcileChapterPages: (bridgeId, seriesId, chapterId, pages, signal) =>
     api.reconcileChapterPages(bridgeId, seriesId, chapterId, pages, signal),
+  getChapterPassages: (bridgeId, seriesId, chapterId, signal) =>
+    api.getChapterPassages(bridgeId, seriesId, chapterId, signal),
+  async collectPassage(bridgeId, seriesId, chapterId, range, snapshot, signal) {
+    await api.collectPassage(bridgeId, seriesId, chapterId, range, snapshot, signal);
+  },
+  uncollectPassage: (bridgeId, seriesId, chapterId, range, signal) =>
+    api.uncollectPassage(bridgeId, seriesId, chapterId, range, signal),
   async collectPage(bridgeId, seriesId, chapterId, pageIndex, snapshot, signal) {
     await api.collectPage(bridgeId, seriesId, chapterId, pageIndex, snapshot, signal);
   },
@@ -1107,6 +1132,11 @@ const mockDataSource: DataSource = {
     mock.mockGetChapterPageIndices(bridgeId, seriesId, chapterId),
   reconcileChapterPages: (bridgeId, seriesId, chapterId, pages) =>
     mock.mockReconcileChapterPages(bridgeId, seriesId, chapterId, pages),
+  getChapterPassages: (bridgeId, seriesId, chapterId) => mock.mockGetChapterPassages(bridgeId, seriesId, chapterId),
+  collectPassage: (bridgeId, seriesId, chapterId, range, snapshot) =>
+    mock.mockCollectPassage(bridgeId, seriesId, chapterId, range, snapshot),
+  uncollectPassage: (bridgeId, seriesId, chapterId, range) =>
+    mock.mockUncollectPassage(bridgeId, seriesId, chapterId, range),
   collectPage: (bridgeId, seriesId, chapterId, pageIndex, snapshot) =>
     mock.mockCollectPage(bridgeId, seriesId, chapterId, pageIndex, snapshot),
   uncollectPage: (bridgeId, seriesId, chapterId, pageIndex) =>

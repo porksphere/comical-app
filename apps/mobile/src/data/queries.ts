@@ -120,6 +120,8 @@ export const queryKeys = {
   /** One chapter's collected page indices — what the reader's heart reads. */
   chapterPageIndices: (mock: boolean, bridgeId: string, seriesId: string, chapterId: string) =>
     ['chapterPageIndices', mock, bridgeId, seriesId, chapterId] as const,
+  chapterPassages: (mock: boolean, bridgeId: string, seriesId: string, chapterId: string) =>
+    ['chapterPassages', mock, bridgeId, seriesId, chapterId] as const,
   trackerLinks: (mock: boolean, bridgeId: string, seriesId: string) =>
     ['trackerLinks', mock, bridgeId, seriesId] as const,
   inLibrary: (mock: boolean, bridgeId: string, seriesId: string) =>
@@ -568,6 +570,20 @@ export function chapterPageIndicesQuery(
   return {
     queryKey: queryKeys.chapterPageIndices(mock, bridgeId, seriesId, chapterId),
     queryFn: ({ signal }) => ds.getChapterPageIndices(bridgeId, seriesId, chapterId, signal),
+  };
+}
+
+/** `useQuery` options for the passages of one chapter's text the reader marked. */
+export function chapterPassagesQuery(
+  ds: DataSource,
+  mock: boolean,
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+): UseQueryOptions<api.ApiCollectionPassageItem[], Error> {
+  return {
+    queryKey: queryKeys.chapterPassages(mock, bridgeId, seriesId, chapterId),
+    queryFn: ({ signal }) => ds.getChapterPassages(bridgeId, seriesId, chapterId, signal),
   };
 }
 

@@ -13,14 +13,20 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { openContextMenu } from '@/components/context-menu-host';
+import { PencilIcon, TrashIcon } from '@/components/icons/ui-icons';
+import { useOverlay } from '@/components/overlay/overlay';
 import { ChapterNavigator } from '@/components/reader/chapter-navigator';
+import { PassageNoteForm } from '@/components/reader/passage-note-form';
 import { ProgressPill } from '@/components/reader/progress-pill';
 import type { TextChapterLayout } from '@/components/reader/text-chapter-html';
-import { TextPager, type TextPagerHandle } from '@/components/reader/text-pager';
+import { marksOf, rangeOf } from '@/components/reader/text-marks';
+import { TextPager, type TextMarkTap, type TextPagerHandle, type TextPicked } from '@/components/reader/text-pager';
 import { paperOf, typeOf } from '@/components/reader/text-type';
 import type { ReaderPaneHandle } from '@/components/series/reader-pane';
 import { useReadProgress } from '@/components/series/use-read-progress';
 import type { HistoryEntry } from '@/data/types';
+import { useChapterPassages } from '@/hooks/use-chapter-passages';
 import { useReaderSettings } from '@/hooks/use-reader-settings';
 import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
 import { isControlTarget, isTypingTarget } from '@/lib/key-hold';
@@ -220,6 +226,61 @@ export const TextReaderPane = forwardRef<
     [onHoldChrome, onScrubActive],
   );
 
+  // What the reader marked in this chapter: painted by the pager, and changed from the menu over a
+  // selection and the one a tap on a marked passage opens.
+  const { passages, mark, setNote, remove } = useChapterPassages({ bridgeId, seriesId, chapterId, seriesTitle, chapterName });
+  const marks = useMemo(() => marksOf(passages), [passages]);
+  const { openDialog } = useOverlay();
+  const editNote = useCallback(
+    (passage: { from: TextPicked['from']; to: TextPicked['to']; text: string }, note: string) => {
+      openDialog(
+        () => <PassageNoteForm quote={passage.text} note={note} onSave={(next) => setNote(passage, next)} />,
+        { accessibilityLabel: 'Note on a passage' },
+      );
+    },
+    [openDialog, setNote],
+  );
+  const onPick = useCallback(
+    (pick: TextPicked) => {
+      const marked = mark(pick);
+      if (marked && pick.key === 'note') editNote(pick, marked.note);
+    },
+    [mark, editNote],
+  );
+  const onMarkTap = useCallback(
+    (tap: TextMarkTap) => {
+      const passage = passages.find((p) => rangeOf(p.from, p.to) === tap.key);
+      if (!passage) return;
+      onHoldChrome(true);
+      openContextMenu({
+        x: tap.x + tap.width / 2,
+        y: tap.y + tap.height / 2,
+        backdrop: 'none',
+        onClose: () => onHoldChrome(false),
+        rows: [
+          {
+            label: passage.note ? 'Edit note' : 'Add note',
+            Icon: PencilIcon,
+            symbol: 'square.and.pencil',
+            loading: false,
+            testID: 'text-reader.mark-menu.note',
+            onPress: () => editNote(passage, passage.note ?? ''),
+          },
+          {
+            label: 'Remove highlight',
+            Icon: TrashIcon,
+            symbol: 'trash',
+            destructive: true,
+            loading: false,
+            testID: 'text-reader.mark-menu.remove',
+            onPress: () => remove(tap.key),
+          },
+        ],
+      });
+    },
+    [passages, editNote, remove, onHoldChrome],
+  );
+
   useEffect(() => {
     if (!IS_WEB || !keyboard || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
@@ -252,6 +313,9 @@ export const TextReaderPane = forwardRef<
           onTap={onToggleChrome}
           onEdge={onEdge}
           onSelecting={onSelecting}
+          marks={marks}
+          onPick={onPick}
+          onMarkTap={onMarkTap}
         />
       </View>
 

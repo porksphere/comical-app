@@ -134,6 +134,8 @@ const NO_PERSIST_KEYS = new Set([
   // aren't collected any more (and miss ones that are) until the refetch lands — the same class of
   // bug `isFavorite` is excluded for. It's one cheap request per chapter open; always ask.
   'chapterPageIndices',
+  // A chapter's marked passages are re-keyed the same way, and are as cheap to ask for.
+  'chapterPassages',
   // Its cached shape has changed twice in a few days of active development (plain number →
   // {bridges,trackers,total} counts → {bridges,trackers} arrays) — a stale persisted entry from
   // an older build crashes useRegistryUpdateCounts on cold start (data.bridges.filter is not a

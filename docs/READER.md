@@ -200,6 +200,33 @@ same sheet (`useReaderSettingsForm`'s `text`); `text-type.ts` turns them into th
 document is sent. The faces are the system's, and nothing is bundled. The bars over the page and
 the status bar are coloured against the paper, which need not be the app's light or dark.
 
+### A highlight is a passage kept by the library, painted over its words
+
+The menu over selected text has two items of the app's: Highlight, and Add Note. On a phone they
+are added to the system's own menu, ahead of Copy and Look Up (`modules/selection-menu`); a browser
+raises no menu the app could add to, so there the document raises a small one of its own
+(`ownMenu`). Either way the document is asked what was selected (`pick`) and answers with a
+passage: where it starts and ends, and its words.
+
+- **A passage is a collection item of the library's**, beside the saved series, chapter and page
+  (`@comical/library`'s `passage`). So it syncs, is in a backup, follows its chapter when that is put
+  up again under a new id, and is the reader's for good, not this screen's. `useChapterPassages`
+  asks for a chapter's once, and shows a change before the library has answered.
+- **Where a passage is, is counted in the text, not on the page**: which block, and how many of its
+  characters come before, readings beside characters not counted (`placeIn`). A new type size or
+  another screen moves nothing.
+- **It is kept with its own words, and those are trusted over its place.** Where the words are no
+  longer at the place (the source changed the chapter), they are looked for and the mark is painted
+  where they are; where they are gone it is not painted, and is still kept.
+- **Painting a mark changes nothing about how the text is set.** It is a CSS highlight over ranges
+  of the text, in both leaves, so no line breaks differently and no page count moves, and the copy
+  of the chapter the curl pictures paints the same marks. A web view from before highlights could
+  be painted keeps its marks unseen.
+- **Marks do not overlap.** A selection that touches marked passages grows over them and takes
+  their place, and their notes.
+- **A tap on a mark is the mark's**, not the page's: it opens the menu that edits its note or takes
+  the mark away, and turns nothing.
+
 ### The curl over text turns pictures of a second copy of the chapter
 
 The page turn is the one setting the two readers share, and the curl is the same curl: `PageCurl`,

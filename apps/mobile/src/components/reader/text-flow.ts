@@ -32,6 +32,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-text-size-adjust
 .flow .upright { -webkit-text-combine: horizontal; text-combine-upright: all; }
 rt { font-size: 0.5em; }
 ::highlight(mark) { background-color: rgba(255, 204, 0, 0.45); }
+::highlight(noted) { text-decoration: underline; text-decoration-color: rgba(214, 140, 0, 0.95); }
 `;
 
 /**

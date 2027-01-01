@@ -10,6 +10,8 @@ import {
   readerCall,
   textChapterHtml,
   type TextChapterLayout,
+  type TextChapterMessage,
+  type TextMark,
   type TextStart,
 } from '@/components/reader/text-chapter-html';
 import { readPicture } from '@/components/reader/text-curl-picture';
@@ -68,7 +70,22 @@ export type TextPagerProps = {
   onEdge: (step: 1 | -1) => void;
   /** Text is selected, or no longer: while it is, a drag on the page is the selection's. */
   onSelecting: (on: boolean) => void;
+  /** The passages of this chapter the reader marked, painted over their words. */
+  marks: TextMark[];
+  /** An item of the menu over a selection was picked, for the passage it gives. */
+  onPick: (pick: TextPicked) => void;
+  /** A tap on a marked passage: which, and where on the screen the line tapped is. */
+  onMarkTap: (tap: TextMarkTap) => void;
 };
+
+export type TextPicked = Omit<Extract<TextChapterMessage, { type: 'picked' }>, 'type'>;
+export type TextMarkTap = Omit<Extract<TextChapterMessage, { type: 'mark' }>, 'type'>;
+
+/** The app's items in the menu the system raises over selected text. */
+const MENU_ITEMS = [
+  { key: 'highlight', label: 'Highlight' },
+  { key: 'note', label: 'Add Note' },
+];
 
 /**
  * A chapter of text, laid out and turned by a web view (`text-chapter-html`). The system's own
@@ -80,10 +97,11 @@ export type TextPagerProps = {
  * selection and all, until a turn lands.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
-  { text, start, layout, turn, onReady, onPage, onTap, onEdge, onSelecting },
+  { text, start, layout, turn, onReady, onPage, onTap, onEdge, onSelecting, marks, onPick, onMarkTap },
   ref,
 ) {
   const web = useRef<WebView<object>>(null);
+  const box = useRef<ViewInstance>(null);
   const understudy = useRef<WebView<object>>(null);
   const understudyBox = useRef<ViewInstance>(null);
   const vertical = text.writingMode === 'vertical';
@@ -99,6 +117,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       language: text.languageCode ?? '',
       start,
       hostTurns: curls,
+      marks,
     }),
   );
   const [at, setAt] = useState<{ page: number; pages: number } | null>(null);
@@ -139,6 +158,17 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     understudy.current?.injectJavaScript(call);
   }, [layout, curls]);
 
+  // Before the curl's own effects: the copy that is pictured has its marks by the time the
+  // pictures of it are taken again.
+  const latestMarks = useRef(marks);
+  useEffect(() => {
+    if (latestMarks.current === marks) return;
+    latestMarks.current = marks;
+    const call = readerCall('marks', marks);
+    web.current?.injectJavaScript(call);
+    understudy.current?.injectJavaScript(call);
+  }, [marks]);
+
   const picture = useCallback(
     async (page: number): Promise<SkImage | null> => {
       if (!takePicture) return null;
@@ -162,7 +192,11 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   const slide = useCallback((step: 1 | -1) => web.current?.injectJavaScript(readerCall('turn', step)), []);
 
   const corners = useViewportCorners(layout.width, layout.height);
-  const layoutKey = useMemo(() => JSON.stringify(layout), [layout]);
+  // A picture of a page is of its marks too: marked anew, the pages are pictured anew.
+  const layoutKey = useMemo(
+    () => `${JSON.stringify(layout)}|${marks.map((m) => (m.note ? `${m.key}n` : m.key)).join(',')}`,
+    [layout, marks],
+  );
   const curl = useTextCurl({
     on: curls,
     enabled: curls && !selecting,
@@ -220,6 +254,8 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
         if (!message) return;
         switch (message.type) {
           case 'ready':
+            // Marked since the document was built: it opened with the marks of then.
+            web.current?.injectJavaScript(readerCall('marks', latestMarks.current));
             setAt({ page: message.page, pages: message.pages });
             onReady({ page: message.page, pages: message.pages });
             break;
@@ -242,13 +278,26 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
           case 'drawn':
             waiting.current.get(message.token)?.(message.page);
             break;
+          case 'picked': {
+            const { type: _type, ...pick } = message;
+            onPick(pick);
+            break;
+          }
+          case 'mark': {
+            const { type: _type, ...tap } = message;
+            // The document's own points are the web view's: the screen's are those and where it is.
+            const view = box.current;
+            if (!view) onMarkTap(tap);
+            else view.measureInWindow((x, y) => onMarkTap({ ...tap, x: tap.x + x, y: tap.y + y }));
+            break;
+          }
         }
       }}
     />
   );
   return (
     <GestureDetector gesture={curl.pan}>
-      <View style={styles.fill} collapsable={false}>
+      <View ref={box} style={styles.fill} collapsable={false}>
         {curls ? (
           <View
             ref={understudyBox}
@@ -262,14 +311,20 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
               {...shared}
               onMessage={(e) => {
                 const message = parseTextChapterMessage(e.nativeEvent.data);
-                if (message?.type === 'ready') whenUnderstudyReady().resolve();
-                else if (message?.type === 'drawn') waiting.current.get(message.token)?.(message.page);
+                if (message?.type === 'ready') {
+                  understudy.current?.injectJavaScript(readerCall('marks', latestMarks.current));
+                  whenUnderstudyReady().resolve();
+                } else if (message?.type === 'drawn') waiting.current.get(message.token)?.(message.page);
               }}
             />
           </View>
         ) : null}
         {SelectionMenuView ? (
-          <SelectionMenuView items={NO_ITEMS} style={styles.fill} {...(Platform.OS === 'ios' && { tint: SELECTION_TINT })}>
+          <SelectionMenuView
+            items={MENU_ITEMS}
+            onItem={(e) => web.current?.injectJavaScript(readerCall('pick', e.nativeEvent.key))}
+            style={styles.fill}
+            {...(Platform.OS === 'ios' && { tint: SELECTION_TINT })}>
             {page}
           </SelectionMenuView>
         ) : (
@@ -281,7 +336,6 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   );
 });
 
-const NO_ITEMS: { key: string; label: string }[] = [];
 const ORIGINS = ['about:blank'];
 
 const styles = StyleSheet.create({

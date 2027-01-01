@@ -1652,6 +1652,75 @@ export async function mockCollectPage(
   });
 }
 
+type MockPassageItem = {
+  type: 'passage';
+  id: string;
+  bridgeId: string;
+  seriesId: string;
+  chapterId: string;
+  from: { block: number; offset: number };
+  to: { block: number; offset: number };
+  collectedAt: number;
+  collectionIds: string[];
+  seriesTitle: string;
+  chapterName?: string;
+  text: string;
+  note?: string;
+};
+const mockPassageItems = new Map<string, MockPassageItem>();
+const passageItemId = (b: string, s: string, c: string, range: string) =>
+  ['passage', b, s, c, range].map(encodeURIComponent).join(':');
+
+export async function mockGetChapterPassages(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+): Promise<MockPassageItem[]> {
+  return [...mockPassageItems.values()]
+    .filter((p) => p.bridgeId === bridgeId && p.seriesId === seriesId && p.chapterId === chapterId)
+    .sort((a, b) => a.from.block - b.from.block || a.from.offset - b.from.offset);
+}
+
+export async function mockCollectPassage(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  range: string,
+  snapshot: { seriesTitle: string; chapterName?: string; text: string; note?: string },
+): Promise<void> {
+  const places = /^(\d+)\.(\d+)-(\d+)\.(\d+)$/.exec(range);
+  if (!places) throw new Error('range must be block.offset-block.offset');
+  const id = passageItemId(bridgeId, seriesId, chapterId, range);
+  const existing = mockPassageItems.get(id);
+  const chapterName = snapshot.chapterName ?? existing?.chapterName;
+  // Merging, as the real route is: a note left out is kept, and an empty one is taken away.
+  const note = snapshot.note ?? existing?.note;
+  mockPassageItems.set(id, {
+    type: 'passage',
+    id,
+    bridgeId,
+    seriesId,
+    chapterId,
+    from: { block: Number(places[1]), offset: Number(places[2]) },
+    to: { block: Number(places[3]), offset: Number(places[4]) },
+    collectedAt: existing?.collectedAt ?? mockCollectedAt++,
+    collectionIds: existing?.collectionIds ?? [],
+    seriesTitle: snapshot.seriesTitle,
+    text: snapshot.text,
+    ...(chapterName !== undefined && { chapterName }),
+    ...(note ? { note } : {}),
+  });
+}
+
+export async function mockUncollectPassage(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  range: string,
+): Promise<void> {
+  mockPassageItems.delete(passageItemId(bridgeId, seriesId, chapterId, range));
+}
+
 export async function mockUncollectPage(
   bridgeId: string,
   seriesId: string,

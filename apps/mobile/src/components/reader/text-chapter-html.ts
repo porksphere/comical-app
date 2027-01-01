@@ -19,8 +19,16 @@
  *                                                      document showed by then is on the screen
  *   { type: 'edge', step: 1 | -1 }                     a turn past the chapter's last or first page
  *   { type: 'selecting', on }                          text is selected, or no longer
+ *   { type: 'picked', key, from, to, text, absorbed }  an item of the menu over the selection was
+ *                                                      picked: the passage it was picked for
+ *   { type: 'mark', key, x, y, width, height }         a tap on a marked passage, and where it is
  * From the app, `window.reader`: `turn(step)`, `go(page, animated)`, `set(options)`,
- * `drawn(token)`. A browser's parent posts `{ reader: 'turn' | 'go' | 'set', args: [...] }` instead.
+ * `drawn(token)`, `marks(list)`, `pick(key)`. A browser's parent posts
+ * `{ reader: 'turn' | 'go' | 'set' | 'marks', args: [...] }` instead.
+ *
+ * A marked passage (`TextMark`) is painted over its words, which changes nothing about how they
+ * are set. It is kept by where it is in the text and by the words themselves: where the words are
+ * no longer at that place, they are looked for, and a mark whose words are gone is not painted.
  *
  * With `hostTurns` the app turns the pages itself, by a picture of each drawn over this document
  * (the page curl): no drag is followed here, and a tap at either side is reported, not turned.
@@ -59,6 +67,15 @@ export type TextChapterLayout = {
   turnMs: number;
 };
 
+/** A point of the text: which block, and how many of its characters come before. */
+export type TextPlace = { block: number; offset: number };
+
+/** A passage the reader marked. `key` is the app's name for it, handed back when it is tapped. */
+export type TextMark = { key: string; from: TextPlace; to: TextPlace; text: string; note: boolean };
+
+/** The items of the menu over a selection. */
+export type TextPick = 'highlight' | 'note';
+
 export type TextChapterOptions = TextChapterLayout & {
   blocks: TextBlock[];
   vertical: boolean;
@@ -69,6 +86,10 @@ export type TextChapterOptions = TextChapterLayout & {
   start: TextStart;
   /** The app turns the pages: drags are left alone and a tap at a side is reported with its zone. */
   hostTurns?: boolean;
+  /** The passages marked when the chapter was opened. Later ones come by `marks(list)`. */
+  marks?: TextMark[];
+  /** The document raises its own menu over a selection, where the system has none to add to. */
+  ownMenu?: boolean;
 };
 
 export type TextChapterMessage =
@@ -77,7 +98,9 @@ export type TextChapterMessage =
   | { type: 'tap'; zone: 'left' | 'center' | 'right' }
   | { type: 'drawn'; token: number; page: number; pages: number }
   | { type: 'edge'; step: 1 | -1 }
-  | { type: 'selecting'; on: boolean };
+  | { type: 'selecting'; on: boolean }
+  | { type: 'picked'; key: TextPick; from: TextPlace; to: TextPlace; text: string; absorbed: string[] }
+  | { type: 'mark'; key: string; x: number; y: number; width: number; height: number };
 
 /** A message from the document, or null for anything else that arrives the same way. */
 export function parseTextChapterMessage(data: unknown): TextChapterMessage | null {
@@ -92,6 +115,10 @@ export function parseTextChapterMessage(data: unknown): TextChapterMessage | nul
   if (typeof value !== 'object' || value === null) return null;
   const m = value as Record<string, unknown>;
   const whole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+  const place = (v: unknown): TextPlace | null => {
+    const at = v as Partial<TextPlace> | null;
+    return typeof at === 'object' && at !== null && whole(at.block) && whole(at.offset) ? { block: at.block, offset: at.offset } : null;
+  };
   switch (m.type) {
     case 'ready':
     case 'page':
@@ -106,6 +133,20 @@ export function parseTextChapterMessage(data: unknown): TextChapterMessage | nul
       return m.step === 1 || m.step === -1 ? { type: 'edge', step: m.step } : null;
     case 'selecting':
       return typeof m.on === 'boolean' ? { type: 'selecting', on: m.on } : null;
+    case 'picked': {
+      const from = place(m.from);
+      const to = place(m.to);
+      if (m.key !== 'highlight' && m.key !== 'note') return null;
+      if (!from || !to || typeof m.text !== 'string' || !m.text) return null;
+      if (to.block < from.block || (to.block === from.block && to.offset <= from.offset)) return null;
+      const absorbed = Array.isArray(m.absorbed) ? m.absorbed.filter((k): k is string => typeof k === 'string') : [];
+      return { type: 'picked', key: m.key, from, to, text: m.text, absorbed };
+    }
+    case 'mark': {
+      const n = [m.x, m.y, m.width, m.height];
+      if (typeof m.key !== 'string' || !n.every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
+      return { type: 'mark', key: m.key, x: m.x as number, y: m.y as number, width: m.width as number, height: m.height as number };
+    }
     default:
       return null;
   }
@@ -123,6 +164,11 @@ const STYLE = `
 #stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; touch-action: none; }
 .leaf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: transform; }
 #spare { visibility: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
+#menu { position: fixed; z-index: 2; visibility: hidden; padding: 4px; border-radius: 10px; white-space: nowrap;
+  font: 13px/1 system-ui, -apple-system, Roboto, sans-serif; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+  -webkit-user-select: none; user-select: none; }
+#menu button { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 7px; }
+#menu button:hover, #menu button:focus-visible { background: rgba(128, 128, 128, 0.3); }
 `;
 
 // Runs in the page, after the flow's own script.
@@ -211,6 +257,7 @@ const SCRIPT = `
     move(spare, x + side * o.width, 0);
   }
   function land(at) {
+    hideMenu();
     if (turning) clearTimeout(turning.timer);
     turning = null;
     var moved = at !== page;
@@ -251,10 +298,221 @@ const SCRIPT = `
     var selection = window.getSelection();
     return !!selection && selection.rangeCount > 0 && !selection.isCollapsed;
   }
+
+  // The chapter as one run of characters, a line end between its blocks: what a passage's places
+  // and its words are checked against each other in. Readings beside characters are not in it.
+  var run = null;
+  function chapter() {
+    if (run) return run;
+    var texts = [];
+    var starts = [];
+    var at = 0;
+    for (var i = 0; i < flow.children.length; i++) {
+      var walker = document.createTreeWalker(flow.children[i], NodeFilter.SHOW_TEXT);
+      var text = '';
+      var node;
+      while ((node = walker.nextNode())) if (node.parentNode.nodeName !== 'RT') text += node.data;
+      texts.push(text);
+      starts.push(at);
+      at += text.length + 1;
+    }
+    run = { texts: texts, starts: starts, all: texts.join('\\n') };
+    return run;
+  }
+  function indexOf(place) {
+    var c = chapter();
+    if (place.block >= c.texts.length) return c.all.length;
+    return c.starts[place.block] + Math.min(place.offset, c.texts[place.block].length);
+  }
+  // The place of a character, and the place just after one: a passage's start and its end.
+  function placeAt(index) {
+    var starts = chapter().starts;
+    var block = 0;
+    while (block + 1 < starts.length && starts[block + 1] <= index) block++;
+    return { block: block, offset: index - starts[block] };
+  }
+  function placeAfter(index) {
+    var before = placeAt(index - 1);
+    return { block: before.block, offset: before.offset + 1 };
+  }
+  function pointIn(root, place, end) {
+    var block = root.children[place.block];
+    if (!block) return null;
+    var walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    var left = place.offset;
+    var last = null;
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.parentNode.nodeName === 'RT') continue;
+      if (end ? left <= node.length : left < node.length) return { node: node, offset: left };
+      left -= node.length;
+      last = node;
+    }
+    return last ? { node: last, offset: last.length } : null;
+  }
+  // Where a mark's words are now: at its places, or wherever nearest them the words are found.
+  function spanOf(mark) {
+    var all = chapter().all;
+    var from = indexOf(mark.from);
+    var to = indexOf(mark.to);
+    var words = mark.text;
+    if (!words) return null;
+    if (all.substr(from, words.length) === words) return [from, Math.max(from + words.length, to)];
+    var best = -1;
+    for (var i = all.indexOf(words); i !== -1; i = all.indexOf(words, i + 1)) {
+      if (best === -1 || Math.abs(i - from) < Math.abs(best - from)) best = i;
+      if (i > from) break;
+    }
+    return best === -1 ? null : [best, best + words.length];
+  }
+
+  var marks = o.marks || [];
+  // Each mark that is painted: its stretch of the chapter, and its range in the page being read.
+  var painted = [];
+  function highlight(name, ranges) {
+    if (!ranges.length) { CSS.highlights.delete(name); return; }
+    var all = new Highlight();
+    ranges.forEach(function (range) { all.add(range); });
+    CSS.highlights.set(name, all);
+  }
+  function paint() {
+    painted = [];
+    var every = [];
+    var noted = [];
+    marks.forEach(function (mark) {
+      var span = spanOf(mark);
+      if (!span) return;
+      var entry = { key: mark.key, from: span[0], to: span[1], range: null };
+      [flow, copy].forEach(function (root) {
+        var a = pointIn(root, placeAt(span[0]), false);
+        var b = pointIn(root, placeAfter(span[1]), true);
+        if (!a || !b) return;
+        var range = document.createRange();
+        range.setStart(a.node, a.offset);
+        range.setEnd(b.node, b.offset);
+        if (root === flow) entry.range = range;
+        every.push(range);
+        if (mark.note) noted.push(range);
+      });
+      painted.push(entry);
+    });
+    // A web view from before highlights could be painted keeps its marks, unseen.
+    if (!window.CSS || !CSS.highlights || !window.Highlight) return;
+    highlight('mark', every);
+    highlight('noted', noted);
+  }
+  function markAt(x, y) {
+    for (var i = painted.length - 1; i >= 0; i--) {
+      if (!painted[i].range) continue;
+      var rects = painted[i].range.getClientRects();
+      for (var j = 0; j < rects.length; j++) {
+        var r = rects[j];
+        if (x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2) {
+          return { type: 'mark', key: painted[i].key, x: r.left, y: r.top, width: r.width, height: r.height };
+        }
+      }
+    }
+    return null;
+  }
+  // An item of the menu over the selection: the passage selected, without the space at its ends,
+  // and grown over any marked passage it touches, which it takes the place of.
+  function pick(key) {
+    if (!selecting()) return;
+    var selection = window.getSelection();
+    var range = selection.getRangeAt(0);
+    if (!flow.contains(range.startContainer) || !flow.contains(range.endContainer)) return;
+    var a = placeIn(flow, range.startContainer, range.startOffset);
+    var b = placeIn(flow, range.endContainer, range.endOffset);
+    selection.removeAllRanges();
+    if (!a || !b) return;
+    var all = chapter().all;
+    var from = indexOf(a);
+    var to = indexOf(b);
+    var absorbed = [];
+    painted.forEach(function (p) {
+      if (p.from >= to || p.to <= from) return;
+      absorbed.push(p.key);
+      from = Math.min(from, p.from);
+      to = Math.max(to, p.to);
+    });
+    while (from < to && /\\s/.test(all.charAt(from))) from++;
+    while (to > from && /\\s/.test(all.charAt(to - 1))) to--;
+    if (from >= to) return;
+    post({ type: 'picked', key: key, from: placeAt(from), to: placeAfter(to), text: all.slice(from, to), absorbed: absorbed });
+  }
+
+  // The document's own menu over a selection, where it is asked for: above the first of the
+  // selection's lines on the page, or under the last where there is no room above.
+  var menu = null;
+  var menuTimer = null;
+  function hideMenu() {
+    clearTimeout(menuTimer);
+    if (menu) menu.style.visibility = 'hidden';
+  }
+  function showMenu() {
+    if (!o.ownMenu || !selecting()) { hideMenu(); return; }
+    var range = window.getSelection().getRangeAt(0);
+    if (!flow.contains(range.startContainer)) { hideMenu(); return; }
+    var rects = range.getClientRects();
+    var first = null;
+    var last = null;
+    for (var i = 0; i < rects.length; i++) {
+      var r = rects[i];
+      if (r.width < 1 || r.height < 1 || r.right < 0 || r.left > o.width || r.bottom < 0 || r.top > o.height) continue;
+      if (!first) first = r;
+      last = r;
+    }
+    if (!first) { hideMenu(); return; }
+    if (!menu) {
+      menu = document.createElement('div');
+      menu.id = 'menu';
+      menu.setAttribute('role', 'menu');
+      [['highlight', 'Highlight'], ['note', 'Add note']].forEach(function (item) {
+        var button = document.createElement('button');
+        button.setAttribute('role', 'menuitem');
+        button.setAttribute('data-key', item[0]);
+        button.textContent = item[1];
+        menu.appendChild(button);
+      });
+      // Pressing the menu is not pressing the page: the selection stays.
+      menu.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      menu.addEventListener('click', function (e) {
+        var key = e.target && e.target.getAttribute && e.target.getAttribute('data-key');
+        hideMenu();
+        if (key) pick(key);
+      });
+      document.body.appendChild(menu);
+    }
+    // The page's colours, the other way round.
+    menu.style.color = o.background;
+    menu.style.background = o.color;
+    var w = menu.offsetWidth;
+    var h = menu.offsetHeight;
+    var above = first.top - h - 8;
+    var top = above >= 8 ? above : Math.min(o.height - h - 8, last.bottom + 8);
+    var left = Math.max(8, Math.min(o.width - w - 8, first.left + first.width / 2 - w / 2));
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    menu.style.visibility = 'visible';
+  }
+  var pressed = false;
+  function menuSoon() {
+    clearTimeout(menuTimer);
+    menuTimer = setTimeout(showMenu, 120);
+  }
+  document.addEventListener('mousedown', function (e) {
+    if (menu && menu.contains(e.target)) return;
+    pressed = true;
+    hideMenu();
+  });
+  document.addEventListener('mouseup', function () { pressed = false; if (o.ownMenu) menuSoon(); });
+
   var wasSelecting = false;
   document.addEventListener('selectionchange', function () {
     var on = selecting();
     if (on !== wasSelecting) { wasSelecting = on; post({ type: 'selecting', on: on }); }
+    if (!on) hideMenu();
+    else if (o.ownMenu && !pressed) menuSoon();
   });
 
   // One finger down: where, what it turned out to be doing, and the turn it is dragging.
@@ -321,6 +579,8 @@ const SCRIPT = `
   stageEl.addEventListener('click', function (e) {
     if (quiet) { quiet = false; return; }
     if (selecting()) return;
+    var marked = markAt(e.clientX, e.clientY);
+    if (marked) { post(marked); return; }
     var x = e.clientX / o.width;
     var zone = x < 0.3 ? 'left' : x > 0.7 ? 'right' : 'center';
     if (zone === 'center' || !o.tapTurns || o.hostTurns) { post({ type: 'tap', zone: zone }); return; }
@@ -346,6 +606,11 @@ const SCRIPT = `
         post({ type: 'drawn', token: token, page: page, pages: pages });
       }); });
     },
+    marks: function (list) {
+      marks = list || [];
+      paint();
+    },
+    pick: pick,
     set: function (next) {
       if (turning) land(turning.to);
       kept = kept || top();
@@ -364,6 +629,7 @@ const SCRIPT = `
 
   function open() {
     lay();
+    paint();
     var s = o.start;
     page = s === 'last' ? pages - 1 : Math.max(0, Math.min(pages - 1, s.of && s.of !== pages ? Math.floor(s.page * pages / s.of) : s.page));
     show(flow, page);
@@ -396,6 +662,6 @@ export function textChapterHtml(options: TextChapterOptions): string {
 }
 
 /** The script that calls one of `window.reader`'s, for a web view to run. */
-export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn', ...args: unknown[]): string {
+export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn' | 'marks' | 'pick', ...args: unknown[]): string {
   return `window.reader && window.reader.${name}(${args.map(scriptJson).join(', ')}); true;`;
 }

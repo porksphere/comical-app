@@ -94,6 +94,24 @@ describe('parseTextChapterMessage', () => {
       page: 1,
       pages: 9,
     });
+    expect(
+      parseTextChapterMessage('{"type":"picked","key":"note","from":{"block":1,"offset":4},"to":{"block":2,"offset":9},"text":"some words","absorbed":["1.6-1.9",3]}'),
+    ).toEqual({
+      type: 'picked',
+      key: 'note',
+      from: { block: 1, offset: 4 },
+      to: { block: 2, offset: 9 },
+      text: 'some words',
+      absorbed: ['1.6-1.9'],
+    });
+    expect(parseTextChapterMessage('{"type":"mark","key":"1.4-2.9","x":10.5,"y":20,"width":80,"height":18}')).toEqual({
+      type: 'mark',
+      key: '1.4-2.9',
+      x: 10.5,
+      y: 20,
+      width: 80,
+      height: 18,
+    });
   });
 
   test('anything else is nothing', () => {
@@ -109,6 +127,13 @@ describe('parseTextChapterMessage', () => {
       '{"type":"tap","zone":"top"}',
       '{"type":"edge","step":2}',
       '{"type":"selecting","on":"yes"}',
+      '{"type":"picked","key":"copy","from":{"block":1,"offset":4},"to":{"block":2,"offset":9},"text":"w"}',
+      '{"type":"picked","key":"highlight","from":{"block":1,"offset":4},"to":{"block":1,"offset":4},"text":"w"}',
+      '{"type":"picked","key":"highlight","from":{"block":2,"offset":0},"to":{"block":1,"offset":4},"text":"w"}',
+      '{"type":"picked","key":"highlight","from":{"block":1,"offset":4},"to":{"block":2,"offset":9},"text":""}',
+      '{"type":"picked","key":"highlight","from":{"block":1},"to":{"block":2,"offset":9},"text":"w"}',
+      '{"type":"mark","key":"1.4-2.9","x":10,"y":20,"width":80}',
+      '{"type":"mark","x":10,"y":20,"width":80,"height":18}',
       '{"type":"other"}',
       42,
       undefined,
