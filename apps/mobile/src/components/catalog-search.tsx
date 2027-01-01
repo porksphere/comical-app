@@ -5,7 +5,7 @@
  * a search field typed for you, and a short list of results to tap.
  */
 import { Image } from 'expo-image';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
@@ -24,8 +24,27 @@ const AnimatedScrollView = Animated.createAnimatedComponent(GHScrollView);
 /** Caps a sheet's body so a long result list stays reachable instead of overflowing past the
  *  screen. Reports its offset to the enclosing overlay sheet (`useSheetScroll`) so a downward drag
  *  at the top still chains into dismiss — same pattern as the filter sheet's `OptionList`. */
-export function SheetScroll({ children }: { children: ReactNode }) {
+export function SheetScroll({
+  children,
+  gap,
+  openAt,
+}: {
+  children: ReactNode;
+  /** Between the children, in place of the list's usual. */
+  gap?: number;
+  /** How far down the list opens, where what it is opened for is not at its top. */
+  openAt?: number;
+}) {
   const sheet = useSheetScroll();
+  const own = useRef<ComponentType | null>(null);
+  const ref = sheet?.scrollRef ?? own;
+  // Once, as it opens: the list is the reader's to scroll from there.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !openAt) return;
+    opened.current = true;
+    (ref.current as { scrollTo?: (to: { y: number; animated: boolean }) => void } | null)?.scrollTo?.({ y: openAt, animated: false });
+  }, [openAt, ref]);
   const localOffset = useSharedValue(0);
   const offset = sheet?.scrollOffset ?? localOffset;
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -33,11 +52,11 @@ export function SheetScroll({ children }: { children: ReactNode }) {
   });
   return (
     <AnimatedScrollView
-      ref={sheet?.scrollRef as never}
+      ref={ref as never}
       onScroll={onScroll}
       scrollEventThrottle={16}
       style={catalogSearchStyles.scroll}
-      contentContainerStyle={catalogSearchStyles.scrollContent}
+      contentContainerStyle={gap === undefined ? catalogSearchStyles.scrollContent : [catalogSearchStyles.scrollContent, { gap }]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}>
       {children}

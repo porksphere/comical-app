@@ -27,7 +27,6 @@ import {
   EyeOff,
   Funnel,
   HardDrive,
-  Highlighter,
   Info,
   Keyboard,
   Pause,
@@ -39,6 +38,7 @@ import {
   Globe,
   GripVertical,
   LayoutGrid,
+  List,
   ListPlus,
   LogIn,
   Minus,
@@ -91,7 +91,7 @@ export const LogInIcon = ({ color, size = 16 }: IconProps) => <LogIn color={colo
 /** "Already in your library" — the marker a browse card wears. */
 export const SavedIcon = ({ color, size = 16 }: IconProps) => <Bookmark color={color} size={size} fill={color} />;
 export const CheckIcon = ({ color, size = 16 }: IconProps) => <Check color={color} size={size} />;
-export const HighlighterIcon = ({ color, size = 16 }: IconProps) => <Highlighter color={color} size={size} />;
+export const ListIcon = ({ color, size = 16 }: IconProps) => <List color={color} size={size} />;
 /** A double check — "everything up to here", as distinct from `CheckIcon`'s single item. */
 /** An option chosen against: an excluded genre. */
 export const ExcludedIcon = ({ color, size = 16 }: IconProps) => <CircleMinus color={color} size={size} />;

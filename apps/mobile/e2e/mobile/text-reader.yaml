@@ -48,15 +48,33 @@ appId: com.porksphere.comical
     id: "reader.text.page"
     text: "Page 1 of .*"
 
-# The book's highlights, from the reader's bar (brought up by a tap at the middle if it has gone).
+# The book's contents, from the reader's bar (brought up by a tap at the middle if it has gone).
 # The bar is the system's on iOS and the app's on Android, so the button is found by its label.
-# Nothing is marked in the demo's novel, so the list says so.
+# The chapter being read is among the chapters; nothing is saved or marked in the demo's novel,
+# and the other two lists say so.
 - runFlow:
     when:
-      notVisible: "Highlights"
+      notVisible: "Contents"
     commands:
       - tapOn:
           point: 50%, 50%
-- tapOn: "Highlights"
+- tapOn: "Contents"
+- assertVisible:
+    id: "reader-contents.chapter.0"
+- tapOn:
+    id: "reader-contents.tab.saved"
+- assertVisible:
+    id: "saved-list.empty"
+- tapOn:
+    id: "reader-contents.tab.highlights"
 - assertVisible:
     id: "passage-list.empty"
+
+# A chapter picked from the contents is the chapter read.
+- tapOn:
+    id: "reader-contents.tab.chapters"
+- tapOn:
+    id: "reader-contents.chapter.1"
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 1 of .*"

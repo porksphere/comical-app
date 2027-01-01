@@ -8,8 +8,8 @@ import { useTopBarHeight } from '@/hooks/use-responsive';
 
 /**
  * The reader's controls in the iOS navigation bar — the SAME bar the details just had, so the
- * back button stays where it was and only the bar's face changes: the save-this-page bookmark and
- * the settings gear as two glass bar buttons where the custom toolbar's trailing slot put them
+ * back button stays where it was and only the bar's face changes: the contents, the
+ * save-this-page bookmark and the settings gear as glass bar buttons where the custom toolbar's trailing slot put them
  * (`ReaderToolbar`, which Android and web keep). The bar itself follows the chrome's auto-hide
  * through the route's `headerShown`, so it slides away and back the way UIKit's does. A mounted
  * `Stack.Toolbar` holds `headerShown` on over the route's own options, so while `barShown` is
@@ -31,7 +31,7 @@ export function ReaderNativeToolbar({
   barShown,
   onHoldChrome,
   onPress,
-  onHighlights,
+  onContents,
   ...page
 }: CollectPageProps & {
   /** `bridgeId:seriesId` — what the settings sheet stores the per-series spread shift against. */
@@ -44,8 +44,9 @@ export function ReaderNativeToolbar({
   onHoldChrome: (hold: boolean) => void;
   /** Called on either press so the chrome's auto-hide countdown restarts. */
   onPress: () => void;
-  /** Opens the list of what the reader marked in this book. A chapter of prose only. */
-  onHighlights?: () => void;
+  /** Opens the book's contents: its chapters and, for prose, what the reader marked in it. Absent
+   *  where there are no chapters to list. */
+  onContents?: () => void;
 }) {
   const { collected, save, spread, spreadMenu } = useCollectPage(page);
   const insets = useSafeAreaInsets();
@@ -72,13 +73,13 @@ export function ReaderNativeToolbar({
           }
         }}
       />}
-      {text && onHighlights ? (
+      {onContents ? (
         <Stack.Toolbar.Button
-          icon="highlighter"
-          accessibilityLabel="Highlights"
+          icon="list.bullet"
+          accessibilityLabel="Contents"
           onPress={() => {
             onPress();
-            onHighlights();
+            onContents();
           }}
         />
       ) : null}

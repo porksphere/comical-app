@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SheetScroll } from '@/components/catalog-search';
-import { HighlighterIcon } from '@/components/icons/ui-icons';
 import { useOverlay } from '@/components/overlay/overlay';
 import { inReadingOrder } from '@/components/reader/text-marks';
 import { ThemedText } from '@/components/themed-text';
@@ -50,7 +49,6 @@ export function PassageList({
 
   return (
     <View style={styles.body}>
-      <ThemedText type="subtitle">Highlights</ThemedText>
       <SheetScroll>
         {passages.length === 0 ? (
           <ThemedText testID="passage-list.empty" themeColor="textSecondary" style={styles.empty}>
@@ -94,26 +92,6 @@ export function PassageList({
   );
 }
 
-/** The reader bar's button for the list, where the bar is the app's own. */
-export function HighlightsControl({ onPress, color = '#fff' }: { onPress: () => void; color?: string }) {
-  return (
-    <Pressable
-      testID="reader.highlights.open"
-      hitSlop={12}
-      onPress={(e) => {
-        // Web: the list hands focus back to what opened it, and a focused button takes the keys
-        // that turn the page. A passage picked is read with them, so the button lets go first.
-        (e.currentTarget as unknown as { blur?: () => void }).blur?.();
-        onPress();
-      }}
-      style={styles.control}
-      accessibilityRole="button"
-      accessibilityLabel="Highlights">
-      <HighlighterIcon color={color} size={20} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   body: { gap: Spacing.three },
   empty: { paddingVertical: Spacing.four },
@@ -121,5 +99,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.three, paddingVertical: Spacing.two, paddingRight: Spacing.two, borderRadius: 8 },
   bar: { width: 3, borderRadius: 2 },
   words: { flex: 1, gap: Spacing.one },
-  control: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
 });

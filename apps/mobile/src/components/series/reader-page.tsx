@@ -26,7 +26,7 @@ import { isDesktopPointer, keepZoomLevel } from '@/components/reader/desktop-zoo
 import { isTypingTarget } from '@/lib/key-hold';
 import { claimReaderScope, isKey, keyActionOf } from '@/lib/keybindings';
 import { TAB_KEY_ACTIONS } from '@/lib/keymap';
-import { ReaderToolbar, TRAILING_SLOT_W } from '@/components/reader/reader-toolbar';
+import { CONTROL_W, ReaderToolbar, TRAILING_SLOT_W } from '@/components/reader/reader-toolbar';
 import { ZOOM_CONTROL_W, ZoomControl, useZoomControlShown } from '@/components/reader/zoom-control';
 import { CollectPageControl, CollectPageShortcut } from '@/components/reader/collect-page-control';
 import { SettingsControl } from '@/components/reader/settings-panel';
@@ -48,7 +48,7 @@ import { useReaderSettings, useFitOverride } from '@/hooks/use-reader-settings';
 import { useResolvedAsset } from '@/hooks/use-resolved-asset';
 import { useIsDesktop } from '@/hooks/use-responsive';
 import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
-import { getAdjacentChapter } from '@/lib/chapter-order';
+import { chaptersAsRead, getAdjacentChapter } from '@/lib/chapter-order';
 import { useHidesNativeTabBar } from '@/lib/native-tab-bar';
 import { ScreenStatusBar } from '@/lib/status-bar';
 import { LinkAppleZoomTarget, useRouter } from '@/lib/nav';
@@ -92,7 +92,7 @@ import { ReaderPane, type ReaderPaneHandle, WARM_BEHIND } from '@/components/ser
 import { KeepScreenAwake } from '@/components/reader/keep-awake';
 import { paperIsDark, paperOf } from '@/components/reader/text-type';
 import { TextReader } from '@/components/series/text-reader';
-import { HighlightsControl, PassageList } from '@/components/reader/passage-list';
+import { ContentsControl, ReaderContents } from '@/components/reader/reader-contents';
 import { useOverlay } from '@/components/overlay/overlay';
 import {
   NO_SEGMENTS,
@@ -298,12 +298,48 @@ export function SeriesReaderPage({
     },
     [chapters, targetChapterId],
   );
-  const openHighlights = useCallback(() => {
+  // The book's contents, from the reader: its chapters as they are read and, for prose, what the
+  // reader marked. A chapter picked is opened at its start, as one picked from the details is.
+  const contents = useMemo(
+    () => (chapters && !sequence && !isDirect ? chaptersAsRead(chapters, currentChapter ?? null, getPreferredGroup(), kept) : []),
+    [chapters, sequence, isDirect, currentChapter, kept],
+  );
+  const hasContents = contents.length > 0 && !!bridgeId && !!id;
+  const contentsTitle = series?.title ?? title ?? '';
+  const proseContents = content === 'text';
+  const openSaved = useCallback(
+    (item: { type: 'chapter' | 'page'; chapterId: string; chapterName?: string; pageIndex?: number }) => {
+      if (item.type === 'chapter' && item.chapterId === targetChapterId) return;
+      const listed = chapters?.find((c) => c.id === item.chapterId);
+      setJumpNonce((n) => n + 1);
+      setOverride({
+        chapterId: item.chapterId,
+        chapterName: listed?.name ?? item.chapterName,
+        start: item.type === 'page' ? (item.pageIndex ?? 0) : 0,
+        picked: true,
+      });
+    },
+    [chapters, targetChapterId],
+  );
+  const openContents = useCallback(() => {
     if (!bridgeId || !id) return;
-    openDialog(() => <PassageList bridgeId={bridgeId} seriesId={id} chapters={chapters ?? []} onOpen={openPassage} />, {
-      accessibilityLabel: 'Highlights',
-    });
-  }, [openDialog, bridgeId, id, chapters, openPassage]);
+    openDialog(
+      () => (
+        <ReaderContents
+          title={contentsTitle}
+          chapters={contents}
+          currentId={targetChapterId}
+          onOpenChapter={(chapter) => {
+            setJumpNonce((n) => n + 1);
+            setOverride({ chapterId: chapter.id, chapterName: chapter.name, start: 0, picked: true });
+          }}
+          saved={{ bridgeId, seriesId: id, onOpen: openSaved }}
+          passages={proseContents ? { bridgeId, seriesId: id, onOpen: openPassage } : undefined}
+        />
+      ),
+      { accessibilityLabel: 'Contents' },
+    );
+  }, [openDialog, bridgeId, id, contents, contentsTitle, targetChapterId, proseContents, openPassage, openSaved]);
 
   // ── Stitching: the reader's window ───────────────────────────────────────
   // Adjacent chapters' page lists, subscribed eagerly (cache-first; a list is just URLs) so the
@@ -1443,7 +1479,7 @@ export function SeriesReaderPage({
           barShown={chromeVisible}
           onHoldChrome={holdChrome}
           onPress={showChrome}
-          onHighlights={openHighlights}
+          onContents={hasContents ? openContents : undefined}
         />
       </>
     ) : null;
@@ -1487,11 +1523,16 @@ export function SeriesReaderPage({
               onBack={goBack}
               hideBack
               paper={isText ? textPaper : undefined}
-              trailingWidth={zoomControlShown ? TRAILING_SLOT_W + Spacing.two + ZOOM_CONTROL_W : undefined}
+              trailingWidth={
+                TRAILING_SLOT_W +
+                (hasContents && !isText ? CONTROL_W + Spacing.two : 0) +
+                (zoomControlShown ? Spacing.two + ZOOM_CONTROL_W : 0)
+              }
               right={
                 <>
                   {zoomControlShown && <ZoomControl onPress={showChrome} />}
-                  {isText ? <HighlightsControl onPress={openHighlights} color={textPaper.color} /> : <CollectPageControl
+                  {hasContents ? <ContentsControl onPress={openContents} color={isText ? textPaper.color : undefined} /> : null}
+                  {isText ? null : <CollectPageControl
                     bridgeId={pageAction ? pageAction.bridgeId : bridgeId}
                     seriesId={pageAction ? pageAction.seriesId : id}
                     seriesTitle={pageAction ? pageAction.seriesTitle : seriesTitle}

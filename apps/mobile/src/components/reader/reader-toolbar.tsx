@@ -10,10 +10,12 @@ import { Spacing } from '@/constants/theme';
 import { useTopBarHeight } from '@/hooks/use-responsive';
 import { useWindowControlsInset, windowDragRegion } from '@/lib/window-controls';
 
+/** One of the bar's buttons. */
+export const CONTROL_W = 32;
 /** Width of the trailing control slot — TWO 32×32 buttons (collect + settings) plus the gap
  *  between them. The leading spacer matches it exactly, which is the only thing keeping the titles
  *  optically centred; change one and change the other. */
-export const TRAILING_SLOT_W = 32 * 2 + Spacing.two;
+export const TRAILING_SLOT_W = CONTROL_W * 2 + Spacing.two;
 
 /** Auto-hiding top toolbar over the reader: back + the series title with its
  *  chapter beneath, and optional trailing controls (collect-this-page + the reader's

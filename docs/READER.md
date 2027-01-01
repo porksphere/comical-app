@@ -220,9 +220,23 @@ hold it together:
 - **Where the read stands is a page of so many, as for pictures**, so History and the chapter list
   read it unchanged. The count is this screen's. Opened where the chapter comes to another count,
   the same share of the way through is found (`startPage`).
-- **A book's highlights are listed from the reader's bar, and a passage picked is where the reader
-  goes.** The list (`PassageList`) is the library's passages for the series, under each chapter
-  in the chapters' order. A passage of the chapter on screen is shown by `reader.show(place)`,
+- **The book's contents are opened from the reader's bar, for pictures and for prose**
+  (`ReaderContents`, the list button; not for a series without chapters, nor in a sequence): its
+  chapters, what the reader saved of it, and, for prose, what the reader highlighted. Its
+  chapters are the ones the reader would be walked through: one of each in the language being
+  read, the copy `pickVersion` gives (`chaptersAsRead`). The chapter being read is marked and the
+  list opens on it, which is why a row's height is fixed: where it lies is known before anything
+  is laid out, and only the rows near it are mounted until the sheet is up. A chapter picked opens
+  at its start, as one picked from the details does. No page numbers stand beside the chapters of
+  a book of prose: a chapter's pages are counted only when it is laid out.
+- **What was saved of the series is in its contents, and is the reader's bookmarks** (`SavedList`):
+  its saved pages and chapters, in reading order (`savedInReadingOrder`), a page with its picture
+  where the chapter's page list gives one (`useCollectedPageUris`, one request a chapter). One
+  pressed opens its chapter at that page, by the explicit-jump path, also within the chapter on
+  screen. A stale item is listed and goes nowhere, as everywhere else.
+- **A book of prose's contents have its highlights too, and a passage picked is where the reader
+  goes.** The list (`PassageList`) is the library's passages for the series,
+  under each chapter in the chapters' order. A passage of the chapter on screen is shown by `reader.show(place)`,
   which finds the page the point is on in the layout as it stands; one of another chapter opens
   that chapter with the point as its start (`ReadTarget.place`, `TextStart.place`), since a page
   number noted on one screen is not the page on another.
