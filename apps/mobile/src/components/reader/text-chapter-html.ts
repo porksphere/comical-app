@@ -201,8 +201,8 @@ const STYLE = `
 .leaf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: transform; }
 #spare, .end { visibility: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .folio { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0.5;
-  font: 500 13px/16px system-ui, -apple-system, Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
-.folio div { position: absolute; height: 16px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 600 15px/18px system-ui, -apple-system, Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
+.folio div { position: absolute; height: 18px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: opacity 160ms; }
 #stage.chrome .folio .head { opacity: 0; }
 #menu { position: fixed; z-index: 2; visibility: hidden; padding: 4px; border-radius: 10px; white-space: nowrap;
@@ -256,8 +256,8 @@ const SCRIPT = `
       if (!on) continue;
       head.style.left = foot.style.left = (o.marginX + i * (width + gap)) + 'px';
       head.style.width = foot.style.width = width + 'px';
-      head.style.top = (o.marginTop - 30) + 'px';
-      foot.style.top = (o.height - o.marginBottom + 14) + 'px';
+      head.style.top = (o.marginTop - 21) + 'px';
+      foot.style.top = (o.height - o.marginBottom + 13) + 'px';
       head.textContent = i === 0 ? title || '' : left > 1 ? left + ' pages left in chapter' : left === 1 ? '1 page left in chapter' : '';
       foot.textContent = (column + 1) + ' of ' + columns;
     }

@@ -1,9 +1,10 @@
 import { startTransition, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { SheetScroll, SourceTabs } from '@/components/catalog-search';
+import { SheetScroll } from '@/components/catalog-search';
 import { ListIcon } from '@/components/icons/ui-icons';
 import { useOverlay } from '@/components/overlay/overlay';
+import { ContentsTabs } from '@/components/reader/contents-tabs';
 import { PassageList } from '@/components/reader/passage-list';
 import { SavedList } from '@/components/reader/saved-list';
 import { ThemedText } from '@/components/themed-text';
@@ -81,12 +82,7 @@ export function ReaderContents({
           </ThemedText>
         ) : null}
       </View>
-      <SourceTabs
-        sources={passages ? TABS : PICTURE_TABS}
-        activeId={tab}
-        onSelect={(id) => setTab(id as Tab)}
-        testIDFor={(id) => `reader-contents.tab.${id}`}
-      />
+      <ContentsTabs tabs={passages ? TABS : PICTURE_TABS} active={tab} onChange={(id) => setTab(id as Tab)} />
       {tab === 'highlights' && passages ? (
         <PassageList bridgeId={passages.bridgeId} seriesId={passages.seriesId} chapters={chapters} onOpen={passages.onOpen} />
       ) : tab === 'saved' ? (

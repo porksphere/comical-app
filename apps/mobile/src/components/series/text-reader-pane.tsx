@@ -37,7 +37,7 @@ const STEP_KEYS = ['page-next', 'page-prev', 'chapter-next', 'chapter-prev', 'le
 
 /** The page's margins above and below, before the screen's own insets: room for the chapter's
  *  name over the rows and the page's number under them. */
-const MARGIN_TOP = 56;
+const MARGIN_TOP = 60;
 const MARGIN_BOTTOM = 44;
 /** A screen at least this wide, and wider than tall, reads rows two pages at a time. */
 const TWO_UP_MIN_WIDTH = 700;

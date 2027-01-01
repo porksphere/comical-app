@@ -188,9 +188,10 @@ hold it together:
 - **The page is a book's.** Two pages to a view have one side margin between them, not two: a
   turn moves the rows by less than a screen (`viewOf`), and the gutter is never narrower than a
   margin, which is what keeps the next view's first column off the screen. The screen's own insets
-  at the sides are counted inside the margin, not added to it, only on a screen lying on its side,
-  and only up to a cutout's width (`sideMargin`): a wider one is a bar the system draws, which
-  goes when the reader's bars do. Each page carries its folios, the
+  at the sides are counted inside the margin, not added to it, and only up to what a cutout takes
+  (`sideMargin`): the rest of a wider one is a bar the system draws, which goes when the reader's
+  bars do. That is 60 points on a screen lying on its side and 45 on one standing upright, where
+  an inset at the side is a folded screen's camera in its long edge. Each page carries its folios, the
   chapter's name over the rows and the page's number under them, drawn by the document so that
   they turn with the page. The name is put away while the reader's bar is over it (`chrome`);
   "Page count when hidden" turns both off.

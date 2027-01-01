@@ -53,7 +53,10 @@ describe('sideMargin', () => {
     expect(sideMargin({ width: 949, height: 668, left: 84, right: 84 })).toBe(60);
   });
 
-  test('heeds no side inset on a screen standing upright', () => {
-    expect(sideMargin({ width: 466, height: 668, left: 84, right: 84 })).toBe(42);
+  test('clears a camera in the long edge of a screen standing upright, and no more', () => {
+    expect(sideMargin({ width: 466, height: 668, left: 84, right: 84 })).toBe(45);
+    expect(sideMargin({ width: 466, height: 668, left: 0, right: 84 })).toBe(45);
+    expect(sideMargin({ width: 390, height: 844, left: 0, right: 0 })).toBe(35);
+    expect(sideMargin({ width: 700, height: 900, left: 84, right: 84 })).toBe(60);
   });
 });
