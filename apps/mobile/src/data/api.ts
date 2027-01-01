@@ -784,6 +784,19 @@ export function getBridgeLists(id: string, signal?: AbortSignal): Promise<Bridge
   return fetchJson<BridgeList[]>(`/bridges/${encodeURIComponent(id)}/lists`, signal);
 }
 
+/** GET /bridges/{id}/series/{seriesId}/chapters/{chapterId}/text → the blocks of a chapter of prose. */
+export function getChapterText(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  signal?: AbortSignal,
+): Promise<ApiChapterText> {
+  return fetchJson(
+    `/bridges/${encodeURIComponent(bridgeId)}/series/${encodeURIComponent(seriesId)}/chapters/${encodeURIComponent(chapterId)}/text`,
+    signal,
+  );
+}
+
 // ─── @comical/contract shapes (type-only, erased at build — see header) ─────
 
 import type {
@@ -792,6 +805,7 @@ import type {
   RelatedSeriesGroup as ApiRelatedGroup,
   SeriesInfo as ApiSeriesInfo,
   Chapter as ApiChapter,
+  ChapterText as ApiChapterText,
   PageThumbnail as ApiPageThumbnail,
   Page as ApiPage,
   FilterIncludeExclude as ApiFilterIncludeExclude,
@@ -810,6 +824,7 @@ export type {
   ApiRelatedGroup,
   ApiSeriesInfo,
   ApiChapter,
+  ApiChapterText,
   ApiPageThumbnail,
   ApiPage,
   ApiFilterIncludeExclude,

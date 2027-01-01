@@ -25,6 +25,8 @@ import type {
   TrackerSearchResult,
   TrackerService,
 } from './types';
+import type { ChapterText } from '@comical/contract';
+
 import { firstChapterInReadingOrder } from '@/lib/chapter-order';
 import type {
   ApiBridgeInfo,
@@ -56,6 +58,7 @@ import { MOCK_FIXTURE_COVER, MOCK_FIXTURE_PAGES, MOCK_THUMBS, mockBridgeIcon } f
 import {
   EPISODE_WORKS,
   NAMED_WORKS,
+  PROSE_WORKS,
   VARIED_WORKS,
   WORKS,
   chapterPages,
@@ -64,6 +67,7 @@ import {
   work,
   workTitled,
   type Work,
+  type WorkChapter,
 } from './mock-works';
 
 export type {
@@ -126,6 +130,8 @@ const SUBTITLE_BRIDGE = 'komga';
 const VARIED_ASPECT_BRIDGE = 'opds';
 /** Matches `slugify('LANraragi')`: the direct bridge, a gallery whose CG sets are marked per series. */
 const GALLERY_BRIDGE = 'lanraragi';
+/** The bridge that shelves the novels (`PROSE_WORKS`) and declares it serves text. */
+const NOVELS_BRIDGE = 'kavita';
 
 /** How many palette families `scripts/build-mock-art.py` orders the episode covers into. It
  *  assigns them by POSITION, so episode `k` of `EPISODE_WORKS` is of family `k % COVER_FAMILIES`
@@ -372,6 +378,9 @@ export function mockHomeSections(page = 'home', bridgeId?: string): RailSection[
     { id: `${p}updates`, title: 'Latest updates', kind: 'regular', items: items(`${p}upd`, 14, { badges: true, unread: true, sub: true, bridgeId }) },
     { id: `${p}popular`, title: 'Popular this season', kind: 'regular', items: items(`${p}pop`, 14, { badges: true, bridgeId }) },
     { id: `${p}newish`, title: 'Newly added', kind: 'regular', items: items(`${p}new`, 14, { badges: true, bridgeId }) },
+    ...(bridgeId === undefined || bridgeId === NOVELS_BRIDGE
+      ? [{ id: `${p}novels`, title: 'Novels', kind: 'regular' as const, items: PROSE_WORKS.map((w, i) => card(w, markedId(`${p}novel-${i}`, w), i, { bridgeId })) }]
+      : []),
   ];
 }
 
@@ -746,6 +755,7 @@ export async function mockGetBridges(): Promise<Bridge[]> {
       'sort',
       ...(MOCK_DIRECT_BRIDGES.has(name) ? ['direct'] : []),
       ...(MOCK_FAVORITES_BRIDGES.has(name) ? ['favorites'] : []),
+      ...(slugify(name) === NOVELS_BRIDGE ? ['text'] : []),
     ],
     // Mock entries carry "Ch. 176 · 2h ago" subs (see `entry`'s `sub` option), so the mock bridges
     // declare the flag — the grids reserve the sub line for them, exactly like a real sub-ful bridge.
@@ -890,19 +900,28 @@ function workChapters(seriesId: string, w: Work): Chapter[] {
     id: chapterId(seriesId, c.number),
     name: c.name,
     number: c.number,
-    languageCode: 'en',
+    languageCode: w.languageCode ?? 'en',
     date: now - i * spacing,
-    pageCount: c.pages,
+    ...(c.blocks ? { content: 'text' as const } : { pageCount: c.pages }),
     read: i >= unread,
   }));
+}
+
+// A chapter's id is the series' and its number (`chapterId`), with whatever a feed added after.
+const chapterOf = (w: Work, seriesId: string, chapter: string): WorkChapter =>
+  w.chapters.find((c) => c.number === Number(/^-ch-(\d+)/.exec(chapter.slice(seriesId.length))?.[1])) ?? w.chapters[0]!;
+
+export async function mockGetChapterText(_bridgeId: string, seriesId: string, chapter: string): Promise<ChapterText> {
+  const w = workOf(seriesId);
+  const blocks = w && chapterOf(w, seriesId, chapter).blocks;
+  if (!w || !blocks) throw new Error(`no text for chapter "${chapter}"`);
+  return { blocks, ...(w.writingMode && { writingMode: w.writingMode }), ...(w.languageCode && { languageCode: w.languageCode }) };
 }
 
 export async function mockGetChapterPages(_bridgeId: string, seriesId: string, chapter: string): Promise<string[]> {
   const w = workOf(seriesId);
   if (!w) return readerPagesForChapter(chapter);
-  // A chapter's id is the series' and its number (`chapterId`), with whatever a feed added after.
-  const number = Number(/^-ch-(\d+)/.exec(chapter.slice(seriesId.length))?.[1]);
-  return chapterPages(w, w.chapters.find((c) => c.number === number) ?? w.chapters[0]!);
+  return chapterPages(w, chapterOf(w, seriesId, chapter));
 }
 
 export async function mockGetDirectPages(_bridgeId: string, seriesId: string): Promise<string[]> {

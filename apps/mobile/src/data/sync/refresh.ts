@@ -18,6 +18,7 @@ const BRIDGE_CONTENT = new Set([
   'seriesDetail',
   'seriesList',
   'chapterPages',
+  'chapterText',
   'directPages',
   'pageThumb',
   'isFavorite',

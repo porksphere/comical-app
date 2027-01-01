@@ -5,13 +5,14 @@ import {
   LONG_TITLE,
   mockGetActivity,
   mockGetChapterPages,
+  mockGetChapterText,
   mockGetHistory,
   mockGetSeriesList,
   mockGrid,
   mockHomeSections,
   mockSeries,
 } from './mock';
-import { NAMED_WORKS, WORKS } from './mock-works';
+import { markedId, NAMED_WORKS, PROSE_WORKS, WORKS } from './mock-works';
 
 const BRIDGES = ['komga', 'suwayomi', 'kavita', 'opds'];
 
@@ -38,9 +39,36 @@ describe('the mock catalog is real works', () => {
         const { chapters } = await mockGetSeriesList(bridge, c.id, false);
         expect(chapters!.map((ch) => ch.name).reverse()).toEqual(work.chapters.map((ch) => ch.name));
         const newest = chapters![0]!;
-        expect(await mockGetChapterPages(bridge, c.id, newest.id)).toHaveLength(newest.pageCount!);
+        if (newest.content === 'text') {
+          expect(newest.pageCount).toBeUndefined();
+          expect((await mockGetChapterText(bridge, c.id, newest.id)).blocks.length).toBeGreaterThan(1);
+        } else {
+          expect(await mockGetChapterPages(bridge, c.id, newest.id)).toHaveLength(newest.pageCount!);
+        }
       }
     }
+  });
+
+  test('the novels are a shelf of their own, of chapters of prose in the way each is set', async () => {
+    const shelf = mockHomeSections('home', 'kavita').find((s) => s.title === 'Novels')!;
+    expect(shelf.items.map((c) => c.title)).toEqual(PROSE_WORKS.map((w) => w.title));
+    expect(mockHomeSections('home', 'komga').some((s) => s.title === 'Novels')).toBe(false);
+    for (const c of shelf.items) {
+      const { chapters } = await mockGetSeriesList('kavita', c.id, false);
+      expect(chapters!.every((ch) => ch.content === 'text')).toBe(true);
+    }
+    const cat = PROSE_WORKS.find((w) => w.id === 'the-cat')!;
+    const id = markedId('x', cat);
+    const text = await mockGetChapterText('kavita', id, `${id}-ch-1`);
+    expect(text.writingMode).toBe('vertical');
+    expect(text.languageCode).toBe('ja');
+    expect(text.blocks[0]).toEqual({ type: 'heading', spans: ['一'] });
+  });
+
+  test('a chapter of pictures has no text', async () => {
+    const lead = mockGrid('featured-p1', 24, 'komga')[0]!;
+    const { chapters } = await mockGetSeriesList('komga', lead.id, false);
+    await expect(mockGetChapterText('komga', lead.id, chapters![0]!.id)).rejects.toThrow('no text');
   });
 
   test('a shelf lists no series twice', () => {

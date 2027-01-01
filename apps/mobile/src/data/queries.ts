@@ -10,6 +10,7 @@
  * "Use mock data" toggle swaps to a separate keyspace instead of serving stale
  * cross-source data.
  */
+import type { ChapterText } from '@comical/contract';
 import { keepPreviousData, type UseQueryOptions } from '@tanstack/react-query';
 
 import { STALE_TIME_MS } from './query-client';
@@ -73,6 +74,8 @@ export const queryKeys = {
     ['savedSeriesList', mock, bridgeId, seriesId] as const,
   chapterPages: (mock: boolean, bridgeId: string, seriesId: string, chapterId: string) =>
     ['chapterPages', mock, bridgeId, seriesId, chapterId] as const,
+  chapterText: (mock: boolean, bridgeId: string, seriesId: string, chapterId: string) =>
+    ['chapterText', mock, bridgeId, seriesId, chapterId] as const,
   directPages: (mock: boolean, bridgeId: string, seriesId: string) =>
     ['directPages', mock, bridgeId, seriesId] as const,
   /** The raw page list `directPages` and a direct `seriesList` are both built from (see
@@ -428,6 +431,21 @@ export function chapterPagesQuery(
   return {
     queryKey: queryKeys.chapterPages(mock, bridgeId, seriesId, chapterId),
     queryFn: ({ signal }) => ds.getChapterPages(bridgeId, seriesId, chapterId, signal),
+    enabled: !!seriesId && !!chapterId,
+  };
+}
+
+/** `useQuery` options for the blocks of one chapter of prose. */
+export function chapterTextQuery(
+  ds: DataSource,
+  mock: boolean,
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+): UseQueryOptions<ChapterText, Error> {
+  return {
+    queryKey: queryKeys.chapterText(mock, bridgeId, seriesId, chapterId),
+    queryFn: ({ signal }) => ds.getChapterText(bridgeId, seriesId, chapterId, signal),
     enabled: !!seriesId && !!chapterId,
   };
 }

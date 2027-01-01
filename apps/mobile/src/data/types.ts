@@ -7,7 +7,7 @@
  * so both the real API adapter (`api.ts`) and the mock generator (`mock.ts`)
  * target these same types.
  */
-import type { CoverForm, ReadingDirection } from '@comical/contract';
+import type { ContentKind, CoverForm, ReadingDirection } from '@comical/contract';
 
 export type BadgePosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 export type BadgeTone = 'info' | 'warn' | 'success' | 'neutral';
@@ -88,6 +88,9 @@ export type Chapter = {
   languageCode?: string;
   /** Page count, when the backend exposes it without opening the chapter. */
   pageCount?: number;
+  /** What the chapter is made of (the contract's `content`): `text` is prose, read by the text
+   *  reader and never asked for pages. Absent is pages. */
+  content?: ContentKind;
 };
 
 /**

@@ -122,6 +122,7 @@ const NO_PERSIST_KEYS = new Set([
   'seriesDetail',
   'seriesList',
   'chapterPages',
+  'chapterText',
   'directPages',
   'seriesPages',
   'relatedGroups',

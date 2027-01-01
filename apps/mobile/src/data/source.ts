@@ -300,6 +300,8 @@ export interface DataSource {
    *  asks the bridge, which can take as long as a network timeout. `null` when nothing is saved. */
   getSavedSeriesList(bridgeId: string, seriesId: string, signal?: AbortSignal): Promise<SeriesListResult | null>;
   getChapterPages(bridgeId: string, seriesId: string, chapterId: string, signal?: AbortSignal): Promise<string[]>;
+  /** The blocks of a chapter listed with `content: 'text'`. Such a chapter is never asked for pages. */
+  getChapterText(bridgeId: string, seriesId: string, chapterId: string, signal?: AbortSignal): Promise<api.ApiChapterText>;
   getDirectPages(bridgeId: string, seriesId: string, signal?: AbortSignal): Promise<string[]>;
   /** Lazy fallback for a series' related-series rails when `getSeriesDetail` came back with
    *  `relatedGroupsDeferred: true` — see that field's doc in types.ts. */
@@ -478,6 +480,7 @@ function toChapterList(list: api.ApiChapter[]): SeriesListResult {
     ...(c.group !== undefined && { group: c.group }),
     ...(c.languageCode !== undefined && { languageCode: c.languageCode }),
     ...(c.pageCount !== undefined && { pageCount: c.pageCount }),
+    ...(c.content !== undefined && { content: c.content }),
   }));
   // The Read label mirrors the Read button's target: the first chapter in reading
   // order (by number), not the raw array's first element (a newest-first layout the
@@ -940,6 +943,8 @@ const realDataSource: DataSource = {
     }
   },
 
+  getChapterText: (bridgeId, seriesId, chapterId, signal) => api.getChapterText(bridgeId, seriesId, chapterId, signal),
+
   async getDirectPages(bridgeId, seriesId, signal) {
     // Offline serving for a direct (chapterless) series — filed under the reserved direct chapter id.
     const local = await keptPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID);
@@ -1143,6 +1148,7 @@ const mockDataSource: DataSource = {
   getSeriesList: (bridgeId, seriesId, direct) => mock.mockGetSeriesList(bridgeId, seriesId, direct),
   getSavedSeriesList: () => Promise.resolve(null),
   getChapterPages: (bridgeId, seriesId, chapterId) => mock.mockGetChapterPages(bridgeId, seriesId, chapterId),
+  getChapterText: (bridgeId, seriesId, chapterId) => mock.mockGetChapterText(bridgeId, seriesId, chapterId),
   getDirectPages: (bridgeId, seriesId) => mock.mockGetDirectPages(bridgeId, seriesId),
   // mockGetSeriesList populates every pageThumbs entry inline (no `null` gaps), so this
   // lazy per-tile fetch is never actually called — implemented only to satisfy the contract.
