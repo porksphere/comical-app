@@ -36,7 +36,7 @@ const FACES = {
 /** Line height as a share of the type size. Columns are set wider apart: the readings beside
  *  their characters sit in that space. */
 const SPACING = {
-  rows: { tight: 1.35, normal: 1.55, loose: 1.8 },
+  rows: { tight: 1.3, normal: 1.45, loose: 1.7 },
   columns: { tight: 1.65, normal: 1.9, loose: 2.15 },
 } as const;
 

@@ -92,10 +92,10 @@ const DEFAULT_SETTINGS: ReaderSettings = {
   downsample: true,
   prefetchAhead: 4,
   spreadFill: 'off',
-  textSize: 18,
+  textSize: 17,
   textFace: 'serif',
   textSpacing: 'normal',
-  textJustify: false,
+  textJustify: true,
   textPaper: 'auto',
 };
 

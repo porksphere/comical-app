@@ -39,7 +39,7 @@ rt { font-size: 0.5em; }
  * Runs in the page, and is kept to what every web view the app supports understands. `o` is the
  * document's options: `blocks`, `vertical`, `width`, `height`, `marginX`, `marginTop`,
  * `marginBottom`, `font`, `fontSize`, `lineHeight`, `justify`, and `perView`, how many pages of rows lie side
- * by side (vertical text is always one).
+ * by side (vertical text is always one). Two side by side have one side margin between them.
  */
 export const FLOW_SCRIPT = `
 // A chapter's blocks, as the children of the flow.
@@ -58,7 +58,7 @@ function buildFlow(flow, o) {
     } else {
       el = document.createElement(b.type === 'heading' ? 'h' + (b.level || 1) : 'p');
       if (b.type === 'paragraph' && b.align) el.style.textAlign = b.align;
-      else if (!o.vertical && b.type === 'paragraph') el.style.textIndent = '1.4em';
+      else if (!o.vertical && b.type === 'paragraph') el.style.textIndent = '1.2em';
       b.spans.forEach(function (s) {
         if (typeof s === 'string') { el.appendChild(document.createTextNode(s)); return; }
         var run = document.createElement('span');
@@ -81,6 +81,17 @@ function buildFlow(flow, o) {
     flow.appendChild(el);
   });
 }
+// The room between two columns of rows. One page to a view, it is the two side margins meeting.
+// Two, it is the gutter between them, as wide as one side margin: what a book opened flat has,
+// and the least that keeps the next view's first column off the screen.
+function gapOf(o) {
+  return !o.vertical && o.perView === 2 ? o.marginX : 2 * o.marginX;
+}
+// How far a turn moves the rows: a screen, less what the side margins are wider by than the
+// gutter. That much is kept at either side of the flow and is never turned.
+function viewOf(o) {
+  return o.width - 2 * o.marginX + gapOf(o);
+}
 // The flow's type and its columns, from the options as they stand.
 function layFlow(flow, o) {
   var s = flow.style;
@@ -102,20 +113,22 @@ function layFlow(flow, o) {
     s.columnWidth = (o.height - o.marginTop - o.marginBottom) + 'px';
     s.columnGap = (o.marginTop + o.marginBottom) + 'px';
   } else {
-    s.left = '0';
-    s.top = o.marginTop + 'px';
-    s.width = o.width + 'px';
-    s.height = (o.height - o.marginTop - o.marginBottom) + 'px';
     var per = o.perView || 1;
-    s.padding = '0 ' + o.marginX + 'px';
-    s.columnWidth = ((o.width - per * 2 * o.marginX) / per) + 'px';
-    s.columnGap = (2 * o.marginX) + 'px';
+    var gap = gapOf(o);
+    var view = viewOf(o);
+    s.left = (o.marginX - gap / 2) + 'px';
+    s.top = o.marginTop + 'px';
+    s.width = view + 'px';
+    s.height = (o.height - o.marginTop - o.marginBottom) + 'px';
+    s.padding = '0 ' + (gap / 2) + 'px';
+    s.columnWidth = ((view - per * gap) / per) + 'px';
+    s.columnGap = gap + 'px';
   }
 }
 // How many columns the flow came to, each a page.
 function countColumns(flow, o) {
   var per = o.vertical ? 1 : (o.perView || 1);
-  return Math.max(1, Math.round(o.vertical ? flow.scrollHeight / o.height : flow.scrollWidth / (o.width / per)));
+  return Math.max(1, Math.round(o.vertical ? flow.scrollHeight / o.height : flow.scrollWidth / (viewOf(o) / per)));
 }
 // Where a point of the text is: which block, and how many of its characters come before,
 // readings beside the characters not counted. What a mark is kept by, whatever the page size.

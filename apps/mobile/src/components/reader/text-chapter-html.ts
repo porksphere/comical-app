@@ -23,8 +23,13 @@
  *                                                      picked: the passage it was picked for
  *   { type: 'mark', key, x, y, width, height }         a tap on a marked passage, and where it is
  * From the app, `window.reader`: `turn(step)`, `go(page, animated)`, `show(place)`, `set(options)`,
- * `drawn(token)`, `marks(list)`, `pick(key)`. A browser's parent posts
- * `{ reader: 'turn' | 'go' | 'set' | 'marks', args: [...] }` instead.
+ * `drawn(token)`, `marks(list)`, `pick(key)`, `chrome(on)`. A browser's parent posts
+ * `{ reader: 'turn' | 'go' | 'set' | 'marks' | 'chrome', args: [...] }` instead.
+ *
+ * Each page carries its folios, as a printed one does: the chapter's name over the rows and the
+ * page's number of the chapter's under them, and, two pages to a view, how many pages are left
+ * over the second. They are part of the page and turn with it, and are put away while the app's
+ * bars are over it (`chrome`).
  *
  * A marked passage (`TextMark`) is painted over its words, which changes nothing about how they
  * are set. It is kept by where it is in the text and by the words themselves: where the words are
@@ -57,6 +62,9 @@ export type TextChapterLayout = {
   marginBottom: number;
   /** Pages of rows lying side by side. Vertical text is always one. */
   perView: 1 | 2;
+  /** Whether the pages carry folios, and the name they carry: the chapter's. */
+  folios: boolean;
+  title: string;
   /** A CSS font-family list. */
   font: string;
   fontSize: number;
@@ -91,6 +99,8 @@ export type TextChapterOptions = TextChapterLayout & {
   marks?: TextMark[];
   /** The document raises its own menu over a selection, where the system has none to add to. */
   ownMenu?: boolean;
+  /** The app's bars are over the page as it opens. Later, `chrome(on)`. */
+  chrome?: boolean;
 };
 
 export type TextChapterMessage =
@@ -165,6 +175,11 @@ const STYLE = `
 #stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; touch-action: none; }
 .leaf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: transform; }
 #spare { visibility: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.folio { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0.5;
+  font: 12px/16px system-ui, -apple-system, Roboto, sans-serif; transition: opacity 160ms;
+  -webkit-user-select: none; user-select: none; }
+.folio div { position: absolute; height: 16px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stage.chrome .folio { opacity: 0; }
 #menu { position: fixed; z-index: 2; visibility: hidden; padding: 4px; border-radius: 10px; white-space: nowrap;
   font: 13px/1 system-ui, -apple-system, Roboto, sans-serif; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
   -webkit-user-select: none; user-select: none; }
@@ -184,7 +199,43 @@ const SCRIPT = `
   spare.appendChild(copy);
 
   var pages = 1;
+  var columns = 1;
   var page = 0;
+
+  // A leaf's folios: a head and a foot for each of the two pages it may hold.
+  function folioOf(leaf) {
+    var box = document.createElement('div');
+    box.className = 'folio';
+    var parts = [];
+    for (var i = 0; i < 4; i++) parts.push(box.appendChild(document.createElement('div')));
+    leaf.appendChild(box);
+    return { box: box, heads: [parts[0], parts[1]], feet: [parts[2], parts[3]] };
+  }
+  var folios = [folioOf(live), folioOf(spare)];
+  if (o.chrome) document.getElementById('stage').className = 'chrome';
+  // The folios of the view a leaf shows.
+  function number(folio, at) {
+    folio.box.style.display = o.folios ? '' : 'none';
+    if (!o.folios) return;
+    var per = o.vertical ? 1 : (o.perView || 1);
+    var gap = gapOf(o);
+    var width = o.vertical ? o.width - 2 * o.marginX : (viewOf(o) - per * gap) / per;
+    var left = Math.max(0, columns - (at + 1) * per);
+    for (var i = 0; i < 2; i++) {
+      var column = at * per + i;
+      var on = i < per && column < columns;
+      var head = folio.heads[i];
+      var foot = folio.feet[i];
+      head.style.display = foot.style.display = on ? '' : 'none';
+      if (!on) continue;
+      head.style.left = foot.style.left = (o.marginX + i * (width + gap)) + 'px';
+      head.style.width = foot.style.width = width + 'px';
+      head.style.top = (o.marginTop - 30) + 'px';
+      foot.style.top = (o.height - o.marginBottom + 14) + 'px';
+      head.textContent = i === 0 ? o.title || '' : left > 1 ? left + ' pages left in chapter' : left === 1 ? '1 page left in chapter' : '';
+      foot.textContent = (column + 1) + ' of ' + columns;
+    }
+  }
 
   function post(message) {
     var text = JSON.stringify(message);
@@ -195,7 +246,8 @@ const SCRIPT = `
     post({ type: type, page: page, pages: pages, painted: Math.round(performance.now()) });
   }
   function show(which, at) {
-    which.style.transform = o.vertical ? 'translateY(' + (-at * o.height) + 'px)' : 'translateX(' + (-at * o.width) + 'px)';
+    which.style.transform = o.vertical ? 'translateY(' + (-at * o.height) + 'px)' : 'translateX(' + (-at * viewOf(o)) + 'px)';
+    number(folios[which === flow ? 0 : 1], at);
   }
   function lay() {
     document.body.style.color = o.color;
@@ -205,7 +257,8 @@ const SCRIPT = `
     layFlow(flow, o);
     layFlow(copy, o);
     var per = o.vertical ? 1 : (o.perView || 1);
-    pages = Math.ceil(countColumns(flow, o) / per);
+    columns = countColumns(flow, o);
+    pages = Math.ceil(columns / per);
   }
 
   // The text at the top of the page being read, and the page a place in the text is on: how the
@@ -238,7 +291,7 @@ const SCRIPT = `
     var rect = rects.length ? rects[0] : block.getBoundingClientRect();
     var origin = flow.getBoundingClientRect();
     var per = o.vertical ? 1 : (o.perView || 1);
-    var column = o.vertical ? (rect.top - origin.top + 1) / o.height : (rect.left - origin.left + 1) / (o.width / per);
+    var column = o.vertical ? (rect.top - origin.top + 1) / o.height : (rect.left - origin.left + 1) / (viewOf(o) / per);
     return Math.max(0, Math.min(pages - 1, Math.floor(Math.floor(column) / per)));
   }
 
@@ -612,6 +665,7 @@ const SCRIPT = `
       paint();
     },
     pick: pick,
+    chrome: function (on) { document.getElementById('stage').className = on ? 'chrome' : ''; },
     // The page a point of the text is on: where a passage listed elsewhere is read.
     show: function (place) { go(pageOf(place), false); },
     set: function (next) {
@@ -666,6 +720,6 @@ export function textChapterHtml(options: TextChapterOptions): string {
 }
 
 /** The script that calls one of `window.reader`'s, for a web view to run. */
-export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn' | 'marks' | 'pick' | 'show', ...args: unknown[]): string {
+export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn' | 'marks' | 'pick' | 'show' | 'chrome', ...args: unknown[]): string {
   return `window.reader && window.reader.${name}(${args.map(scriptJson).join(', ')}); true;`;
 }

@@ -75,6 +75,8 @@ export type TextPagerProps = {
   onSelecting: (on: boolean) => void;
   /** The passages of this chapter the reader marked, painted over their words. */
   marks: TextMark[];
+  /** The app's bars are over the page: its folios are put away until they go. */
+  chrome: boolean;
   /** An item of the menu over a selection was picked, for the passage it gives. */
   onPick: (pick: TextPicked) => void;
   /** A tap on a marked passage: which, and where on the screen the line tapped is. */
@@ -100,7 +102,7 @@ const MENU_ITEMS = [
  * selection and all, until a turn lands.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
-  { text, start, layout, turn, onReady, onPage, onTap, onEdge, onSelecting, marks, onPick, onMarkTap },
+  { text, start, layout, turn, onReady, onPage, onTap, onEdge, onSelecting, marks, chrome, onPick, onMarkTap },
   ref,
 ) {
   const web = useRef<WebView<object>>(null);
@@ -123,6 +125,15 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       marks,
     }),
   );
+  // The page being read, under the app's bars or not. The copy that is pictured never is: a page
+  // turning is the page as it reads.
+  const [opening] = useState(() => readerCall('chrome', chrome));
+  const bars = useRef(chrome);
+  useEffect(() => {
+    if (bars.current === chrome) return;
+    bars.current = chrome;
+    web.current?.injectJavaScript(readerCall('chrome', chrome));
+  }, [chrome]);
   const [at, setAt] = useState<{ page: number; pages: number } | null>(null);
   const [selecting, setSelecting] = useState(false);
 
@@ -255,12 +266,14 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       ref={web}
       testID="text-pager.page"
       source={{ html, baseUrl: 'about:blank' }}
+      injectedJavaScript={opening}
       {...shared}
       onMessage={(e) => {
         const message = parseTextChapterMessage(e.nativeEvent.data);
         if (!message) return;
         switch (message.type) {
           case 'ready':
+            web.current?.injectJavaScript(readerCall('chrome', bars.current));
             // Marked since the document was built: it opened with the marks of then.
             web.current?.injectJavaScript(readerCall('marks', latestMarks.current));
             setAt({ page: message.page, pages: message.pages });

@@ -185,6 +185,13 @@ hold it together:
 - **The document is built once a chapter.** A new size, margin or colour is sent to it (`set`) and
   it lays itself out again around the text that was at the top of the page. A new document would
   be a blank frame and the place lost.
+- **The page is a book's.** Two pages to a view have one side margin between them, not two: a
+  turn moves the rows by less than a screen (`viewOf`), and the gutter is never narrower than a
+  margin, which is what keeps the next view's first column off the screen. The screen's own insets
+  at the sides are counted inside the margin, not added to it. Each page carries its folios, the
+  chapter's name over the rows and the page's number under them, drawn by the document so that
+  they turn with the page; they count pages of the chapter, where the navigator counts views, and
+  are put away while the bars are up (`chrome`). "Page count when hidden" turns them off.
 - **A chapter stands alone.** It is never stitched to its neighbours, whose page counts nobody
   knows: a turn past the end asks for the next chapter, and the pane is mounted anew for it. The
   neighbours' text is fetched ahead so that it is already here.

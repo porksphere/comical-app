@@ -39,6 +39,9 @@ const STEP_KEYS = ['page-next', 'page-prev', 'chapter-next', 'chapter-prev', 'le
 /** The page's margins, before the screen's own insets. The top one keeps the text clear of the
  *  reader's bar, the bottom one of the page count. */
 const MARGIN_X = 28;
+/** A wide screen's side margins, as a share of its width, and the most they come to. */
+const MARGIN_X_SHARE = 0.07;
+const MARGIN_X_MAX = 56;
 const MARGIN_TOP = 44;
 const MARGIN_BOTTOM = 44;
 /** A screen at least this wide, and wider than tall, reads rows two pages at a time. */
@@ -141,22 +144,25 @@ export const TextReaderPane = forwardRef<
   const pager = useRef<TextPagerHandle>(null);
   const vertical = text.writingMode === 'vertical';
 
-  const { textSize, textFace, textSpacing, textJustify } = settings;
+  const { textSize, textFace, textSpacing, textJustify, pageCountWhenHidden } = settings;
   const layout = useMemo<TextChapterLayout>(
     () => ({
       ...typeOf({ textSize, textFace, textSpacing, textJustify }, { vertical, language: text.languageCode }),
       width,
       height,
-      marginX: MARGIN_X + Math.max(insets.left, insets.right),
+      // The screen's own insets at the sides are room the margin already is, not room besides it.
+      marginX: Math.max(MARGIN_X, Math.min(MARGIN_X_MAX, Math.round(width * MARGIN_X_SHARE)), insets.left, insets.right),
       marginTop: MARGIN_TOP + insets.top,
       marginBottom: MARGIN_BOTTOM + insets.bottom,
       perView: !vertical && width > height && width >= TWO_UP_MIN_WIDTH ? 2 : 1,
+      folios: pageCountWhenHidden,
+      title: chapterName || seriesTitle,
       color: paper.color,
       background: paper.background,
       tapTurns: true,
       turnMs: reduceMotion ? 0 : TURN_MS,
     }),
-    [width, height, insets.left, insets.right, insets.top, insets.bottom, vertical, text.languageCode, textSize, textFace, textSpacing, textJustify, paper.color, paper.background, reduceMotion],
+    [width, height, insets.left, insets.right, insets.top, insets.bottom, vertical, text.languageCode, textSize, textFace, textSpacing, textJustify, pageCountWhenHidden, chapterName, seriesTitle, paper.color, paper.background, reduceMotion],
   );
 
   // Where the pager stands, once it has laid the chapter out: until then there is no page count.
@@ -326,6 +332,7 @@ export const TextReaderPane = forwardRef<
           onEdge={onEdge}
           onSelecting={onSelecting}
           marks={marks}
+          chrome={chromeVisible}
           onPick={onPick}
           onMarkTap={onMarkTap}
         />
@@ -339,7 +346,8 @@ export const TextReaderPane = forwardRef<
             current={at.page}
             total={at.pages}
             visible={chromeVisible}
-            countWhenHidden={settings.pageCountWhenHidden}
+            // The pages carry their own numbers (`folios`).
+            countWhenHidden={false}
             onJump={(i) => {
               goTo(i);
               onShowChrome();
@@ -352,7 +360,8 @@ export const TextReaderPane = forwardRef<
             total={at.pages}
             rtl={vertical}
             visible={chromeVisible}
-            countWhenHidden={settings.pageCountWhenHidden}
+            // The pages carry their own numbers (`folios`).
+            countWhenHidden={false}
             hasPrevChapter={hasPrevChapter}
             hasNextChapter={hasNextChapter}
             onPrevChapter={() => onSkipChapter(-1)}

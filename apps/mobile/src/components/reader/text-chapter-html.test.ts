@@ -20,6 +20,8 @@ const OPTIONS: TextChapterOptions = {
   marginTop: 40,
   marginBottom: 44,
   perView: 1,
+  folios: true,
+  title: 'Loomings',
   font: 'serif',
   fontSize: 18,
   lineHeight: 28,
@@ -54,6 +56,14 @@ describe('textChapterHtml', () => {
 
   test('a language tag is kept to what a tag is spelled with', () => {
     expect(textChapterHtml({ ...OPTIONS, language: 'ja"><script>' })).toContain('<html lang="jascript">');
+  });
+});
+
+describe("a page's folios", () => {
+  test("carries the chapter's name as data, never as markup", () => {
+    const html = textChapterHtml({ ...OPTIONS, title: '</script><img src=x onerror=alert(1)>' });
+    expect(html).not.toContain('<img src=x');
+    expect(html.match(/<\/script>/g)?.length).toBe(2);
   });
 });
 

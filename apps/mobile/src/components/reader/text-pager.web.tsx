@@ -10,7 +10,7 @@ import type { TextPagerHandle, TextPagerProps } from '@/components/reader/text-p
  * drawn from pictures of the pages, which a browser does not give.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
-  { text, start, layout, onReady, onPage, onTap, onEdge, onSelecting, marks, onPick, onMarkTap },
+  { text, start, layout, onReady, onPage, onTap, onEdge, onSelecting, marks, chrome, onPick, onMarkTap },
   ref,
 ) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -24,11 +24,12 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       language: text.languageCode ?? '',
       start,
       marks,
+      chrome,
       // A browser raises no menu over a selection that the app could add to.
       ownMenu: true,
     }),
   );
-  const call = (reader: 'turn' | 'go' | 'set' | 'marks' | 'show', ...args: unknown[]) =>
+  const call = (reader: 'turn' | 'go' | 'set' | 'marks' | 'show' | 'chrome', ...args: unknown[]) =>
     frame.current?.contentWindow?.postMessage({ reader, args }, '*');
   const sent = useRef(layout);
   useEffect(() => {
@@ -36,6 +37,13 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     sent.current = layout;
     call('set', layout);
   }, [layout]);
+
+  const bars = useRef(chrome);
+  useEffect(() => {
+    if (bars.current === chrome) return;
+    bars.current = chrome;
+    call('chrome', chrome);
+  }, [chrome]);
 
   const latestMarks = useRef(marks);
   useEffect(() => {
