@@ -246,6 +246,7 @@ export const TextReaderPane = forwardRef<
           text={text}
           start={start === 'last' ? 'last' : { page: start, ...(startOf !== undefined && { of: startOf }) }}
           layout={layout}
+          turn={settings.pageTurn === 'curl' && !reduceMotion ? 'curl' : 'slide'}
           onReady={onReady}
           onPage={onPage}
           onTap={onToggleChrome}

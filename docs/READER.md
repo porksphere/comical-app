@@ -194,12 +194,42 @@ hold it together:
 - **While text is selected the screen's swipe away is held off**, as it is for a zoomed page: the
   drag that moves a selection's end is not the reader leaving.
 
-The turn is a slide everywhere, for now. The image reader's settings (fit, mode, direction, page
-turn) do not apply to it: text runs the way it is written, rows turning to the left and columns to
-the right. Its own are the type's (size, face, line spacing, justification) and the paper's, in the
+The image reader's settings (fit, mode, direction) do not apply to it: text runs the way it is
+written, rows turning to the left and columns to the right. Its own are the type's (size, face, line spacing, justification) and the paper's, in the
 same sheet (`useReaderSettingsForm`'s `text`); `text-type.ts` turns them into the layout the
 document is sent. The faces are the system's, and nothing is bundled. The bars over the page and
 the status bar are coloured against the paper, which need not be the app's light or dark.
+
+### The curl over text turns pictures of a second copy of the chapter
+
+The page turn is the one setting the two readers share, and the curl is the same curl: `PageCurl`,
+its geometry and its drag, with one thing taken out. **The curl's shadows are screentone only over
+pictures.** Dots on a page of type read as dirt, so over text the same shade is laid on evenly (the
+effect's `screentone` uniform; not `shade`, which also takes the outline and the turn's fade).
+
+The curl turns pictures, and a web view gives a picture only of what it is showing. So the page
+turned TO has to be showing somewhere before the turn. It is not shown in the web view being read:
+that would mean covering it, moving it, picturing it and moving it back on every rest, with the
+selection and the reader's place in the way. **A second web view holds the same chapter under the
+first** (`text-pager.tsx`'s understudy), unseen and untouched; it is put at a page, says when that
+page is drawn (`drawn(token)`, two frames after it was asked), and is pictured
+(`modules/web-view-picture`: the web view's own snapshot on iOS, the web view drawn into a canvas on
+Android, since Skia's picture of a view has nothing of a web view in it on Android). The page read,
+the one ahead and the one behind are pictured whenever the reader comes to rest, so a drag is drawn
+from its first frame.
+
+- **What is pictured and when the page under the curl moves is `TextCurlMachine`'s**, a class with
+  no React and no UI thread in it, so it is tested as it runs (`text-curl-machine.test.ts`).
+  `useTextCurl` is the UI thread's half: the drag, the turn finishing, the turn held where it landed.
+- **The page being read moves only once a turn is certain**: a tap's as the curl comes up over it, a
+  drag's when it is let go far enough over. It is sent there with no slide and says when it is
+  drawn; until then the curl stays where it landed, flat, which is the same picture.
+- **A turn is never held up for a picture.** Without both of its pictures it slides, as the document
+  turns its own pages, and so does every turn where none can be taken: a build without the module,
+  and a picture of one flat colour (`readPicture`), which is a web view that was not drawing, not a
+  page.
+- **While the curl turns the pages the document turns none** (`hostTurns`): it follows no drag and
+  reports a tap at a side instead of turning for it. Otherwise both would answer the same finger.
 
 ## Downsampling is the reader's choice, not expo-image's default
 

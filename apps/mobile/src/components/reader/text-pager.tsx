@@ -1,6 +1,8 @@
 import type { ChapterText } from '@comical/contract';
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { AlphaType, ColorType, Skia, type SkImage } from '@shopify/react-native-skia';
+import { forwardRef, type ComponentProps, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { findNodeHandle, Platform, StyleSheet, View, type ViewInstance } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { WebView } from 'react-native-webview';
 
 import {
@@ -10,12 +12,37 @@ import {
   type TextChapterLayout,
   type TextStart,
 } from '@/components/reader/text-chapter-html';
+import { readPicture } from '@/components/reader/text-curl-picture';
+import { useTextCurl } from '@/components/reader/use-text-curl';
+import { useViewportCorners } from '@/components/reader/viewport-corners';
 
 import { SelectionMenuView } from '../../../modules/selection-menu';
+import WebViewPicture from '../../../modules/web-view-picture';
 
 /** The colour the system marks a selection in. The web view would otherwise take the tab bar's
  *  tint, which on a dark bar is white: a selection nobody can see on a light page. */
 const SELECTION_TINT = '#007AFF';
+
+/** How long the copy of the chapter that is pictured is given to show a page, and the page being
+ *  read to be drawn where it was sent, before either is given up on. */
+const PICTURE_MS = 1000;
+const SHOW_MS = 600;
+
+/** The picture of a web view the curl turns: the web view's own snapshot on iOS, and on Android the
+ *  web view drawn into a canvas (see `modules/web-view-picture`). Null where neither is linked, and
+ *  the pages slide. */
+const takePicture = Platform.OS === 'ios' ? WebViewPicture?.snapshot : WebViewPicture?.picture;
+
+/** The picture as an image, or null for one that can't be a page (`readPicture`). */
+function imageOf(bytes: Uint8Array | null): SkImage | null {
+  const picture = readPicture(bytes);
+  if (!picture) return null;
+  return Skia.Image.MakeImage(
+    { width: picture.width, height: picture.height, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Premul },
+    Skia.Data.fromBytes(picture.pixels),
+    picture.width * 4,
+  );
+}
 
 export type TextPagerHandle = {
   /** A page forward or back, as a tap at the side turns it. Past either end it is `onEdge`. */
@@ -28,6 +55,9 @@ export type TextPagerProps = {
   /** Read once, when the chapter is first laid out. */
   start: TextStart;
   layout: TextChapterLayout;
+  /** How a page turns: sliding across, or curling over like paper. The curl is drawn from pictures
+   *  of the pages; where none can be taken (the web build, Reduce Motion) the pages slide. */
+  turn: 'slide' | 'curl';
   /** Laid out, and first drawn: where it opened, and how many pages the chapter came to. */
   onReady: (at: { page: number; pages: number }) => void;
   /** Now at another page, or laid out anew to another count. */
@@ -43,13 +73,21 @@ export type TextPagerProps = {
 /**
  * A chapter of text, laid out and turned by a web view (`text-chapter-html`). The system's own
  * text: selected, looked up and read aloud as any other on the phone.
+ *
+ * Curling, the pages are turned here, by pictures of them drawn over the web view (`useTextCurl`).
+ * The pictures come from a second copy of the chapter under the first, which nobody sees or
+ * touches: it is put at a page, drawn, and pictured, so the page being read stays where it is,
+ * selection and all, until a turn lands.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
-  { text, start, layout, onReady, onPage, onTap, onEdge, onSelecting },
+  { text, start, layout, turn, onReady, onPage, onTap, onEdge, onSelecting },
   ref,
 ) {
   const web = useRef<WebView<object>>(null);
+  const understudy = useRef<WebView<object>>(null);
+  const understudyBox = useRef<ViewInstance>(null);
   const vertical = text.writingMode === 'vertical';
+  const curls = turn === 'curl' && !!takePicture;
   // Built once: the document lays itself out again when told to (`set`), where a new document
   // would be a blank frame and the chapter built over.
   const [html] = useState(() =>
@@ -60,62 +98,193 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       rtl: vertical,
       language: text.languageCode ?? '',
       start,
+      hostTurns: curls,
     }),
   );
-  const sent = useRef(layout);
+  const [at, setAt] = useState<{ page: number; pages: number } | null>(null);
+  const [selecting, setSelecting] = useState(false);
+
+  // What each web view has been asked to report drawn, by the token it was asked under.
+  const tokens = useRef(0);
+  const waiting = useRef(new Map<number, (page: number | null) => void>());
+  const ask = useCallback((view: WebView<object> | null, page: number, within: number) => {
+    return new Promise<number | null>((resolve) => {
+      if (!view) return resolve(null);
+      const token = ++tokens.current;
+      const done = (drawn: number | null) => {
+        if (!waiting.current.delete(token)) return;
+        resolve(drawn);
+      };
+      waiting.current.set(token, done);
+      setTimeout(() => done(null), within);
+      view.injectJavaScript(`${readerCall('go', page, false)} ${readerCall('drawn', token)}`);
+    });
+  }, []);
+  const understudyReady = useRef<{ promise: Promise<void>; resolve: () => void } | null>(null);
+  const whenUnderstudyReady = useCallback(() => {
+    if (!understudyReady.current) {
+      let resolve = () => {};
+      const promise = new Promise<void>((done) => (resolve = done));
+      understudyReady.current = { promise, resolve };
+    }
+    return understudyReady.current;
+  }, []);
+
+  const sent = useRef({ layout, curls });
   useEffect(() => {
-    if (sent.current === layout) return;
-    sent.current = layout;
-    web.current?.injectJavaScript(readerCall('set', layout));
-  }, [layout]);
+    if (sent.current.layout === layout && sent.current.curls === curls) return;
+    sent.current = { layout, curls };
+    const call = readerCall('set', { ...layout, hostTurns: curls });
+    web.current?.injectJavaScript(call);
+    understudy.current?.injectJavaScript(call);
+  }, [layout, curls]);
+
+  const picture = useCallback(
+    async (page: number): Promise<SkImage | null> => {
+      if (!takePicture) return null;
+      await Promise.race([whenUnderstudyReady().promise, new Promise((done) => setTimeout(done, PICTURE_MS))]);
+      if ((await ask(understudy.current, page, PICTURE_MS)) !== page) return null;
+      // A frame more than the document's own two: the picture is of what has reached the screen.
+      await new Promise((done) => requestAnimationFrame(done));
+      const tag = understudyBox.current ? findNodeHandle(understudyBox.current) : null;
+      if (tag == null) return null;
+      return imageOf(await takePicture(tag).catch(() => null));
+    },
+    [ask, whenUnderstudyReady],
+  );
+  const show = useCallback(
+    async (page: number) => {
+      await ask(web.current, page, SHOW_MS);
+      await new Promise((done) => requestAnimationFrame(done));
+    },
+    [ask],
+  );
+  const slide = useCallback((step: 1 | -1) => web.current?.injectJavaScript(readerCall('turn', step)), []);
+
+  const corners = useViewportCorners(layout.width, layout.height);
+  const layoutKey = useMemo(() => JSON.stringify(layout), [layout]);
+  const curl = useTextCurl({
+    on: curls,
+    enabled: curls && !selecting,
+    width: layout.width,
+    height: layout.height,
+    double: layout.perView === 2,
+    rtl: vertical,
+    corners,
+    at,
+    layoutKey,
+    picture,
+    show,
+    slide,
+    onEdge,
+  });
 
   useImperativeHandle(
     ref,
     () => ({
-      turn: (step) => web.current?.injectJavaScript(readerCall('turn', step)),
-      goTo: (page, animated = false) => web.current?.injectJavaScript(readerCall('go', page, animated)),
+      turn: (step) => {
+        if (curls) curl.turn(step);
+        else web.current?.injectJavaScript(readerCall('turn', step));
+      },
+      goTo: (page, animated = false) => {
+        if (curls) curl.jump();
+        web.current?.injectJavaScript(readerCall('go', page, animated));
+      },
     }),
-    [],
+    [curls, curl],
   );
+
+  const shared = {
+    originWhitelist: ORIGINS,
+    scrollEnabled: false,
+    bounces: false,
+    overScrollMode: 'never' as const,
+    showsHorizontalScrollIndicator: false,
+    showsVerticalScrollIndicator: false,
+    setSupportMultipleWindows: false,
+    allowsLinkPreview: false,
+    dataDetectorTypes: 'none' as const,
+    // The page is sized in points and the type by the reader's own setting.
+    textZoom: 100,
+    style: [styles.fill, { backgroundColor: layout.background }],
+  } satisfies Partial<ComponentProps<typeof WebView>>;
 
   const page = (
     <WebView
       ref={web}
       testID="text-pager.page"
       source={{ html, baseUrl: 'about:blank' }}
-      originWhitelist={['about:blank']}
-      scrollEnabled={false}
-      bounces={false}
-      overScrollMode="never"
-      showsHorizontalScrollIndicator={false}
-      showsVerticalScrollIndicator={false}
-      setSupportMultipleWindows={false}
-      allowsLinkPreview={false}
-      dataDetectorTypes="none"
-      // The page is sized in points and the type by the reader's own setting.
-      textZoom={100}
-      style={[styles.fill, { backgroundColor: layout.background }]}
+      {...shared}
       onMessage={(e) => {
         const message = parseTextChapterMessage(e.nativeEvent.data);
         if (!message) return;
-        if (message.type === 'ready') onReady({ page: message.page, pages: message.pages });
-        else if (message.type === 'page') onPage({ page: message.page, pages: message.pages });
-        else if (message.type === 'tap') onTap();
-        else if (message.type === 'edge') onEdge(message.step);
-        else onSelecting(message.on);
+        switch (message.type) {
+          case 'ready':
+            setAt({ page: message.page, pages: message.pages });
+            onReady({ page: message.page, pages: message.pages });
+            break;
+          case 'page':
+            setAt({ page: message.page, pages: message.pages });
+            onPage({ page: message.page, pages: message.pages });
+            break;
+          case 'tap':
+            // Curling, a tap at a side is reported for the curl to turn; the document turns none.
+            if (curls && layout.tapTurns && message.zone !== 'center') curl.turn((message.zone === 'right') === !vertical ? 1 : -1);
+            else onTap();
+            break;
+          case 'edge':
+            onEdge(message.step);
+            break;
+          case 'selecting':
+            setSelecting(message.on);
+            onSelecting(message.on);
+            break;
+          case 'drawn':
+            waiting.current.get(message.token)?.(message.page);
+            break;
+        }
       }}
     />
   );
-  if (!SelectionMenuView) return page;
   return (
-    <SelectionMenuView items={NO_ITEMS} style={styles.fill} {...(Platform.OS === 'ios' && { tint: SELECTION_TINT })}>
-      {page}
-    </SelectionMenuView>
+    <GestureDetector gesture={curl.pan}>
+      <View style={styles.fill} collapsable={false}>
+        {curls ? (
+          <View
+            ref={understudyBox}
+            style={styles.understudy}
+            collapsable={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants">
+            <WebView
+              ref={understudy}
+              source={{ html, baseUrl: 'about:blank' }}
+              {...shared}
+              onMessage={(e) => {
+                const message = parseTextChapterMessage(e.nativeEvent.data);
+                if (message?.type === 'ready') whenUnderstudyReady().resolve();
+                else if (message?.type === 'drawn') waiting.current.get(message.token)?.(message.page);
+              }}
+            />
+          </View>
+        ) : null}
+        {SelectionMenuView ? (
+          <SelectionMenuView items={NO_ITEMS} style={styles.fill} {...(Platform.OS === 'ios' && { tint: SELECTION_TINT })}>
+            {page}
+          </SelectionMenuView>
+        ) : (
+          page
+        )}
+        {curl.overlay}
+      </View>
+    </GestureDetector>
   );
 });
 
 const NO_ITEMS: { key: string; label: string }[] = [];
+const ORIGINS = ['about:blank'];
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  understudy: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, pointerEvents: 'none' },
 });

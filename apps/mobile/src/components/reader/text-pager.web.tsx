@@ -6,7 +6,8 @@ import type { TextPagerHandle, TextPagerProps } from '@/components/reader/text-p
 /**
  * A chapter of text in a browser: the same document the phones put in a web view, in a frame that
  * can run its script and nothing else. It has no origin of its own, so it can reach neither the
- * app around it nor anything the app has stored.
+ * app around it nor anything the app has stored. Its pages slide whatever `turn` asks: the curl is
+ * drawn from pictures of the pages, which a browser does not give.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
   { text, start, layout, onReady, onPage, onTap, onEdge, onSelecting },
@@ -51,7 +52,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       else if (message.type === 'page') onPage({ page: message.page, pages: message.pages });
       else if (message.type === 'tap') onTap();
       else if (message.type === 'edge') onEdge(message.step);
-      else onSelecting(message.on);
+      else if (message.type === 'selecting') onSelecting(message.on);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);

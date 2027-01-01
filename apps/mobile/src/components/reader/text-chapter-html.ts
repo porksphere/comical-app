@@ -15,10 +15,15 @@
  * To the app, as JSON through `ReactNativeWebView.postMessage` (or to the parent window):
  *   { type: 'ready' | 'page', page, pages, painted }   laid out, or now at another page
  *   { type: 'tap', zone: 'left' | 'center' | 'right' } a tap that turned nothing
+ *   { type: 'drawn', token, page, pages }              asked for with \`drawn(token)\`: what the
+ *                                                      document showed by then is on the screen
  *   { type: 'edge', step: 1 | -1 }                     a turn past the chapter's last or first page
  *   { type: 'selecting', on }                          text is selected, or no longer
- * From the app, `window.reader`: `turn(step)`, `go(page, animated)`, `set(options)`. A browser's
- * parent posts `{ reader: 'turn' | 'go' | 'set', args: [...] }` instead.
+ * From the app, `window.reader`: `turn(step)`, `go(page, animated)`, `set(options)`,
+ * `drawn(token)`. A browser's parent posts `{ reader: 'turn' | 'go' | 'set', args: [...] }` instead.
+ *
+ * With `hostTurns` the app turns the pages itself, by a picture of each drawn over this document
+ * (the page curl): no drag is followed here, and a tap at either side is reported, not turned.
  */
 import type { TextBlock } from '@comical/contract';
 
@@ -62,12 +67,15 @@ export type TextChapterOptions = TextChapterLayout & {
   /** BCP 47, for the line breaking and the letterforms a language wants. */
   language: string;
   start: TextStart;
+  /** The app turns the pages: drags are left alone and a tap at a side is reported with its zone. */
+  hostTurns?: boolean;
 };
 
 export type TextChapterMessage =
   | { type: 'ready'; page: number; pages: number; painted: number }
   | { type: 'page'; page: number; pages: number; painted: number }
   | { type: 'tap'; zone: 'left' | 'center' | 'right' }
+  | { type: 'drawn'; token: number; page: number; pages: number }
   | { type: 'edge'; step: 1 | -1 }
   | { type: 'selecting'; on: boolean };
 
@@ -91,6 +99,9 @@ export function parseTextChapterMessage(data: unknown): TextChapterMessage | nul
       return { type: m.type, page: m.page, pages: m.pages, painted: typeof m.painted === 'number' ? m.painted : 0 };
     case 'tap':
       return m.zone === 'left' || m.zone === 'center' || m.zone === 'right' ? { type: 'tap', zone: m.zone } : null;
+    case 'drawn':
+      if (!whole(m.token) || !whole(m.page) || !whole(m.pages) || m.pages < 1 || m.page >= m.pages) return null;
+      return { type: 'drawn', token: m.token, page: m.page, pages: m.pages };
     case 'edge':
       return m.step === 1 || m.step === -1 ? { type: 'edge', step: m.step } : null;
     case 'selecting':
@@ -282,7 +293,7 @@ const SCRIPT = `
     var dy = f.clientY - t.y;
     if (!t.mode) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      if (Math.abs(dx) <= Math.abs(dy)) { t.mode = 'other'; return; }
+      if (o.hostTurns || Math.abs(dx) <= Math.abs(dy)) { t.mode = 'other'; return; }
       t.mode = 'turn';
       if (turning) land(turning.to);
     }
@@ -312,7 +323,7 @@ const SCRIPT = `
     if (selecting()) return;
     var x = e.clientX / o.width;
     var zone = x < 0.3 ? 'left' : x > 0.7 ? 'right' : 'center';
-    if (zone === 'center' || !o.tapTurns) { post({ type: 'tap', zone: zone }); return; }
+    if (zone === 'center' || !o.tapTurns || o.hostTurns) { post({ type: 'tap', zone: zone }); return; }
     turn(zone === 'right' ? sideOf(1) : -sideOf(1));
   });
 
@@ -329,6 +340,12 @@ const SCRIPT = `
   window.reader = {
     turn: turn,
     go: go,
+    // Two frames on: the first draws what was asked for before this, the second follows it.
+    drawn: function (token) {
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        post({ type: 'drawn', token: token, page: page, pages: pages });
+      }); });
+    },
     set: function (next) {
       if (turning) land(turning.to);
       kept = kept || top();
@@ -379,6 +396,6 @@ export function textChapterHtml(options: TextChapterOptions): string {
 }
 
 /** The script that calls one of `window.reader`'s, for a web view to run. */
-export function readerCall(name: 'turn' | 'go' | 'set', ...args: unknown[]): string {
+export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn', ...args: unknown[]): string {
   return `window.reader && window.reader.${name}(${args.map(scriptJson).join(', ')}); true;`;
 }

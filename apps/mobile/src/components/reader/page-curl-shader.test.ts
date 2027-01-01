@@ -43,10 +43,10 @@ function picture(left: Rgb, right: Rgb) {
   return CK.MakeImage(info, px, W * 4)!;
 }
 
-function draw(leaf: Leaf, frame: CurlFrame, mirrored = false, cur = picture([200, 0, 0], [0, 200, 0]), next = picture([0, 0, 200], [200, 200, 0])) {
+function draw(leaf: Leaf, frame: CurlFrame, mirrored = false, cur = picture([200, 0, 0], [0, 200, 0]), next = picture([0, 0, 200], [200, 200, 0]), screentone = true) {
   const surface = CK.MakeSurface(W, H)!;
   const sampler = (img: ReturnType<typeof picture>) => img.makeShaderOptions(CK.TileMode.Clamp, CK.TileMode.Clamp, CK.FilterMode.Nearest, CK.MipmapMode.None);
-  const uniforms = curlUniformArray(curlUniforms({ width: W, height: H }, mirrored, leaf, frame, 1));
+  const uniforms = curlUniformArray(curlUniforms({ width: W, height: H }, mirrored, leaf, frame, 1, screentone));
   const shader = effect.makeShaderWithChildren(uniforms, [sampler(cur), sampler(next)]);
   const paint = new CK.Paint();
   paint.setShader(shader);
@@ -171,6 +171,31 @@ describe('the curl effect', () => {
     expect(far).toBeLessThan(200);
     // And gone a little further on: it reaches only so far.
     expect(meanBlue(...past(f.r + 20, 40))).toBe(200);
+  });
+
+  test('without screentone the shadow is even: the same shade, with no dots in it', () => {
+    const leaf = makeLeaf({ x: 20, y: 20, width: 80, height: 40 }, viewport, SQUARE_SCREEN, false, false);
+    const pull = turnPull(leaf, 50, 0.4);
+    const f = curlFrame(leaf, 50, pull.x, pull.y);
+    const pages = [picture([200, 0, 0], [200, 0, 0]), picture([0, 0, 200], [0, 0, 200])] as const;
+    const dotted = draw(leaf, f, false, pages[0], pages[1]);
+    const soft = draw(leaf, f, false, pages[0], pages[1], false);
+    const past = (d: number, y: number) => [(f.c + d - y * f.ny) / f.nx, y] as const;
+    const block = (at: typeof soft, x: number, y: number) => {
+      const blues: number[] = [];
+      for (let i = -2; i < 2; i++) for (let j = -6; j < 6; j++) blues.push(at(Math.round(x + i), Math.round(y + j))[2]);
+      return blues;
+    };
+    const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    const [x, y] = past(f.r + 8, 40);
+    // Dots are the paper or the ink and nothing between; the soft shadow is every shade on the way.
+    expect(new Set(block(dotted, x, y)).size).toBe(2);
+    const shades = block(soft, x, y);
+    expect(new Set(shades).size).toBeGreaterThan(2);
+    expect(Math.max(...shades)).toBeLessThan(200);
+    expect(Math.abs(mean(shades) - mean(block(dotted, x, y)))).toBeLessThan(25);
+    // And it has all but gone where the dots end.
+    expect(soft(...past(f.r + 20, 40))[2]).toBeGreaterThan(195);
   });
 
   test('the turning paper is outlined in ink', () => {

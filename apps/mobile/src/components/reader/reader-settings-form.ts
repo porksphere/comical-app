@@ -110,6 +110,24 @@ export function useReaderSettingsForm(seriesKey: string | null, text = false): R
       onChange: (v) => set({ pageCountWhenHidden: v }),
     },
   ];
+  // The curl is drawn by Skia from pictures of the pages on screen, which the web build can't take.
+  const turn: ReaderSettingsField[] =
+    Platform.OS !== 'web'
+      ? [
+          choice<PageTurn>({
+            key: 'page-turn',
+            section: 'turning',
+            label: 'Page turn',
+            value: settings.pageTurn,
+            options: [
+              { value: 'slide', label: 'Slide' },
+              { value: 'curl', label: 'Curl' },
+            ],
+            onChange: (v) => set({ pageTurn: v }),
+            disabled: !text && !paged,
+          }),
+        ]
+      : [];
   if (text) {
     return [
       {
@@ -167,6 +185,7 @@ export function useReaderSettingsForm(seriesKey: string | null, text = false): R
         onChange: (v) => set({ textPaper: v }),
         hint: settings.textPaper === 'auto' ? 'Light or dark, as the app is' : undefined,
       }),
+      ...turn,
       ...screen,
     ];
   }
@@ -237,23 +256,7 @@ export function useReaderSettingsForm(seriesKey: string | null, text = false): R
             : 'Two pages side by side in landscape'
           : undefined,
     }),
-    // The curl is drawn by Skia from pictures of the pages on screen, which the web build can't take.
-    ...(Platform.OS !== 'web'
-      ? [
-          choice<PageTurn>({
-            key: 'page-turn',
-            section: 'turning',
-            label: 'Page turn',
-            value: settings.pageTurn,
-            options: [
-              { value: 'slide', label: 'Slide' },
-              { value: 'curl', label: 'Curl' },
-            ],
-            onChange: (v) => set({ pageTurn: v }),
-            disabled: !paged,
-          }),
-        ]
-      : []),
+    ...turn,
     {
       kind: 'toggle',
       key: 'spread-shift',

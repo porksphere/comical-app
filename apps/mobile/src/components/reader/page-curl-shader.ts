@@ -21,6 +21,9 @@ export function curlUniforms(
   leaf: Leaf,
   frame: CurlFrame,
   density: number,
+  /** The shadows as screentone, as a drawn page's are. Off, they are soft: a page of type is not
+   *  a drawing, and dots on it read as dirt. */
+  screentone = true,
 ) {
   'worklet';
   const { box, radii } = leaf;
@@ -36,13 +39,14 @@ export function curlUniforms(
     r: frame.r,
     shade: frame.shade,
     density,
+    screentone: screentone ? 1 : 0,
   };
 }
 
 /** The same, flat, in the order the effect declares them — what `makeShaderWithChildren` takes. */
 export function curlUniformArray(uniforms: ReturnType<typeof curlUniforms>): number[] {
   const u = uniforms;
-  return [...u.size, u.mirrored, ...u.leaf, ...u.leafR, u.spine, u.dual, ...u.n, u.c, u.r, u.shade, u.density];
+  return [...u.size, u.mirrored, ...u.leaf, ...u.leafR, u.spine, u.dual, ...u.n, u.c, u.r, u.shade, u.density, u.screentone];
 }
 
 export const CURL_SKSL = `
@@ -59,6 +63,7 @@ uniform float c;
 uniform float r;
 uniform float shade;
 uniform float density;
+uniform float screentone;
 
 const float PI = 3.14159265;
 const float SHADOW_REACH = 0.85;
@@ -139,8 +144,10 @@ float bayer(float2 cell) {
   return (mod(x0 + y0, 2.0) * 8.0 + y0 * 4.0 + mod(x1 + y1, 2.0) * 2.0 + y1) / 16.0 + 1.0 / 32.0;
 }
 // A shadow of strength \`s\` (0..1) at screen point \`at\`, as a dot or not: dots where the dither's
-// threshold falls under the strength, so their density is the shade.
+// threshold falls under the strength, so their density is the shade. Without screentone it is the
+// strength itself, the same shade laid on evenly.
 float tone(float s, float2 at) {
+  if (screentone < 0.5) return clamp(s, 0.0, 1.0);
   return s > bayer(floor(at * density / DOT)) ? 1.0 : 0.0;
 }
 // How far the paper point \`q\`, carried round the roll at angle \`a\`, lies from the leaf's edge, as

@@ -88,6 +88,12 @@ describe('parseTextChapterMessage', () => {
     expect(parseTextChapterMessage('{"type":"tap","zone":"center"}')).toEqual({ type: 'tap', zone: 'center' });
     expect(parseTextChapterMessage('{"type":"edge","step":-1}')).toEqual({ type: 'edge', step: -1 });
     expect(parseTextChapterMessage('{"type":"selecting","on":true}')).toEqual({ type: 'selecting', on: true });
+    expect(parseTextChapterMessage('{"type":"drawn","token":4,"page":1,"pages":9}')).toEqual({
+      type: 'drawn',
+      token: 4,
+      page: 1,
+      pages: 9,
+    });
   });
 
   test('anything else is nothing', () => {
@@ -96,6 +102,7 @@ describe('parseTextChapterMessage', () => {
       '"text"',
       'null',
       '{"type":"page","page":9,"pages":9}',
+      '{"type":"drawn","page":1,"pages":9}',
       '{"type":"page","page":-1,"pages":9}',
       '{"type":"page","page":1.5,"pages":9}',
       '{"type":"ready","page":0,"pages":0}',

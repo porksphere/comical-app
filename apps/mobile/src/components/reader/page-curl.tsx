@@ -57,6 +57,7 @@ export function PageCurl({
   landed,
   width,
   height,
+  screentone = true,
 }: {
   pictures: SharedValue<StagedPicture[]>;
   armed: SharedValue<string>;
@@ -68,6 +69,8 @@ export function PageCurl({
   landed: SharedValue<LandedTurn | null>;
   width: number;
   height: number;
+  /** The curl's shadows as screentone (pages of pictures) or soft (pages of type). */
+  screentone?: boolean;
 }) {
   const density = PixelRatio.get();
   // The pictures are looked up inline, not through a helper: a derived value follows the shared
@@ -95,6 +98,7 @@ export function PageCurl({
       shape ?? { box: flat, radii: [0, 0, 0, 0], spine: width, dual: false },
       l ? l.frame : shape ? frame.value : FLAT,
       density,
+      screentone,
     );
   });
   const shown = useDerivedValue(() => ((landed.value || armed.value !== '') && from.value && to.value ? 1 : 0));
