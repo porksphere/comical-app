@@ -47,7 +47,7 @@ import { NATIVE_HEADER } from '@/hooks/use-native-header';
 import { useReaderSettings, useFitOverride } from '@/hooks/use-reader-settings';
 import { useResolvedAsset } from '@/hooks/use-resolved-asset';
 import { useIsDesktop } from '@/hooks/use-responsive';
-import { useActiveColorScheme } from '@/hooks/use-theme';
+import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
 import { getAdjacentChapter } from '@/lib/chapter-order';
 import { useHidesNativeTabBar } from '@/lib/native-tab-bar';
 import { ScreenStatusBar } from '@/lib/status-bar';
@@ -90,7 +90,7 @@ import {
 } from '@/components/series/page-motion';
 import { ReaderPane, type ReaderPaneHandle, WARM_BEHIND } from '@/components/series/reader-pane';
 import { KeepScreenAwake } from '@/components/reader/keep-awake';
-import { paperIsDark } from '@/components/reader/text-type';
+import { paperIsDark, paperOf } from '@/components/reader/text-type';
 import { TextReaderPane } from '@/components/series/text-reader-pane';
 import {
   NO_SEGMENTS,
@@ -1280,6 +1280,7 @@ export function SeriesReaderPage({
   useChapterReconcile(bridgeId, id, sequence ? undefined : (visiblePage?.chapterId ?? target?.chapterId), pages);
 
   const scheme = useActiveColorScheme();
+  const textPaper = paperOf(settings.textPaper, scheme, useTheme());
   // Sequence mode: the visible ENTRY names the series.
   const seriesTitle = sequence
     ? (visibleSequenceEntry?.seriesTitle ?? series?.title ?? 'Reader')
@@ -1538,8 +1539,10 @@ export function SeriesReaderPage({
             </>
           ) : !readerReady ? (
             <>
-              <View style={styles.centerFill}>
-                <ThemedText style={styles.loadingText}>Loading…</ThemedText>
+              {/* A chapter of prose waits on its paper, not on the black a page of pictures is set
+                  against: black, then a white page, was a flash at every chapter opened. */}
+              <View style={[styles.centerFill, isText && { backgroundColor: textPaper.background }]}>
+                <ThemedText style={[styles.loadingText, isText && { color: textPaper.color }]}>Loading…</ThemedText>
               </View>
               {dimOverlays}
             </>
