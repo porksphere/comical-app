@@ -1,0 +1,298 @@
+import type { ChapterText } from '@comical/contract';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ChapterNavigator } from '@/components/reader/chapter-navigator';
+import { ProgressPill } from '@/components/reader/progress-pill';
+import type { TextChapterLayout } from '@/components/reader/text-chapter-html';
+import { TextPager, type TextPagerHandle } from '@/components/reader/text-pager';
+import type { ReaderPaneHandle } from '@/components/series/reader-pane';
+import { useReadProgress } from '@/components/series/use-read-progress';
+import type { HistoryEntry } from '@/data/types';
+import { useReaderSettings } from '@/hooks/use-reader-settings';
+import { useTheme } from '@/hooks/use-theme';
+import { isControlTarget, isTypingTarget } from '@/lib/key-hold';
+import { keyActionOf } from '@/lib/keybindings';
+
+const IS_WEB = Platform.OS === 'web';
+
+const STEP_KEYS = ['page-next', 'page-prev', 'chapter-next', 'chapter-prev', 'left', 'right'] as const;
+
+/** The page's margins, before the screen's own insets. The top one keeps the text clear of the
+ *  reader's bar, the bottom one of the page count. */
+const MARGIN_X = 28;
+const MARGIN_TOP = 44;
+const MARGIN_BOTTOM = 44;
+/** A screen at least this wide, and wider than tall, reads rows two pages at a time. */
+const TWO_UP_MIN_WIDTH = 700;
+const TURN_MS = 260;
+
+const ROWS_FONT = "ui-serif, 'New York', Georgia, 'Noto Serif', serif";
+const COLUMNS_FONT = "'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Noto Serif JP', serif";
+
+/**
+ * The reader for a chapter of prose, and its bottom chrome: what `ReaderPane` is for a chapter of
+ * pictures, mounted in its place once the chapter's text is in. The chapter is one run of pages,
+ * counted only once it is laid out on this screen, so it is never stitched to its neighbours: a
+ * turn past either end asks for the chapter beyond.
+ *
+ * Where the read stands is kept as the image reader keeps it, a page of so many. The count is this
+ * screen's, at this type size; opened on another, the same share of the way through is found
+ * (`startOf`).
+ */
+export const TextReaderPane = forwardRef<
+  ReaderPaneHandle,
+  {
+    text: ChapterText;
+    /** First page to show. `'last'` lands on the final page (arriving backward from the next chapter). */
+    start: number | 'last';
+    /** How many pages the chapter came to where `start` was noted, when that is known. */
+    startOf?: number;
+    width: number;
+    height: number;
+    bridgeId?: string;
+    seriesId?: string;
+    seriesTitle: string;
+    seriesCover?: string;
+    seriesCoverForm?: HistoryEntry['coverForm'];
+    seriesReadingDirection?: HistoryEntry['readingDirection'];
+    chapterId: string;
+    chapterName?: string;
+    /** The chapter was picked from the details card, which is a read in itself. */
+    picked?: boolean;
+    recordProgress?: boolean;
+    hasPrevChapter: boolean;
+    hasNextChapter: boolean;
+    /** A turn off either end of the chapter (delta −1 lands on the previous chapter's last page). */
+    onCrossChapter: (delta: 1 | -1) => void;
+    /** The navigator's skip buttons: always the other chapter's first page. */
+    onSkipChapter: (delta: 1 | -1) => void;
+    chromeVisible: boolean;
+    onToggleChrome: () => void;
+    onShowChrome: () => void;
+    onHoldChrome: (hold: boolean) => void;
+    /** Text is selected: a drag on the page is the selection's, not the screen's. */
+    onSelecting: (on: boolean) => void;
+    onScrubActive: (active: boolean) => void;
+    /** Rendered between the page and the bottom chrome (see `ReaderPane`). */
+    overlay?: ReactNode;
+    inLibrary?: boolean;
+    /** Whether the keys turn this reader's pages (web). */
+    keyboard: boolean;
+    glass: boolean;
+  }
+>(function TextReaderPane(
+  {
+    text,
+    start,
+    startOf,
+    width,
+    height,
+    bridgeId,
+    seriesId,
+    seriesTitle,
+    seriesCover,
+    seriesCoverForm,
+    seriesReadingDirection,
+    chapterId,
+    chapterName,
+    picked = false,
+    recordProgress = true,
+    hasPrevChapter,
+    hasNextChapter,
+    onCrossChapter,
+    onSkipChapter,
+    chromeVisible,
+    onToggleChrome,
+    onShowChrome,
+    onHoldChrome,
+    onSelecting,
+    onScrubActive,
+    overlay,
+    inLibrary,
+    keyboard,
+    glass,
+  },
+  ref,
+) {
+  const [settings] = useReaderSettings(bridgeId && seriesId ? `${bridgeId}:${seriesId}` : undefined);
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+  const pager = useRef<TextPagerHandle>(null);
+  const vertical = text.writingMode === 'vertical';
+
+  const layout = useMemo<TextChapterLayout>(
+    () => ({
+      width,
+      height,
+      marginX: MARGIN_X + Math.max(insets.left, insets.right),
+      marginTop: MARGIN_TOP + insets.top,
+      marginBottom: MARGIN_BOTTOM + insets.bottom,
+      perView: !vertical && width > height && width >= TWO_UP_MIN_WIDTH ? 2 : 1,
+      font: vertical || text.languageCode?.startsWith('ja') ? COLUMNS_FONT : ROWS_FONT,
+      fontSize: 18,
+      lineHeight: vertical ? 34 : 28,
+      color: theme.text,
+      background: theme.background,
+      tapTurns: true,
+      turnMs: reduceMotion ? 0 : TURN_MS,
+    }),
+    [width, height, insets.left, insets.right, insets.top, insets.bottom, vertical, text.languageCode, theme.text, theme.background, reduceMotion],
+  );
+
+  // Where the pager stands, once it has laid the chapter out: until then there is no page count.
+  const [at, setAt] = useState<{ page: number; pages: number } | null>(null);
+  const atRef = useRef(at);
+  // A read is a page turned, a chapter picked, or a chapter of one page opened (see `ReaderPane`).
+  const engaged = useRef(picked);
+  const onReady = useCallback((next: { page: number; pages: number }) => {
+    atRef.current = next;
+    if (next.pages === 1) engaged.current = true;
+    setAt(next);
+  }, []);
+  const onPage = useCallback((next: { page: number; pages: number }) => {
+    // Laid out anew to another count is not a turn: the same text is still on top.
+    if (atRef.current && atRef.current.pages === next.pages && atRef.current.page !== next.page) engaged.current = true;
+    atRef.current = next;
+    setAt(next);
+  }, []);
+
+  const spot = useCallback(
+    () => (recordProgress && engaged.current && atRef.current ? { lastPage: atRef.current.page, pageCount: atRef.current.pages } : null),
+    [recordProgress],
+  );
+  const { record, showProgress } = useReadProgress({
+    spot,
+    bridgeId,
+    seriesId,
+    seriesTitle,
+    seriesCover,
+    seriesCoverForm,
+    seriesReadingDirection,
+    chapterId,
+    chapterName,
+    inLibrary,
+  });
+  const recordRef = useRef(record);
+  useEffect(() => {
+    recordRef.current = record;
+  }, [record]);
+  // Written once the page has been rested on a moment, and when the pane goes: leaving the screen,
+  // or the chapter (the pane is keyed by it).
+  const page = at?.page;
+  useEffect(() => {
+    if (page === undefined) return;
+    const t = setTimeout(() => recordRef.current(), 1500);
+    return () => clearTimeout(t);
+  }, [page]);
+  useEffect(() => () => recordRef.current(true), []);
+
+  const goTo = useCallback((index: number, animated = false) => pager.current?.goTo(index, animated), []);
+  useImperativeHandle(
+    ref,
+    () => ({ goTo, showProgress, pagesOnScreen: (_chapter, shown) => ({ pages: [shown], rtl: vertical }) }),
+    [goTo, showProgress, vertical],
+  );
+
+  const onEdge = useCallback(
+    (step: 1 | -1) => {
+      if (step === 1 ? hasNextChapter : hasPrevChapter) onCrossChapter(step);
+      else onShowChrome();
+    },
+    [hasNextChapter, hasPrevChapter, onCrossChapter, onShowChrome],
+  );
+
+  const handleScrubbing = useCallback(
+    (active: boolean) => {
+      onHoldChrome(active);
+      onScrubActive(active);
+    },
+    [onHoldChrome, onScrubActive],
+  );
+
+  useEffect(() => {
+    if (!IS_WEB || !keyboard || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target) || isControlTarget(e.target)) return;
+      const action = keyActionOf(e, STEP_KEYS);
+      if (!action) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (action === 'page-next') return pager.current?.turn(1);
+      if (action === 'page-prev') return pager.current?.turn(-1);
+      const forward = (action === 'right' || action === 'chapter-next') !== vertical;
+      if (action === 'left' || action === 'right') return pager.current?.turn(forward ? 1 : -1);
+      if (forward ? hasNextChapter : hasPrevChapter) onSkipChapter(forward ? 1 : -1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [keyboard, vertical, hasNextChapter, hasPrevChapter, onSkipChapter]);
+
+  return (
+    <>
+      <View testID="series-page.text-wrap" style={[styles.pageWrap, { width, height, backgroundColor: theme.background }]}>
+        <TextPager
+          ref={pager}
+          text={text}
+          start={start === 'last' ? 'last' : { page: start, ...(startOf !== undefined && { of: startOf }) }}
+          layout={layout}
+          onReady={onReady}
+          onPage={onPage}
+          onTap={onToggleChrome}
+          onEdge={onEdge}
+          onSelecting={onSelecting}
+        />
+      </View>
+
+      {overlay}
+
+      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+        {!at ? null : IS_WEB ? (
+          <ProgressPill
+            current={at.page}
+            total={at.pages}
+            visible={chromeVisible}
+            countWhenHidden={settings.pageCountWhenHidden}
+            onJump={(i) => {
+              goTo(i);
+              onShowChrome();
+            }}
+            onEditingChange={onHoldChrome}
+          />
+        ) : (
+          <ChapterNavigator
+            page={at.page}
+            total={at.pages}
+            rtl={vertical}
+            visible={chromeVisible}
+            countWhenHidden={settings.pageCountWhenHidden}
+            hasPrevChapter={hasPrevChapter}
+            hasNextChapter={hasNextChapter}
+            onPrevChapter={() => onSkipChapter(-1)}
+            onNextChapter={() => onSkipChapter(1)}
+            onScrub={(position) => goTo(Math.round(position))}
+            onSeek={(index) => goTo(index)}
+            onScrubbingChange={handleScrubbing}
+            glass={glass}
+          />
+        )}
+      </View>
+    </>
+  );
+});
+
+const styles = StyleSheet.create({
+  pageWrap: { overflow: 'hidden' },
+});

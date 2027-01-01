@@ -1,0 +1,118 @@
+import { describe, expect, test } from 'bun:test';
+
+import {
+  parseTextChapterMessage,
+  readerCall,
+  startPage,
+  textChapterHtml,
+  type TextChapterOptions,
+} from '@/components/reader/text-chapter-html';
+
+const OPTIONS: TextChapterOptions = {
+  blocks: [{ type: 'paragraph', spans: ['plain'] }],
+  vertical: false,
+  rtl: false,
+  language: 'en',
+  start: { page: 0 },
+  width: 390,
+  height: 700,
+  marginX: 28,
+  marginTop: 40,
+  marginBottom: 44,
+  perView: 1,
+  font: 'serif',
+  fontSize: 18,
+  lineHeight: 28,
+  color: '#16161A',
+  background: '#ffffff',
+  tapTurns: true,
+  turnMs: 260,
+};
+
+describe('textChapterHtml', () => {
+  test("a chapter's text reaches the document only as data", () => {
+    const html = textChapterHtml({
+      ...OPTIONS,
+      blocks: [{ type: 'paragraph', spans: ['</script><script>window.x=1</script>', { text: '<b>', ruby: '<i>' }] }],
+    });
+    // The two script elements the document itself carries, and no third.
+    expect(html.match(/<script/g)?.length).toBe(2);
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('<i>');
+  });
+
+  test('the document may ask for nothing from anywhere', () => {
+    expect(textChapterHtml(OPTIONS)).toContain(`default-src 'none'`);
+  });
+
+  test('a colour that is not one is not written into the style', () => {
+    const html = textChapterHtml({ ...OPTIONS, color: 'red; } body { display: none', background: '#000' });
+    expect(html).not.toContain('display: none');
+    expect(html).toContain('color: transparent; background: #000;');
+  });
+
+  test('a language tag is kept to what a tag is spelled with', () => {
+    expect(textChapterHtml({ ...OPTIONS, language: 'ja"><script>' })).toContain('<html lang="jascript">');
+  });
+});
+
+describe('startPage', () => {
+  test('a page is the same page while the chapter comes to as many', () => {
+    expect(startPage({ page: 7, of: 10 }, 10)).toBe(7);
+    expect(startPage({ page: 7 }, 10)).toBe(7);
+  });
+
+  test('laid out to another count, it is as far through', () => {
+    expect(startPage({ page: 7, of: 10 }, 20)).toBe(14);
+    expect(startPage({ page: 7, of: 10 }, 5)).toBe(3);
+    expect(startPage({ page: 0, of: 10 }, 33)).toBe(0);
+  });
+
+  test('never past either end', () => {
+    expect(startPage({ page: 40 }, 10)).toBe(9);
+    expect(startPage({ page: 9, of: 10 }, 1)).toBe(0);
+    expect(startPage('last', 12)).toBe(11);
+  });
+});
+
+describe('parseTextChapterMessage', () => {
+  test('reads what the document sends, as text or as it was', () => {
+    expect(parseTextChapterMessage('{"type":"ready","page":2,"pages":9,"painted":31}')).toEqual({
+      type: 'ready',
+      page: 2,
+      pages: 9,
+      painted: 31,
+    });
+    expect(parseTextChapterMessage({ type: 'page', page: 0, pages: 1 })).toEqual({ type: 'page', page: 0, pages: 1, painted: 0 });
+    expect(parseTextChapterMessage('{"type":"tap","zone":"center"}')).toEqual({ type: 'tap', zone: 'center' });
+    expect(parseTextChapterMessage('{"type":"edge","step":-1}')).toEqual({ type: 'edge', step: -1 });
+    expect(parseTextChapterMessage('{"type":"selecting","on":true}')).toEqual({ type: 'selecting', on: true });
+  });
+
+  test('anything else is nothing', () => {
+    for (const data of [
+      'not json',
+      '"text"',
+      'null',
+      '{"type":"page","page":9,"pages":9}',
+      '{"type":"page","page":-1,"pages":9}',
+      '{"type":"page","page":1.5,"pages":9}',
+      '{"type":"ready","page":0,"pages":0}',
+      '{"type":"tap","zone":"top"}',
+      '{"type":"edge","step":2}',
+      '{"type":"selecting","on":"yes"}',
+      '{"type":"other"}',
+      42,
+      undefined,
+    ]) {
+      expect(parseTextChapterMessage(data)).toBeNull();
+    }
+  });
+});
+
+describe('readerCall', () => {
+  test('passes its arguments as data', () => {
+    expect(readerCall('go', 3, true)).toBe('window.reader && window.reader.go(3, true); true;');
+    expect(readerCall('set', { font: '</script>' })).not.toContain('<');
+  });
+});

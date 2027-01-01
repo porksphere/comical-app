@@ -15,6 +15,7 @@ executionOrder:
   flowsOrder:
     - smoke
     - browse-to-reader
+    - text-reader
     - search
     - library
     - series-chapters

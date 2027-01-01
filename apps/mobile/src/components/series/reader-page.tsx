@@ -39,7 +39,7 @@ import { TopBarSwitch } from '@/components/top-bar-switch';
 import { openedByZoom } from '@/components/zoom-source';
 import { Spacing } from '@/constants/theme';
 import { warmPageImages } from '@/data/warm-pages';
-import { chapterPagesQuery } from '@/data/queries';
+import { chapterPagesQuery, chapterTextQuery } from '@/data/queries';
 import { useDataSource, useMockActive } from '@/data/source';
 import { DIRECT_CHAPTER_ID } from '@/data/types';
 import { useChapterReconcile } from '@/hooks/use-chapter-reconcile';
@@ -89,6 +89,8 @@ import {
   zoomThrowSpeed,
 } from '@/components/series/page-motion';
 import { ReaderPane, type ReaderPaneHandle, WARM_BEHIND } from '@/components/series/reader-pane';
+import { KeepScreenAwake } from '@/components/reader/keep-awake';
+import { TextReaderPane } from '@/components/series/text-reader-pane';
 import {
   NO_SEGMENTS,
   type ReadTarget,
@@ -231,9 +233,12 @@ export function SeriesReaderPage({
     chapters,
     kept,
     inLibrary,
+    resume,
     target,
     targetChapterId,
+    content,
     pages: chapterPages,
+    text,
     refetch,
     series,
     error,
@@ -285,7 +290,10 @@ export function SeriesReaderPage({
   // page you are about to reach, and why they needed sentinels and buttons to do what scrolling
   // should. The native readers are LegendLists that anchor on the item; the web ones hold the page
   // on screen by key themselves.
-  const stitched = !isDirect && !sequence;
+  // A chapter of prose is one run of pages, counted only once it is laid out: it stands alone, and
+  // a turn past its end asks for the next (see TextReaderPane).
+  const isText = content === 'text';
+  const stitched = !isDirect && !sequence && content === 'pages';
   // The level the desktop zoom keeps lasts across page turns and chapters, but not out of the
   // reader.
   useEffect(() => () => keepZoomLevel(1), []);
@@ -321,6 +329,16 @@ export function SeriesReaderPage({
   const { data: nextPages } = useQuery({
     ...chapterPagesQuery(ds, mock, bridgeId ?? '', id ?? '', nextChapter?.id ?? ''),
     enabled: stitched && !!id && !!nextChapter,
+  });
+  // A chapter of prose's neighbours, asked for as eagerly and for the same reason: the turn past
+  // its end opens on a chapter already here.
+  useQuery({
+    ...chapterTextQuery(ds, mock, bridgeId ?? '', id ?? '', prevChapter?.id ?? ''),
+    enabled: isText && !!id && prevChapter?.content === 'text',
+  });
+  useQuery({
+    ...chapterTextQuery(ds, mock, bridgeId ?? '', id ?? '', nextChapter?.id ?? ''),
+    enabled: isText && !!id && nextChapter?.content === 'text',
   });
 
   const { goBack, routeBackHeld, leaveOnce, hasLeft } = usePageLeave({ depth, onPopLayer });
@@ -464,7 +482,9 @@ export function SeriesReaderPage({
 
   // Ready to read: the target's own pages (and, stitched, the window built from them in the same
   // render).
-  const readerReady = !!target && !!pages && (!stitched || segments.length > 0);
+  const pagesReady = !!target && !!pages && (!stitched || segments.length > 0);
+  const textReady = !!target && !!text;
+  const readerReady = isText ? textReady : pagesReady;
 
   // What the reader side has to render, and WHEN it got it. A flash on the first reveal is a
   // question about ordering — whether the reader becomes the visible side before it has pages, and
@@ -1346,7 +1366,8 @@ export function SeriesReaderPage({
             // text, unlike the glass items, does not read over any page by itself.
             title: readerBarSubtitle || readerBarTitle,
             headerBlurEffect: 'none',
-            headerTintColor: '#fff',
+            // A chapter of prose is a page in the app's own colours, light or dark.
+            headerTintColor: isText && scheme !== 'dark' ? '#000' : '#fff',
             // The bar comes and goes with the chrome, never with the scroll (see SLIDE_AWAY_BAR).
             unstable_nativeProps: { headerConfig: { minimizationBehavior: 'never' } },
           }}
@@ -1371,6 +1392,7 @@ export function SeriesReaderPage({
           sourceUrlOf={sourceUrlOf}
           pagesOnScreen={pagesOnScreen}
           seriesKey={seriesKey}
+          savesPages={!isText}
           barShown={chromeVisible}
           onHoldChrome={holdChrome}
           onPress={showChrome}
@@ -1398,7 +1420,7 @@ export function SeriesReaderPage({
           // chevron above is the back button. Its auto-hide rides `visible`.
           <View nativeID={`${chromeId}-bar`} pointerEvents="box-none">
             <CollectPageShortcut
-              enabled={IS_WEB && isTop}
+              enabled={IS_WEB && isTop && !isText}
               bridgeId={pageAction ? pageAction.bridgeId : bridgeId}
               seriesId={pageAction ? pageAction.seriesId : id}
               seriesTitle={pageAction ? pageAction.seriesTitle : seriesTitle}
@@ -1419,7 +1441,7 @@ export function SeriesReaderPage({
               right={
                 <>
                   {zoomControlShown && <ZoomControl onPress={showChrome} />}
-                  <CollectPageControl
+                  {isText ? null : <CollectPageControl
                     bridgeId={pageAction ? pageAction.bridgeId : bridgeId}
                     seriesId={pageAction ? pageAction.seriesId : id}
                     seriesTitle={pageAction ? pageAction.seriesTitle : seriesTitle}
@@ -1430,7 +1452,7 @@ export function SeriesReaderPage({
                     sourceUrlOf={sourceUrlOf}
                     pagesOnScreen={pagesOnScreen}
                     onPress={showChrome}
-                  />
+                  />}
                   {/* Held up while the menu is open: it is anchored to the gear, and the
                       toolbar fading out from under it would leave it pointing at nothing. */}
                   <SettingsControl seriesKey={seriesKey} onOpenChange={holdChrome} />
@@ -1453,7 +1475,7 @@ export function SeriesReaderPage({
           iOS re-lay the bars out from the window's root controller only, so leaving a reader that
           had opted out left the details on a horizontal bar until something else re-laid them out. */}
       <ScreenStatusBar
-        style={settings.mode === 'paged' ? (scheme === 'dark' ? 'light' : 'dark') : 'light'}
+        style={isText || settings.mode === 'paged' ? (scheme === 'dark' ? 'light' : 'dark') : 'light'}
         hidden={!chromeVisible}
       />
 
@@ -1520,7 +1542,52 @@ export function SeriesReaderPage({
               </View>
               {dimOverlays}
             </>
-          ) : (
+          ) : isText ? (
+            textReady && target.chapterId ? (
+            <>
+            {/* Out here, not in the pane, which is mounted anew for every chapter: the screen is
+                held awake across the turn from one to the next. */}
+            {settings.keepAwake ? <KeepScreenAwake /> : null}
+            <TextReaderPane
+              key={`${target.chapterId}:${jumpNonce}`}
+              ref={paneRef}
+              text={text}
+              start={target.start}
+              // The history's count is the one its page was noted against, on whatever screen.
+              startOf={resume?.chapterId === target.chapterId ? resume.pageCount : undefined}
+              width={width}
+              height={height}
+              bridgeId={bridgeId}
+              seriesId={id}
+              seriesTitle={seriesTitle}
+              seriesCover={series?.cover}
+              seriesCoverForm={series?.coverForm}
+              seriesReadingDirection={series?.readingDirection}
+              chapterId={target.chapterId}
+              chapterName={target.chapterName}
+              picked={!!target.picked}
+              hasPrevChapter={!!prevChapter}
+              hasNextChapter={!!nextChapter}
+              onCrossChapter={goAdjacentChapter}
+              onSkipChapter={(delta) => {
+                showChrome();
+                goAdjacentChapter(delta, 'first');
+              }}
+              chromeVisible={chromeVisible}
+              onToggleChrome={toggleChrome}
+              onShowChrome={showChrome}
+              onHoldChrome={holdChrome}
+              // Held like a zoomed page: the drag that moves a selection's ends is not the swipe away.
+              onSelecting={setReaderZoomed}
+              onScrubActive={onScrubActive}
+              overlay={dimOverlays}
+              inLibrary={inLibrary}
+              keyboard={isTop}
+              glass={pushSettled}
+            />
+            </>
+            ) : null
+          ) : !pagesReady ? null : (
             <ReaderPane
               onVisiblePage={setVisiblePage}
               // Stitched, the pane is keyed by the RUN (plus the explicit-jump nonce), so a boundary

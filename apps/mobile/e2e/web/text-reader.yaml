@@ -1,0 +1,51 @@
+# Same journey as ../mobile/text-reader.yaml (the bridge that serves prose -> its Novels shelf ->
+# Read -> the text reader, turned by a tap at the page's side), kept in sync by hand.
+#
+# Two differences. The tab bar is icon-only and sets an accessibilityLabel, so it is "Browse", not
+# tab.browse (see smoke.yaml). And the page count is the web reader's pill, not the navigator's
+# counter. The page itself is a frame here: its taps are by position, as on the phones.
+#
+# A swipe, not scrollUntilVisible, brings the shelf up: see browse-to-reader.yaml for why.
+url: http://localhost:4000/comical-app
+---
+- launchApp
+
+- tapOn:
+    id: "Browse"
+
+- tapOn:
+    id: "browse.bridge-selector"
+- tapOn:
+    id: "browse.bridge-selector.option.kavita"
+
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
+    duration: 600
+- tapOn:
+    id: "series-card\\..*-work-the-whale"
+
+- assertVisible:
+    id: "series.action.read"
+- tapOn:
+    id: "series.action.read"
+
+- extendedWaitUntil:
+    visible:
+      id: "text-pager.page"
+    timeout: 20000
+- assertVisible:
+    id: "reader.progress-pill"
+    text: "1 / .*"
+
+- tapOn:
+    point: 90%, 50%
+- assertVisible:
+    id: "reader.progress-pill"
+    text: "2 / .*"
+
+- tapOn:
+    point: 10%, 50%
+- assertVisible:
+    id: "reader.progress-pill"
+    text: "1 / .*"

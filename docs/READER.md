@@ -157,6 +157,47 @@ doesn't turn — another gesture took it, it was too steep, the JS side or the p
 in the Diagnostics log as `page-curl`, which a development build also prints to Metro, along with a
 line for every drag.
 
+## A chapter of prose is read by another reader, and a web view lays it out
+
+A chapter listed with `content: 'text'` has no pages: it has blocks (`getChapterText`), and the
+number of pages they come to is not known until they are laid out on this screen at this type
+size. So it is not the image reader's to read. `SeriesReaderPage` mounts `TextReaderPane` in
+`ReaderPane`'s place once the chapter list says what the chapter is (`useSeriesRead`'s `content`),
+and only a bridge with the `text` capability is ever asked: for every other bridge the answer is
+pages, with nothing to wait for.
+
+The page is the system's own text. `text-chapter-html.ts` builds one document for the chapter and
+a web view lays it out (`text-pager.tsx`; a frame in a browser, `text-pager.web.tsx`), which is
+what makes its text selectable, looked up and read aloud like any other on the device. Rules that
+hold it together:
+
+- **A source's text is only ever data.** The blocks go into the document as JSON and are built as
+  text nodes by the document's own script. Nothing a source wrote is parsed as markup, and the
+  document's policy lets it ask for nothing from anywhere.
+- **The document turns its own pages.** CSS columns break the chapter into pages; a drag is
+  followed in the page and the slide is the page's, so a turn never waits on a message to the app.
+  The app hears where the reader now stands, a tap in the middle, a turn past either end, and
+  whether text is selected. A drag that is mostly up or down is not the page's: it is the screen's
+  swipe away.
+- **Two leaves, because a flow shows one stretch of itself.** The chapter is flowed twice. One leaf
+  is the page being read, and the only one selected from; the other is the page being turned to.
+  Vertical text stacks its pages downward and still turns sideways, which one flow could not do.
+- **The document is built once a chapter.** A new size, margin or colour is sent to it (`set`) and
+  it lays itself out again around the text that was at the top of the page. A new document would
+  be a blank frame and the place lost.
+- **A chapter stands alone.** It is never stitched to its neighbours, whose page counts nobody
+  knows: a turn past the end asks for the next chapter, and the pane is mounted anew for it. The
+  neighbours' text is fetched ahead so that it is already here.
+- **Where the read stands is a page of so many, as for pictures**, so History and the chapter list
+  read it unchanged. The count is this screen's. Opened where the chapter comes to another count,
+  the same share of the way through is found (`startPage`).
+- **While text is selected the screen's swipe away is held off**, as it is for a zoomed page: the
+  drag that moves a selection's end is not the reader leaving.
+
+The turn is a slide everywhere, for now. The image reader's settings (fit, mode, direction, page
+turn) do not apply to it: text runs the way it is written, rows turning to the left and columns to
+the right.
+
 ## Downsampling is the reader's choice, not expo-image's default
 
 `allowDownscaling` defaults to TRUE, so every page was already being decoded at the size of its box

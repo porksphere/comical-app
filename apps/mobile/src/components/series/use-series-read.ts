@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { seriesGoneReason } from '@/data/api';
 import {
   chapterPagesQuery,
+  chapterTextQuery,
   directPagesQuery,
   historyQuery,
   inLibraryQuery,
@@ -11,7 +12,7 @@ import {
 } from '@/data/queries';
 import { useDataSource, useMockActive } from '@/data/source';
 import { DIRECT_CHAPTER_ID } from '@/data/types';
-import { useMissingBridge } from '@/hooks/use-bridges';
+import { useBridgeMap, useMissingBridge } from '@/hooks/use-bridges';
 import { useKeptChapters } from '@/hooks/use-kept-chapters';
 import { firstChapterInReadingOrder, keptCopy } from '@/lib/chapter-order';
 import { getPreferredGroup, resetPreferredGroup, setPreferredGroup } from '@/lib/preferred-group';
@@ -122,12 +123,35 @@ export function useSeriesRead(
     if (group !== undefined) setPreferredGroup(group);
   }, [targetChapterId, chapters]);
 
+  // What the target chapter is made of. Only the chapter list says, and only a bridge that serves
+  // prose can list a chapter of it: for every other bridge the answer is pages, with no list to
+  // wait for. A reader-first open on one that does waits for the list before it asks for anything,
+  // since a chapter of prose has no pages to answer with.
+  const { textOf } = useBridgeMap();
+  const mayBeText = !isDirect && !off && textOf(bridgeId);
+  const targetChapter = targetChapterId ? chapters?.find((c) => c.id === targetChapterId) : undefined;
+  const content: 'pages' | 'text' | undefined = !mayBeText
+    ? 'pages'
+    : !targetChapterId || (!targetChapter && listLoading)
+      ? undefined
+      : targetChapter?.content === 'text'
+        ? 'text'
+        : 'pages';
+  const {
+    data: text = null,
+    error: textError,
+    refetch: refetchText,
+  } = useQuery({
+    ...chapterTextQuery(ds, mock, bridgeId ?? '', id ?? '', targetChapterId ?? ''),
+    enabled: !!id && !!targetChapterId && content === 'text',
+  });
+
   // The target chapter's pages (or the direct page list). Cached per chapter, so revisiting one
   // (or skipping back) repaints from the query cache.
   const {
     data: pages = null,
-    error: queryError,
-    refetch,
+    error: pagesError,
+    refetch: refetchPages,
   } = useQuery({
     ...(targetChapterId
       ? chapterPagesQuery(ds, mock, bridgeId ?? '', id ?? '', targetChapterId)
@@ -137,8 +161,10 @@ export function useSeriesRead(
     // (history only decides which PAGE to land on, which the pane needs, not which request to
     // make). Chaptered still waits, and genuinely must: until the target resolves there is no
     // chapter id, and firing without one would ask `directPagesQuery` for a series that has none.
-    enabled: !!id && (isDirect || !!target) && !off,
+    enabled: !!id && (isDirect || !!target) && !off && (isDirect || content === 'pages'),
   });
+  const queryError = content === 'text' ? textError : pagesError;
+  const refetch = content === 'text' ? refetchText : refetchPages;
   // Series detail for the bars' titles and the reader's settings (placeholder-seeded from the
   // forwarded title+cover). The details card's SeriesDetailsHost subscribes to this same query
   // key, so this costs one fetch total.
@@ -181,7 +207,11 @@ export function useSeriesRead(
     resume,
     target,
     targetChapterId,
+    /** What the target chapter is made of; undefined until its bridge's chapter list says. */
+    content,
     pages,
+    /** The target chapter's text, when it is one of prose. */
+    text,
     refetch,
     series,
     error,

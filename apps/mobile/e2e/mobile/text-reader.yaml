@@ -1,0 +1,49 @@
+# A novel: the demo's bridge that serves chapters of prose -> its Novels shelf -> Read -> the text
+# reader, and a tap at the page's side turns it.
+#
+# The page is a web view, so nothing on it has an id of its own: the turn is a tap by position, and
+# what it did is read off the reader's own page count.
+appId: com.porksphere.comical
+---
+- launchApp
+
+- tapOn:
+    id: "tab.browse"
+
+- tapOn:
+    id: "browse.bridge-selector"
+- tapOn:
+    id: "browse.bridge-selector.option.kavita"
+
+- scrollUntilVisible:
+    element:
+      id: "series-card\\..*-work-the-whale"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "series-card\\..*-work-the-whale"
+
+- assertVisible:
+    id: "series.action.read"
+- tapOn:
+    id: "series.action.read"
+
+- extendedWaitUntil:
+    visible:
+      id: "text-pager.page"
+    timeout: 20000
+- assertVisible:
+    id: "reader.navigator.page"
+    text: "^1$"
+
+- tapOn:
+    point: 90%, 50%
+- assertVisible:
+    id: "reader.navigator.page"
+    text: "^2$"
+
+- tapOn:
+    point: 10%, 50%
+- assertVisible:
+    id: "reader.navigator.page"
+    text: "^1$"

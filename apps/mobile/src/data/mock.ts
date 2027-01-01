@@ -372,16 +372,19 @@ export function mockHomeSections(page = 'home', bridgeId?: string): RailSection[
   if (page === 'home') {
     featured[0] = card(undefined, 'featured-long', 0, { sub: true, bridgeId });
   }
+  const novels: RailSection[] =
+    bridgeId === NOVELS_BRIDGE
+      ? [{ id: `${p}novels`, title: 'Novels', kind: 'regular', items: PROSE_WORKS.map((w, i) => card(w, markedId(`${p}novel-${i}`, w), i, { bridgeId })) }]
+      : [];
   return [
     { id: `${p}featured`, title: 'Featured', kind: 'hero', items: featured },
+    ...novels,
     { id: `${p}trending`, title: 'Trending now', kind: 'ranked', items: items(`${p}rank`, 10, { sub: true, bridgeId }) },
     { id: `${p}updates`, title: 'Latest updates', kind: 'regular', items: items(`${p}upd`, 14, { badges: true, unread: true, sub: true, bridgeId }) },
     { id: `${p}popular`, title: 'Popular this season', kind: 'regular', items: items(`${p}pop`, 14, { badges: true, bridgeId }) },
     { id: `${p}newish`, title: 'Newly added', kind: 'regular', items: items(`${p}new`, 14, { badges: true, bridgeId }) },
-    ...(bridgeId === undefined || bridgeId === NOVELS_BRIDGE
-      ? [{ id: `${p}novels`, title: 'Novels', kind: 'regular' as const, items: PROSE_WORKS.map((w, i) => card(w, markedId(`${p}novel-${i}`, w), i, { bridgeId })) }]
-      : []),
   ];
+
 }
 
 /** Flat grid of results (search / "See all" / non-home page). */

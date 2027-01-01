@@ -29,6 +29,9 @@ export function useBridgeMap(): {
   knownById: Map<string, Bridge>;
   nameOf: (bridgeId: string) => string;
   directOf: (bridgeId: string) => boolean;
+  /** Whether the bridge serves chapters of prose at all (the `text` capability). Only then can a
+   *  chapter be one, and what it is has to be asked of the chapter list. */
+  textOf: (bridgeId?: string) => boolean;
   /** The bridge's `cardSubtitles` contract flag: whether its entries carry a card sub line, which
    *  is what the grids/rails reserve (or drop) the sub-line height on. Unknown bridge → false. */
   subOf: (bridgeId?: string) => boolean;
@@ -56,6 +59,7 @@ export function useBridgeMap(): {
       knownById,
       nameOf: (bridgeId: string) => knownById.get(bridgeId)?.name ?? bridgeId,
       directOf: (bridgeId: string) => knownById.get(bridgeId)?.capabilities.includes('direct') ?? false,
+      textOf: (bridgeId?: string) => (bridgeId ? (knownById.get(bridgeId)?.capabilities.includes('text') ?? false) : false),
       subOf: (bridgeId?: string) => (bridgeId ? (knownById.get(bridgeId)?.cardSubtitles ?? false) : false),
       ratingsOf: (bridgeId?: string) => (bridgeId ? (knownById.get(bridgeId)?.ratings ?? false) : false),
     };

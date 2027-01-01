@@ -27,6 +27,7 @@ import { useTopBarHeight } from '@/hooks/use-responsive';
  */
 export function ReaderNativeToolbar({
   seriesKey,
+  savesPages = true,
   barShown,
   onHoldChrome,
   onPress,
@@ -34,6 +35,8 @@ export function ReaderNativeToolbar({
 }: CollectPageProps & {
   /** `bridgeId:seriesId` — what the settings sheet stores the per-series spread shift against. */
   seriesKey: string | null;
+  /** False for a chapter of prose, which has no page to save: the bookmark is left out. */
+  savesPages?: boolean;
   barShown: boolean;
   /** Keeps the chrome up while the settings sheet is open. */
   onHoldChrome: (hold: boolean) => void;
@@ -47,7 +50,7 @@ export function ReaderNativeToolbar({
   if (!barShown) return null;
   return (
     <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Button
+      {savesPages ? <Stack.Toolbar.Button
         icon={collected ? 'bookmark.fill' : 'bookmark'}
         selected={!!collected}
         disabled={collected === null}
@@ -64,7 +67,7 @@ export function ReaderNativeToolbar({
             save(page.pageIndex, false);
           }
         }}
-      />
+      /> : null}
       <Stack.Toolbar.Button
         icon="gearshape"
         accessibilityLabel="Reader settings"

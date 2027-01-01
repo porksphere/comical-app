@@ -33,6 +33,7 @@ executionOrder:
     - library-sync
     - history-activity
     - reader-navigation
+    - text-reader
     - reader-double-page
     - reader-page-curl
     - collect-page
