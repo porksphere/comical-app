@@ -33,10 +33,11 @@ import WebViewPicture from '../../../modules/web-view-picture';
  * to turn, and whether a swipe across one still belongs to the pager around it.
  *
  * Six pages in a pager, three set left to right and three vertical with readings beside the
- * characters. Each reports when it had drawn. The picture is taken two ways: as the curl takes its
- * pictures of image pages (`makeImageFromView`), and, on Android, as the web view draws itself
- * (`modules/web-view-picture`), since the first is expected to come out empty there. Either way
- * the picture is measured for ink and can be laid over the page to compare by eye.
+ * characters. Each reports when it had drawn. The picture is taken as the curl takes its pictures
+ * of image pages (`makeImageFromView`), and the ways a web view is best pictured
+ * (`modules/web-view-picture`): its own snapshot on iOS; on Android a copy of its part of the
+ * window, and the web view drawing itself, since the curl's picture is expected to come out empty
+ * there. Each picture is timed, measured for ink, and can be laid over the page to compare by eye.
  */
 
 type Cell = { key: string; label: string; vertical: boolean; page: number };
@@ -75,20 +76,58 @@ function htmlOf(cell: Cell, width: number, height: number): string {
   });
 }
 
-/** The web view's own picture of itself, as an image the curl could turn. */
-async function ownPicture(view: ViewInstance): Promise<SkImage | null> {
+type How = { id: string; name: string; button: string; take: (view: ViewInstance) => Promise<Taken | null>; window?: boolean };
+type Taken = { image: SkImage; own?: number };
+
+/** A picture from `modules/web-view-picture`, as an image the curl could turn. */
+async function modulePicture(take: (viewTag: number) => Promise<Uint8Array | null>, view: ViewInstance): Promise<Taken | null> {
   const tag = findNodeHandle(view);
-  if (!WebViewPicture || tag == null) return null;
-  const bytes = await WebViewPicture.picture(tag);
-  if (!bytes || bytes.byteLength <= 8) return null;
-  const size = new DataView(bytes.buffer, bytes.byteOffset, 8);
-  const width = size.getInt32(0, true);
-  const height = size.getInt32(4, true);
-  return Skia.Image.MakeImage(
+  if (tag == null) return null;
+  const bytes = await take(tag);
+  if (!bytes || bytes.byteLength <= 12) return null;
+  const header = new DataView(bytes.buffer, bytes.byteOffset, 12);
+  const width = header.getInt32(0, true);
+  const height = header.getInt32(4, true);
+  const image = Skia.Image.MakeImage(
     { width, height, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Premul },
-    Skia.Data.fromBytes(bytes.subarray(8)),
+    Skia.Data.fromBytes(bytes.subarray(12)),
     width * 4,
   );
+  return image ? { image, own: header.getInt32(8, true) } : null;
+}
+
+// Every way this build can take the picture, the curl's own first.
+const WAYS: How[] = [
+  {
+    id: 'curl',
+    name: "The curl's picture",
+    button: 'Picture, as the curl takes it',
+    take: async (view) => {
+      const image = await makeImageFromView({ current: view as unknown as number });
+      return image ? { image } : null;
+    },
+  },
+];
+const { snapshot, windowPicture, picture } = WebViewPicture ?? {};
+if (snapshot) {
+  WAYS.push({ id: 'snapshot', name: "The web view's snapshot", button: "Picture, by the web view's snapshot", take: (view) => modulePicture(snapshot, view) });
+}
+if (windowPicture) {
+  WAYS.push({
+    id: 'window',
+    name: "The window's copy",
+    button: 'Picture, copied from the window',
+    take: (view) => modulePicture(windowPicture, view),
+    window: true,
+  });
+}
+if (picture) {
+  WAYS.push({ id: 'draw', name: "The web view's own drawing", button: 'Picture, as the web view draws itself', take: (view) => modulePicture(picture, view) });
+}
+
+/** Two frames on: what was set is on screen. */
+function drawn(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
 
 function PageCell({
@@ -142,6 +181,20 @@ function PageCell({
   );
 }
 
+function PictureButton({ how, disabled, onPress }: { how: How; disabled: boolean; onPress: (how: How) => Promise<void> }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={`text-page-test.picture.${how.id}`}
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={() => void onPress(how)}
+      style={[styles.action, { borderColor: theme.hairline }]}>
+      <ThemedText type="smallBold">{how.button}</ThemedText>
+    </Pressable>
+  );
+}
+
 export function TextPageTest() {
   const theme = useTheme();
   const windowSize = useWindowSize();
@@ -176,24 +229,29 @@ export function TextPageTest() {
 
   const cell = CELLS[index] ?? CELLS[0]!;
 
-  const photograph = async (how: 'curl' | 'own') => {
+  const photograph = async (how: How) => {
     const view = views.current.get(cell.key);
     if (!view || busy) return;
     setBusy(true);
-    const name = how === 'curl' ? "The curl's picture" : "The web view's own picture";
+    // A copy of the window is of whatever covers the page too: the last picture comes off first.
+    if (how.window && showPhoto) {
+      setShowPhoto(false);
+      await drawn();
+    }
     const began = performance.now();
-    let image: SkImage | null = null;
+    let taken: Taken | null = null;
     let failure = '';
     try {
-      image = how === 'curl' ? await makeImageFromView({ current: view as unknown as number }) : await ownPicture(view);
+      taken = await how.take(view);
     } catch (e) {
       failure = e instanceof Error ? e.message : String(e);
     }
     const took = Math.round(performance.now() - began);
     let line: string;
-    if (!image) {
-      line = `${name} of ${cell.label}: none taken after ${took} ms${failure ? ` (${failure})` : ''}`;
+    if (!taken) {
+      line = `${how.name} of ${cell.label}: none taken after ${took} ms${failure ? ` (${failure})` : ''}`;
     } else {
+      const { image, own } = taken;
       const pixels = image.readPixels(0, 0, {
         width: image.width(),
         height: image.height(),
@@ -202,9 +260,10 @@ export function TextPageTest() {
       });
       const ink = pixels instanceof Uint8Array ? inkShare(pixels) : null;
       const verdict = ink === null ? 'unread' : ink < BLANK_INK ? 'EMPTY' : 'has the page';
-      line = `${name} of ${cell.label}: ${verdict}, ${ink === null ? '?' : (ink * 100).toFixed(2)}% ink, ${image.width()}x${image.height()}, ${took} ms`;
+      const time = own === undefined ? `${took} ms` : `${own} ms to take, ${took} ms until it was an image here`;
+      line = `${how.name} of ${cell.label}: ${verdict}, ${ink === null ? '?' : (ink * 100).toFixed(2)}% ink, ${image.width()}x${image.height()}, ${time}`;
       hold(image);
-      setPhoto({ image, of: `${name} of ${cell.label}` });
+      setPhoto({ image, of: `${how.name} of ${cell.label}` });
       setShowPhoto(true);
     }
     setLines((all) => [...all, line]);
@@ -267,24 +326,9 @@ export function TextPageTest() {
       </ThemedText>
 
       <View style={styles.actions}>
-        <Pressable
-          testID="text-page-test.photo"
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={() => void photograph('curl')}
-          style={[styles.action, { borderColor: theme.hairline }]}>
-          <ThemedText type="smallBold">Picture, as the curl takes it</ThemedText>
-        </Pressable>
-        {WebViewPicture && (
-          <Pressable
-            testID="text-page-test.own-photo"
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() => void photograph('own')}
-            style={[styles.action, { borderColor: theme.hairline }]}>
-            <ThemedText type="smallBold">Picture, as the web view draws itself</ThemedText>
-          </Pressable>
-        )}
+        {WAYS.map((how) => (
+          <PictureButton key={how.id} how={how} disabled={busy} onPress={photograph} />
+        ))}
         <Pressable
           testID="text-page-test.toggle-photo"
           accessibilityRole="button"
