@@ -190,8 +190,12 @@ hold it together:
   margin, which is what keeps the next view's first column off the screen. The screen's own insets
   at the sides are counted inside the margin, not added to it, and only up to what a cutout takes
   (`sideMargin`): the rest of a wider one is a bar the system draws, which goes when the reader's
-  bars do. That is 60 points on a screen lying on its side and 45 on one standing upright, where
-  an inset at the side is a folded screen's camera in its long edge. Each page carries its folios, the
+  bars do. A camera set in the screen is not in those insets at all where a bar stands over it (a
+  folded screen's is inside its side bar's), so where the system says what it covers
+  (`UIView.reservedRegions`, iOS 27.1, through the local module `modules/reserved-regions` and
+  `useOcclusions`) the page is cleared of exactly that (`clearOf`): the edge that clears it by
+  least is moved, by what takes the type out from under it and no more (half the first line's
+  leading may lie under), and a folio in its band is drawn in from both sides. Each page carries its folios, the
   chapter's name over the rows and the page's number under them, drawn by the document so that
   they turn with the page. The name is put away while the reader's bar is over it (`chrome`);
   "Page count when hidden" turns both off.

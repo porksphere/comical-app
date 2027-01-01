@@ -35,20 +35,20 @@ const FACES = {
 
 /** A page's side margin: a share of the screen's width, within these. */
 const MARGIN_X = { share: 0.09, min: 28, max: 60 } as const;
-/** The most of a screen's side inset the margin gives way to: lying on its side, and upright. */
-const SIDE_INSET_MAX = { across: 60, upright: 45 } as const;
+/** The most of a screen's side inset the margin gives way to. */
+const SIDE_INSET_MAX = 60;
 
 /**
  * The room kept at either side of a page. The screen's own side insets are room the margin
- * already is, not room besides it, and are heeded only so far. An inset wider than any cutout is a
+ * already is, not room besides it, and are only heeded lying on its side: upright, an inset at
+ * the side is a bar's, not a cutout's. Even then only so far. An inset wider than any cutout is a
  * bar the system draws there, which goes when the reader's own bars do, and a page set around it
- * would be set around nothing. An upright screen with an inset at its side is a folded one with
- * its camera in the long edge: the inset the system keeps around that is near twice what the
- * camera takes, and a margin three points narrower than this one ran its lines under it.
+ * would be set around nothing. Where the system says what it covers, the page is cleared of that
+ * itself (`clearOf`).
  */
 export function sideMargin({ width, height, left, right }: { width: number; height: number; left: number; right: number }): number {
   const own = Math.max(MARGIN_X.min, Math.min(MARGIN_X.max, Math.round(width * MARGIN_X.share)));
-  return Math.max(own, Math.min(width > height ? SIDE_INSET_MAX.across : SIDE_INSET_MAX.upright, Math.max(left, right)));
+  return width > height ? Math.max(own, Math.min(SIDE_INSET_MAX, Math.max(left, right))) : own;
 }
 
 /** Line height as a share of the type size. Columns are set wider apart: the readings beside

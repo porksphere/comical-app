@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { ReaderPaneHandle } from '@/components/series/reader-pane';
 import { TextReaderPane } from '@/components/series/text-reader-pane';
+import { OcclusionReporter } from '@/lib/reserved-regions';
 
 type PaneProps = ComponentPropsWithoutRef<typeof TextReaderPane>;
 
@@ -35,6 +36,7 @@ export const TextReader = forwardRef<ReaderPaneHandle, PaneProps & { paneKey: st
   const held = leaving && leaving.key !== paneKey ? leaving : null;
   return (
     <View style={{ width: props.width, height: props.height }}>
+      <OcclusionReporter />
       <View key={paneKey} style={StyleSheet.absoluteFill}>
         <TextReaderPane
           {...props}

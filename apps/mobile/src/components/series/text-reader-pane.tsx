@@ -23,12 +23,14 @@ import { marksOf, rangeOf } from '@/components/reader/text-marks';
 import { TextPager, type TextMarkTap, type TextPagerAt, type TextPagerHandle, type TextPicked } from '@/components/reader/text-pager';
 import { paperOf, sideMargin, typeOf } from '@/components/reader/text-type';
 import type { ReaderPaneHandle } from '@/components/series/reader-pane';
+import { clearOf } from '@/components/reader/page-clearance';
 import { useBookPlace, type BookChapters } from '@/components/series/use-book-place';
 import { useReadProgress } from '@/components/series/use-read-progress';
 import type { HistoryEntry } from '@/data/types';
 import { useChapterPassages } from '@/hooks/use-chapter-passages';
 import { useReaderSettings } from '@/hooks/use-reader-settings';
 import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
+import { useOcclusions } from '@/lib/reserved-regions';
 import { isControlTarget, isTypingTarget } from '@/lib/key-hold';
 import { keyActionOf } from '@/lib/keybindings';
 
@@ -154,14 +156,20 @@ export const TextReaderPane = forwardRef<
   const vertical = text.writingMode === 'vertical';
 
   const { textSize, textFace, textSpacing, textJustify, pageCountWhenHidden } = settings;
+  const occlusions = useOcclusions(width, height);
   const layout = useMemo<TextChapterLayout>(() => {
     const type = typeOf({ textSize, textFace, textSpacing, textJustify }, { vertical, language: text.languageCode });
-    const page = {
+    const own = {
       width,
       height,
       marginX: sideMargin({ width, height, left: insets.left, right: insets.right }),
       marginTop: MARGIN_TOP + insets.top,
       marginBottom: MARGIN_BOTTOM + insets.bottom,
+    };
+    const page = {
+      width,
+      height,
+      ...clearOf(own, occlusions, { vertical, fontSize: type.fontSize, lineHeight: type.lineHeight }),
       perView: !vertical && width > height && width >= TWO_UP_MIN_WIDTH ? 2 : 1,
     } as const;
     return {
@@ -175,7 +183,7 @@ export const TextReaderPane = forwardRef<
       tapTurns: true,
       turnMs: reduceMotion ? 0 : TURN_MS,
     };
-  }, [width, height, insets.left, insets.right, insets.top, insets.bottom, vertical, text.languageCode, textSize, textFace, textSpacing, textJustify, pageCountWhenHidden, chapterName, seriesTitle, paper.color, paper.background, reduceMotion]);
+  }, [width, height, occlusions, insets.left, insets.right, insets.top, insets.bottom, vertical, text.languageCode, textSize, textFace, textSpacing, textJustify, pageCountWhenHidden, chapterName, seriesTitle, paper.color, paper.background, reduceMotion]);
 
   // Where the pager stands, once it has laid the chapter out: until then there is no page count.
   const [at, setAt] = useState<TextPagerAt | null>(null);

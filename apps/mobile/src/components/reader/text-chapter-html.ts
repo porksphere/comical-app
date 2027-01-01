@@ -50,6 +50,7 @@
  */
 import type { TextBlock } from '@comical/contract';
 
+import { FOLIO } from '@/components/reader/page-clearance';
 import { cssColor, FLOW_SCRIPT, FLOW_STYLE, scriptJson } from '@/components/reader/text-flow';
 
 /** A point of the text: which block, and how many of its characters come before. */
@@ -70,6 +71,10 @@ export type TextChapterLayout = {
   marginX: number;
   marginTop: number;
   marginBottom: number;
+  /** What the name over the rows and the number under them give up at each side, to stay out
+   *  from under a part of the screen the device covers. */
+  headInset?: number;
+  footInset?: number;
   /** Pages of rows lying side by side. Vertical text is always one. */
   perView: 1 | 2;
   /** Whether the pages carry folios, and the name they carry: the chapter's. */
@@ -222,7 +227,7 @@ const STYLE = `
 #spare, .end { visibility: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .folio { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0.5;
   font: 600 15px/18px system-ui, -apple-system, Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
-.folio div { position: absolute; height: 18px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.folio div { position: absolute; height: ${FOLIO.height}px; box-sizing: border-box; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: opacity 160ms; }
 #stage.chrome .folio .head { opacity: 0; }
 #menu { position: fixed; z-index: 2; visibility: hidden; padding: 4px; border-radius: 10px; white-space: nowrap;
@@ -279,8 +284,10 @@ const SCRIPT = `
       if (!on) continue;
       head.style.left = foot.style.left = (o.marginX + i * (width + gap)) + 'px';
       head.style.width = foot.style.width = width + 'px';
-      head.style.top = (o.marginTop - 21) + 'px';
-      foot.style.top = (o.height - o.marginBottom + 13) + 'px';
+      head.style.top = (o.marginTop - ${FOLIO.above}) + 'px';
+      foot.style.top = (o.height - o.marginBottom + ${FOLIO.below}) + 'px';
+      head.style.padding = '0 ' + (o.headInset || 0) + 'px';
+      foot.style.padding = '0 ' + (o.footInset || 0) + 'px';
       head.textContent = i === 0 ? title || '' : left > 1 ? left + ' pages left in chapter' : left === 1 ? '1 page left in chapter' : '';
       foot.textContent = book ? (book.start + lead + column + 1) + ' of ' + book.total : (column + 1) + ' of ' + columns;
     }
@@ -783,6 +790,8 @@ const SCRIPT = `
     },
     // The pages another chapter's text comes to on this screen, at this size.
     count: function (token, blocks) {
+      // Setting a chapter is a frame's work or more: not in the middle of a page turning.
+      if (turning || staged) return void setTimeout(function () { window.reader.count(token, blocks); }, 60);
       var made = leafOf(blocks || []);
       layFlow(made.rows, o);
       var count = countColumns(made.rows, o);

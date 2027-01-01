@@ -7,9 +7,6 @@ import type { TextPagerHandle } from '@/components/reader/text-pager';
 import { chapterTextQuery } from '@/data/queries';
 import { useDataSource, useMockActive } from '@/data/source';
 
-/** Between one chapter counted and the next asked for: the page being read is turned in the gaps. */
-const COUNT_GAP_MS = 40;
-
 /** The chapters of one book published whole, in reading order, and a name for the book that no
  *  other book of the series shares. */
 export type BookChapters = { key: string; chapters: readonly string[] };
@@ -17,8 +14,9 @@ export type BookChapters = { key: string; chapters: readonly string[] };
 /**
  * Where the chapter being read lies among the pages of the book it is of, for its pages to be
  * numbered as the book's. A book's pages are only known by setting every chapter of it on this
- * screen at this size, so the pager is handed the others' text one at a time, nearest first, and
- * until the last is counted there is no answer and the chapter's pages carry their own numbers.
+ * screen at this size, so the pager is handed the others' text one at a time, nearest first (it
+ * sets one in a few milliseconds, and waits out a page that is turning), and until the last is
+ * counted there is no answer and the chapter's pages carry their own numbers.
  * A count is kept for as long as the app runs (`bookCounts`): the next chapter of the book opens
  * numbered.
  *
@@ -69,8 +67,6 @@ export function useBookPlace({
         const counted = (await pager.current?.count(text.blocks)) ?? null;
         if (!live || counted === null) return;
         counts.set(next, counted);
-        await new Promise((done) => setTimeout(done, COUNT_GAP_MS));
-        if (!live) return;
       }
     })();
     return () => {
