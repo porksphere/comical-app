@@ -509,8 +509,10 @@ async function openWindow(): Promise<void> {
   // renders the app rather than a white page — see `scripts/launch-check.ts`.
   if (process.env.COMICAL_CAPTURE) {
     await new Promise((r) => setTimeout(r, Number(process.env.COMICAL_CAPTURE_DELAY ?? 6000)));
+    // Enough text to reach the app's own chrome past a shelf for every bridge installed: the first
+    // few hundred characters are the shelves, and one more bridge pushed the chrome out of them.
     const probe = await win.webContents.executeJavaScript(
-      `JSON.stringify({title: document.title, nodes: document.body.querySelectorAll('*').length, text: (document.body.innerText||'').slice(0,300)})`,
+      `JSON.stringify({title: document.title, nodes: document.body.querySelectorAll('*').length, text: (document.body.innerText||'').slice(0,4000)})`,
     );
     console.log(`[capture] ${probe}`);
     const image = await win.webContents.capturePage();
