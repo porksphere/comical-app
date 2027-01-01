@@ -75,7 +75,7 @@ export type TextPagerProps = {
   onSelecting: (on: boolean) => void;
   /** The passages of this chapter the reader marked, painted over their words. */
   marks: TextMark[];
-  /** The app's bars are over the page: its folios are put away until they go. */
+  /** The app's bars are over the page: what it says over its rows is put away until they go. */
   chrome: boolean;
   /** An item of the menu over a selection was picked, for the passage it gives. */
   onPick: (pick: TextPicked) => void;

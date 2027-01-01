@@ -33,20 +33,20 @@ appId: com.porksphere.comical
       id: "text-pager.page"
     timeout: 20000
 - assertVisible:
-    id: "reader.navigator.page"
-    text: "^1$"
+    id: "reader.text.page"
+    text: "Page 1 of .*"
 
 - tapOn:
     point: 90%, 50%
 - assertVisible:
-    id: "reader.navigator.page"
-    text: "^2$"
+    id: "reader.text.page"
+    text: "Page 2 of .*"
 
 - tapOn:
     point: 10%, 50%
 - assertVisible:
-    id: "reader.navigator.page"
-    text: "^1$"
+    id: "reader.text.page"
+    text: "Page 1 of .*"
 
 # The book's highlights, from the reader's bar (brought up by a tap at the middle if it has gone).
 # The bar is the system's on iOS and the app's on Android, so the button is found by its label.

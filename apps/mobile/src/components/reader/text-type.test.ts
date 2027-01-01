@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { paperIsDark, paperOf, typeOf } from '@/components/reader/text-type';
+import { paperIsDark, paperOf, sideMargin, typeOf } from '@/components/reader/text-type';
 
 const SETTINGS = { textSize: 18, textFace: 'serif', textSpacing: 'normal', textJustify: false } as const;
 
@@ -33,5 +33,27 @@ describe('typeOf', () => {
     expect(typeOf(SETTINGS, { vertical: false, language: 'ja-JP' }).font).toContain('Mincho');
     expect(typeOf({ ...SETTINGS, textFace: 'sans' }, { vertical: true }).font).toContain('Hiragino Sans');
     expect(typeOf(SETTINGS, { vertical: false, language: 'en' }).font).not.toContain('Mincho');
+  });
+});
+
+describe('sideMargin', () => {
+  test('is a share of the width, within its least and its most', () => {
+    expect(sideMargin({ width: 320, height: 640, left: 0, right: 0 })).toBe(29);
+    expect(sideMargin({ width: 300, height: 640, left: 0, right: 0 })).toBe(28);
+    expect(sideMargin({ width: 466, height: 668, left: 0, right: 0 })).toBe(42);
+    expect(sideMargin({ width: 1200, height: 800, left: 0, right: 0 })).toBe(60);
+  });
+
+  test('holds a cutout at the side of a screen lying on its side, and is not added to it', () => {
+    expect(sideMargin({ width: 852, height: 393, left: 59, right: 59 })).toBe(60);
+    expect(sideMargin({ width: 600, height: 340, left: 59, right: 0 })).toBe(59);
+  });
+
+  test('gives way to no more of an inset than a cutout takes', () => {
+    expect(sideMargin({ width: 949, height: 668, left: 84, right: 84 })).toBe(60);
+  });
+
+  test('heeds no side inset on a screen standing upright', () => {
+    expect(sideMargin({ width: 466, height: 668, left: 84, right: 84 })).toBe(42);
   });
 });

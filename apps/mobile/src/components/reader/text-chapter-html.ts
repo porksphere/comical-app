@@ -28,8 +28,8 @@
  *
  * Each page carries its folios, as a printed one does: the chapter's name over the rows and the
  * page's number of the chapter's under them, and, two pages to a view, how many pages are left
- * over the second. They are part of the page and turn with it, and are put away while the app's
- * bars are over it (`chrome`).
+ * over the second. They are part of the page and turn with it. Those over the rows are put away
+ * while the app's bar is over them (`chrome`).
  *
  * A marked passage (`TextMark`) is painted over its words, which changes nothing about how they
  * are set. It is kept by where it is in the text and by the words themselves: where the words are
@@ -176,10 +176,10 @@ const STYLE = `
 .leaf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: transform; }
 #spare { visibility: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .folio { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0.5;
-  font: 12px/16px system-ui, -apple-system, Roboto, sans-serif; transition: opacity 160ms;
-  -webkit-user-select: none; user-select: none; }
-.folio div { position: absolute; height: 16px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#stage.chrome .folio { opacity: 0; }
+  font: 500 13px/16px system-ui, -apple-system, Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
+.folio div { position: absolute; height: 16px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: opacity 160ms; }
+#stage.chrome .folio .head { opacity: 0; }
 #menu { position: fixed; z-index: 2; visibility: hidden; padding: 4px; border-radius: 10px; white-space: nowrap;
   font: 13px/1 system-ui, -apple-system, Roboto, sans-serif; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
   -webkit-user-select: none; user-select: none; }
@@ -209,6 +209,7 @@ const SCRIPT = `
     var parts = [];
     for (var i = 0; i < 4; i++) parts.push(box.appendChild(document.createElement('div')));
     leaf.appendChild(box);
+    parts[0].className = parts[1].className = 'head';
     return { box: box, heads: [parts[0], parts[1]], feet: [parts[2], parts[3]] };
   }
   var folios = [folioOf(live), folioOf(spare)];

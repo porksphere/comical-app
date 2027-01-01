@@ -16,13 +16,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openContextMenu } from '@/components/context-menu-host';
 import { PencilIcon, TrashIcon } from '@/components/icons/ui-icons';
 import { useOverlay } from '@/components/overlay/overlay';
-import { ChapterNavigator } from '@/components/reader/chapter-navigator';
+import { ThemedText } from '@/components/themed-text';
 import { PassageNoteForm } from '@/components/reader/passage-note-form';
-import { ProgressPill } from '@/components/reader/progress-pill';
 import type { TextChapterLayout, TextPlace } from '@/components/reader/text-chapter-html';
 import { marksOf, rangeOf } from '@/components/reader/text-marks';
 import { TextPager, type TextMarkTap, type TextPagerHandle, type TextPicked } from '@/components/reader/text-pager';
-import { paperOf, typeOf } from '@/components/reader/text-type';
+import { paperOf, sideMargin, typeOf } from '@/components/reader/text-type';
 import type { ReaderPaneHandle } from '@/components/series/reader-pane';
 import { useReadProgress } from '@/components/series/use-read-progress';
 import type { HistoryEntry } from '@/data/types';
@@ -36,13 +35,9 @@ const IS_WEB = Platform.OS === 'web';
 
 const STEP_KEYS = ['page-next', 'page-prev', 'chapter-next', 'chapter-prev', 'left', 'right'] as const;
 
-/** The page's margins, before the screen's own insets. The top one keeps the text clear of the
- *  reader's bar, the bottom one of the page count. */
-const MARGIN_X = 28;
-/** A wide screen's side margins, as a share of its width, and the most they come to. */
-const MARGIN_X_SHARE = 0.07;
-const MARGIN_X_MAX = 56;
-const MARGIN_TOP = 44;
+/** The page's margins above and below, before the screen's own insets: room for the chapter's
+ *  name over the rows and the page's number under them. */
+const MARGIN_TOP = 56;
 const MARGIN_BOTTOM = 44;
 /** A screen at least this wide, and wider than tall, reads rows two pages at a time. */
 const TWO_UP_MIN_WIDTH = 700;
@@ -50,10 +45,11 @@ const TURN_MS = 260;
 
 
 /**
- * The reader for a chapter of prose, and its bottom chrome: what `ReaderPane` is for a chapter of
- * pictures, mounted in its place once the chapter's text is in. The chapter is one run of pages,
- * counted only once it is laid out on this screen, so it is never stitched to its neighbours: a
- * turn past either end asks for the chapter beyond.
+ * The reader for a chapter of prose: what `ReaderPane` is for a chapter of pictures, mounted in
+ * its place once the chapter's text is in, and without its bottom chrome: a page of prose says
+ * where it is itself, and is not scrubbed through. The chapter is one run of pages, counted only
+ * once it is laid out on this screen, so it is never stitched to its neighbours: a turn past
+ * either end asks for the chapter beyond.
  *
  * Where the read stands is kept as the image reader keeps it, a page of so many. The count is this
  * screen's, at this type size; opened on another, the same share of the way through is found
@@ -94,13 +90,11 @@ export const TextReaderPane = forwardRef<
     onHoldChrome: (hold: boolean) => void;
     /** Text is selected: a drag on the page is the selection's, not the screen's. */
     onSelecting: (on: boolean) => void;
-    onScrubActive: (active: boolean) => void;
     /** Rendered between the page and the bottom chrome (see `ReaderPane`). */
     overlay?: ReactNode;
     inLibrary?: boolean;
     /** Whether the keys turn this reader's pages (web). */
     keyboard: boolean;
-    glass: boolean;
   }
 >(function TextReaderPane(
   {
@@ -129,11 +123,9 @@ export const TextReaderPane = forwardRef<
     onShowChrome,
     onHoldChrome,
     onSelecting,
-    onScrubActive,
     overlay,
     inLibrary,
     keyboard,
-    glass,
   },
   ref,
 ) {
@@ -150,8 +142,7 @@ export const TextReaderPane = forwardRef<
       ...typeOf({ textSize, textFace, textSpacing, textJustify }, { vertical, language: text.languageCode }),
       width,
       height,
-      // The screen's own insets at the sides are room the margin already is, not room besides it.
-      marginX: Math.max(MARGIN_X, Math.min(MARGIN_X_MAX, Math.round(width * MARGIN_X_SHARE)), insets.left, insets.right),
+      marginX: sideMargin({ width, height, left: insets.left, right: insets.right }),
       marginTop: MARGIN_TOP + insets.top,
       marginBottom: MARGIN_BOTTOM + insets.bottom,
       perView: !vertical && width > height && width >= TWO_UP_MIN_WIDTH ? 2 : 1,
@@ -236,13 +227,6 @@ export const TextReaderPane = forwardRef<
     [hasNextChapter, hasPrevChapter, onCrossChapter, onShowChrome],
   );
 
-  const handleScrubbing = useCallback(
-    (active: boolean) => {
-      onHoldChrome(active);
-      onScrubActive(active);
-    },
-    [onHoldChrome, onScrubActive],
-  );
 
   // What the reader marked in this chapter: painted by the pager, and changed from the menu over a
   // selection and the one a tap on a marked passage opens.
@@ -340,43 +324,21 @@ export const TextReaderPane = forwardRef<
 
       {overlay}
 
-      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-        {!at ? null : IS_WEB ? (
-          <ProgressPill
-            current={at.page}
-            total={at.pages}
-            visible={chromeVisible}
-            // The pages carry their own numbers (`folios`).
-            countWhenHidden={false}
-            onJump={(i) => {
-              goTo(i);
-              onShowChrome();
-            }}
-            onEditingChange={onHoldChrome}
-          />
-        ) : (
-          <ChapterNavigator
-            page={at.page}
-            total={at.pages}
-            rtl={vertical}
-            visible={chromeVisible}
-            // The pages carry their own numbers (`folios`).
-            countWhenHidden={false}
-            hasPrevChapter={hasPrevChapter}
-            hasNextChapter={hasNextChapter}
-            onPrevChapter={() => onSkipChapter(-1)}
-            onNextChapter={() => onSkipChapter(1)}
-            onScrub={(position) => goTo(Math.round(position))}
-            onSeek={(index) => goTo(index)}
-            onScrubbingChange={handleScrubbing}
-            glass={glass}
-          />
-        )}
-      </View>
+      {at ? (
+        <View pointerEvents="none" style={[styles.count, { bottom: insets.bottom }]}>
+          <ThemedText testID="reader.text.page" style={styles.countText}>
+            {`Page ${at.page + 1} of ${at.pages}`}
+          </ThemedText>
+        </View>
+      ) : null}
     </>
   );
 });
 
 const styles = StyleSheet.create({
   pageWrap: { overflow: 'hidden' },
+  // Where the read stands, for a screen reader and for a flow to read: the page's own number is
+  // the document's, inside the web view, and nothing of the app's draws one over a page of prose.
+  count: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  countText: { color: 'transparent', fontSize: 12 },
 });

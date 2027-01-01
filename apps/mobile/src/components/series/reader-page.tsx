@@ -1611,11 +1611,9 @@ export function SeriesReaderPage({
               onHoldChrome={holdChrome}
               // Held like a zoomed page: the drag that moves a selection's ends is not the swipe away.
               onSelecting={setReaderZoomed}
-              onScrubActive={onScrubActive}
               overlay={dimOverlays}
               inLibrary={inLibrary}
               keyboard={isTop}
-              glass={pushSettled}
             />
             </>
             ) : null

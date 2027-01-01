@@ -33,6 +33,23 @@ const FACES = {
   },
 } as const;
 
+/** A page's side margin: a share of the screen's width, within these. */
+const MARGIN_X = { share: 0.09, min: 28, max: 60 } as const;
+/** The most of a screen's side inset the margin gives way to. */
+const SIDE_INSET_MAX = 60;
+
+/**
+ * The room kept at either side of a page. The screen's own side insets are room the margin
+ * already is, not room besides it, and are only heeded lying on its side: upright, nothing of a
+ * screen is cut from its sides. Even then only so far. An inset wider than any cutout is a bar the
+ * system draws there, which goes when the reader's own bars do, and a page set around it would be
+ * set around nothing.
+ */
+export function sideMargin({ width, height, left, right }: { width: number; height: number; left: number; right: number }): number {
+  const own = Math.max(MARGIN_X.min, Math.min(MARGIN_X.max, Math.round(width * MARGIN_X.share)));
+  return width > height ? Math.max(own, Math.min(SIDE_INSET_MAX, Math.max(left, right))) : own;
+}
+
 /** Line height as a share of the type size. Columns are set wider apart: the readings beside
  *  their characters sit in that space. */
 const SPACING = {

@@ -188,10 +188,16 @@ hold it together:
 - **The page is a book's.** Two pages to a view have one side margin between them, not two: a
   turn moves the rows by less than a screen (`viewOf`), and the gutter is never narrower than a
   margin, which is what keeps the next view's first column off the screen. The screen's own insets
-  at the sides are counted inside the margin, not added to it. Each page carries its folios, the
+  at the sides are counted inside the margin, not added to it, only on a screen lying on its side,
+  and only up to a cutout's width (`sideMargin`): a wider one is a bar the system draws, which
+  goes when the reader's bars do. Each page carries its folios, the
   chapter's name over the rows and the page's number under them, drawn by the document so that
-  they turn with the page; they count pages of the chapter, where the navigator counts views, and
-  are put away while the bars are up (`chrome`). "Page count when hidden" turns them off.
+  they turn with the page. The name is put away while the reader's bar is over it (`chrome`);
+  "Page count when hidden" turns both off.
+- **There is no bottom chrome.** A page of prose is not scrubbed through and carries its own
+  number, so neither the navigator nor the page count is drawn over it. Where the read stands is
+  still said outside the document, unseen (`reader.text.page`): for a screen reader, and for a
+  flow, which cannot read inside the web view.
 - **A chapter stands alone.** It is never stitched to its neighbours, whose page counts nobody
   knows: a turn past the end asks for the next chapter, and the pane is mounted anew for it. The
   neighbours' text is fetched ahead so that it is already here.
