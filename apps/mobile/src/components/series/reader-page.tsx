@@ -91,7 +91,7 @@ import {
 import { ReaderPane, type ReaderPaneHandle, WARM_BEHIND } from '@/components/series/reader-pane';
 import { KeepScreenAwake } from '@/components/reader/keep-awake';
 import { paperIsDark, paperOf } from '@/components/reader/text-type';
-import { TextReaderPane } from '@/components/series/text-reader-pane';
+import { TextReader } from '@/components/series/text-reader';
 import { HighlightsControl, PassageList } from '@/components/reader/passage-list';
 import { useOverlay } from '@/components/overlay/overlay';
 import {
@@ -316,7 +316,8 @@ export function SeriesReaderPage({
   // should. The native readers are LegendLists that anchor on the item; the web ones hold the page
   // on screen by key themselves.
   // A chapter of prose is one run of pages, counted only once it is laid out: it stands alone, and
-  // a turn past its end asks for the next (see TextReaderPane).
+  // a turn past its end lands on the next one's first page, and that chapter then opens under it
+  // (see TextReader).
   const isText = content === 'text';
   const stitched = !isDirect && !sequence && content === 'pages';
   // The level the desktop zoom keeps lasts across page turns and chapters, but not out of the
@@ -356,15 +357,35 @@ export function SeriesReaderPage({
     enabled: stitched && !!id && !!nextChapter,
   });
   // A chapter of prose's neighbours, asked for as eagerly and for the same reason: the turn past
-  // its end opens on a chapter already here.
-  useQuery({
+  // its end is a turn onto a page of theirs, which has to be here to be turned to.
+  const { data: prevText } = useQuery({
     ...chapterTextQuery(ds, mock, bridgeId ?? '', id ?? '', prevChapter?.id ?? ''),
     enabled: isText && !!id && prevChapter?.content === 'text',
   });
-  useQuery({
+  const { data: nextText } = useQuery({
     ...chapterTextQuery(ds, mock, bridgeId ?? '', id ?? '', nextChapter?.id ?? ''),
     enabled: isText && !!id && nextChapter?.content === 'text',
   });
+  // Only a neighbour set as this chapter is: its page here is the page its own pane opens on.
+  const bookTitle = series?.title ?? title ?? id ?? 'Reader';
+  const writingMode = text?.writingMode;
+  const languageCode = text?.languageCode;
+  const prevName = prevChapter?.name;
+  const nextName = nextChapter?.name;
+  const textBefore = useMemo(
+    () =>
+      isText && prevText && prevText.writingMode === writingMode && prevText.languageCode === languageCode
+        ? { blocks: prevText.blocks, title: prevName || bookTitle }
+        : null,
+    [isText, prevText, writingMode, languageCode, prevName, bookTitle],
+  );
+  const textAfter = useMemo(
+    () =>
+      isText && nextText && nextText.writingMode === writingMode && nextText.languageCode === languageCode
+        ? { blocks: nextText.blocks, title: nextName || bookTitle }
+        : null,
+    [isText, nextText, writingMode, languageCode, nextName, bookTitle],
+  );
 
   const { goBack, routeBackHeld, leaveOnce, hasLeft } = usePageLeave({ depth, onPopLayer });
   // ── The ZOOM: how this page arrives and leaves ───────────────────────────────────────────────
@@ -1579,9 +1600,11 @@ export function SeriesReaderPage({
             {/* Out here, not in the pane, which is mounted anew for every chapter: the screen is
                 held awake across the turn from one to the next. */}
             {settings.keepAwake ? <KeepScreenAwake /> : null}
-            <TextReaderPane
-              key={`${target.chapterId}:${jumpNonce}`}
+            <TextReader
+              paneKey={`${target.chapterId}:${jumpNonce}`}
               ref={paneRef}
+              before={textBefore}
+              after={textAfter}
               text={text}
               start={target.start}
               startPlace={target.place}

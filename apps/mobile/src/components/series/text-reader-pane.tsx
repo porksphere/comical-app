@@ -18,7 +18,7 @@ import { PencilIcon, TrashIcon } from '@/components/icons/ui-icons';
 import { useOverlay } from '@/components/overlay/overlay';
 import { ThemedText } from '@/components/themed-text';
 import { PassageNoteForm } from '@/components/reader/passage-note-form';
-import type { TextChapterLayout, TextPlace } from '@/components/reader/text-chapter-html';
+import type { TextChapterLayout, TextNeighbour, TextPlace } from '@/components/reader/text-chapter-html';
 import { marksOf, rangeOf } from '@/components/reader/text-marks';
 import { TextPager, type TextMarkTap, type TextPagerHandle, type TextPicked } from '@/components/reader/text-pager';
 import { paperOf, sideMargin, typeOf } from '@/components/reader/text-type';
@@ -82,6 +82,14 @@ export const TextReaderPane = forwardRef<
     hasNextChapter: boolean;
     /** A turn off either end of the chapter (delta −1 lands on the previous chapter's last page). */
     onCrossChapter: (delta: 1 | -1) => void;
+    /** The chapters before and after, where their text is here and is set as this one's is: the
+     *  turn off either end then lands on their page in this pane (see `TextReader`). */
+    before?: TextNeighbour | null;
+    after?: TextNeighbour | null;
+    /** In place of `onCrossChapter` for a turn that landed on a neighbour's page here. */
+    onCrossed?: (delta: 1 | -1) => void;
+    /** The chapter is laid out and drawn. */
+    onDrawn?: () => void;
     /** The navigator's skip buttons: always the other chapter's first page. */
     onSkipChapter: (delta: 1 | -1) => void;
     chromeVisible: boolean;
@@ -117,6 +125,10 @@ export const TextReaderPane = forwardRef<
     hasPrevChapter,
     hasNextChapter,
     onCrossChapter,
+    before,
+    after,
+    onCrossed,
+    onDrawn,
     onSkipChapter,
     chromeVisible,
     onToggleChrome,
@@ -161,11 +173,15 @@ export const TextReaderPane = forwardRef<
   const atRef = useRef(at);
   // A read is a page turned, a chapter picked, or a chapter of one page opened (see `ReaderPane`).
   const engaged = useRef(picked || !!startPlace);
-  const onReady = useCallback((next: { page: number; pages: number }) => {
-    atRef.current = next;
-    if (next.pages === 1) engaged.current = true;
-    setAt(next);
-  }, []);
+  const onReady = useCallback(
+    (next: { page: number; pages: number }) => {
+      atRef.current = next;
+      if (next.pages === 1) engaged.current = true;
+      setAt(next);
+      onDrawn?.();
+    },
+    [onDrawn],
+  );
   const onPage = useCallback((next: { page: number; pages: number }) => {
     // Laid out anew to another count is not a turn: the same text is still on top.
     if (atRef.current && atRef.current.pages === next.pages && atRef.current.page !== next.page) engaged.current = true;
@@ -219,12 +235,27 @@ export const TextReaderPane = forwardRef<
     [goTo, showProgress, vertical],
   );
 
+  // Once the chapter is left it is left: the pane stays a moment over the one that opens under it.
+  const left = useRef(false);
   const onEdge = useCallback(
     (step: 1 | -1) => {
-      if (step === 1 ? hasNextChapter : hasPrevChapter) onCrossChapter(step);
-      else onShowChrome();
+      if (left.current) return;
+      if (step === 1 ? hasNextChapter : hasPrevChapter) {
+        left.current = true;
+        onCrossChapter(step);
+      } else onShowChrome();
     },
     [hasNextChapter, hasPrevChapter, onCrossChapter, onShowChrome],
+  );
+  const onCross = useCallback(
+    (step: 1 | -1) => {
+      if (left.current) return;
+      left.current = true;
+      // Turned off its end, the chapter was read to it.
+      engaged.current = true;
+      (onCrossed ?? onCrossChapter)(step);
+    },
+    [onCrossed, onCrossChapter],
   );
 
 
@@ -314,6 +345,9 @@ export const TextReaderPane = forwardRef<
           onPage={onPage}
           onTap={onToggleChrome}
           onEdge={onEdge}
+          before={before}
+          after={after}
+          onCross={onCross}
           onSelecting={onSelecting}
           marks={marks}
           chrome={chromeVisible}

@@ -10,7 +10,7 @@ import type { TextPagerHandle, TextPagerProps } from '@/components/reader/text-p
  * drawn from pictures of the pages, which a browser does not give.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
-  { text, start, layout, onReady, onPage, onTap, onEdge, onSelecting, marks, chrome, onPick, onMarkTap },
+  { text, start, layout, onReady, onPage, onTap, onEdge, before = null, after = null, onCross, onSelecting, marks, chrome, onPick, onMarkTap },
   ref,
 ) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -25,11 +25,12 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       start,
       marks,
       chrome,
+      around: { before, after },
       // A browser raises no menu over a selection that the app could add to.
       ownMenu: true,
     }),
   );
-  const call = (reader: 'turn' | 'go' | 'set' | 'marks' | 'show' | 'chrome', ...args: unknown[]) =>
+  const call = (reader: 'turn' | 'go' | 'set' | 'marks' | 'show' | 'chrome' | 'around', ...args: unknown[]) =>
     frame.current?.contentWindow?.postMessage({ reader, args }, '*');
   const sent = useRef(layout);
   useEffect(() => {
@@ -37,6 +38,14 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     sent.current = layout;
     call('set', layout);
   }, [layout]);
+
+  const beside = useRef({ before, after });
+  useEffect(() => {
+    const was = beside.current;
+    beside.current = { before, after };
+    if (before !== was.before) call('around', -1, before);
+    if (after !== was.after) call('around', 1, after);
+  }, [before, after]);
 
   const bars = useRef(chrome);
   useEffect(() => {
@@ -74,6 +83,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       } else if (message.type === 'page') onPage({ page: message.page, pages: message.pages });
       else if (message.type === 'tap') onTap();
       else if (message.type === 'edge') onEdge(message.step);
+      else if (message.type === 'cross') onCross(message.step);
       else if (message.type === 'selecting') onSelecting(message.on);
       else if (message.type === 'picked') {
         const { type: _type, ...pick } = message;
@@ -86,7 +96,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [onReady, onPage, onTap, onEdge, onSelecting, onPick, onMarkTap]);
+  }, [onReady, onPage, onTap, onEdge, onCross, onSelecting, onPick, onMarkTap]);
 
   return (
     <iframe

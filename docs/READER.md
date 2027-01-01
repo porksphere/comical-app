@@ -198,9 +198,25 @@ hold it together:
   number, so neither the navigator nor the page count is drawn over it. Where the read stands is
   still said outside the document, unseen (`reader.text.page`): for a screen reader, and for a
   flow, which cannot read inside the web view.
-- **A chapter stands alone.** It is never stitched to its neighbours, whose page counts nobody
-  knows: a turn past the end asks for the next chapter, and the pane is mounted anew for it. The
-  neighbours' text is fetched ahead so that it is already here.
+- **A chapter is a document of its own, and the turn between two is still a page turned.** A
+  chapter's pages are counted only once it is laid out, so chapters are not stitched into one run:
+  each has its own document and its own pane, mounted anew (`paneKey`). What joins them is one
+  page of each neighbour. Their text is fetched ahead, and the document lays each out in a leaf of
+  its own (`around`), kept at the page a turn off this chapter's end comes to: the next one's
+  first, the one before's last. That page is turned to like any other, by the slide, the drag or
+  the curl (to the curl it is one more page: `lead` in `TextPager`), and once landed on is
+  reported (`cross`).
+- **The chapter arriving opens UNDER the one left** (`TextReader`). A new pane is an empty page
+  until its document has laid out, so the pane left, which already shows the arriving chapter's
+  page, stays over it until the new one says it is drawn, and for no longer than `HOLD_MS`. The
+  new pane goes before it among the children, so the one left is never moved: a web view moved may
+  be drawn anew. A neighbour set otherwise than this chapter (another language, lines running the
+  other way) is not laid out here, since its page here would not be the page its own pane opens
+  on; nor is one whose text has not come. The turn past that end asks for the chapter as before
+  (`edge`), and it opens on its paper.
+- **What a neighbour's page here does not have** is its marks: a passage highlighted on the first
+  page of the next chapter is painted when that chapter's own pane is drawn, a moment after the
+  turn.
 - **Where the read stands is a page of so many, as for pictures**, so History and the chapter list
   read it unchanged. The count is this screen's. Opened where the chapter comes to another count,
   the same share of the way through is found (`startPage`).

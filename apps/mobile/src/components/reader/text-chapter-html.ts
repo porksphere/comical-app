@@ -23,8 +23,9 @@
  *                                                      picked: the passage it was picked for
  *   { type: 'mark', key, x, y, width, height }         a tap on a marked passage, and where it is
  * From the app, `window.reader`: `turn(step)`, `go(page, animated)`, `show(place)`, `set(options)`,
- * `drawn(token)`, `marks(list)`, `pick(key)`, `chrome(on)`. A browser's parent posts
- * `{ reader: 'turn' | 'go' | 'set' | 'marks' | 'chrome', args: [...] }` instead.
+ * `drawn(token)`, `marks(list)`, `pick(key)`, `chrome(on)`, `around(step, chapter)`. A browser's
+ * parent posts `{ reader: 'turn' | 'go' | 'set' | 'marks' | 'chrome' | 'around', args: [...] }`
+ * instead.
  *
  * Each page carries its folios, as a printed one does: the chapter's name over the rows and the
  * page's number of the chapter's under them, and, two pages to a view, how many pages are left
@@ -34,6 +35,12 @@
  * A marked passage (`TextMark`) is painted over its words, which changes nothing about how they
  * are set. It is kept by where it is in the text and by the words themselves: where the words are
  * no longer at that place, they are looked for, and a mark whose words are gone is not painted.
+ *
+ * The chapters either side, where the app has them (`around`), are each laid out in a leaf of
+ * their own and kept at the page a turn off this chapter's end comes to: the next chapter's
+ * first, the one before's last. A turn there is a turn like any other, to page `pages` or page -1,
+ * and once landed is reported as `cross`: the app opens that chapter, at that page, in a document
+ * of its own under this one.
  *
  * With `hostTurns` the app turns the pages itself, by a picture of each drawn over this document
  * (the page curl): no drag is followed here, and a tap at either side is reported, not turned.
@@ -85,6 +92,9 @@ export type TextMark = { key: string; from: TextPlace; to: TextPlace; text: stri
 /** The items of the menu over a selection. */
 export type TextPick = 'highlight' | 'note';
 
+/** A chapter beside the one being read: its text, and the name its pages carry. */
+export type TextNeighbour = { blocks: TextBlock[]; title: string };
+
 export type TextChapterOptions = TextChapterLayout & {
   blocks: TextBlock[];
   vertical: boolean;
@@ -101,11 +111,15 @@ export type TextChapterOptions = TextChapterLayout & {
   ownMenu?: boolean;
   /** The app's bars are over the page as it opens. Later, `chrome(on)`. */
   chrome?: boolean;
+  /** The chapters before and after, as the chapter opens. Later, `around(step, chapter)`. */
+  around?: { before?: TextNeighbour | null; after?: TextNeighbour | null };
 };
 
 export type TextChapterMessage =
-  | { type: 'ready'; page: number; pages: number; painted: number }
-  | { type: 'page'; page: number; pages: number; painted: number }
+  | { type: 'ready'; page: number; pages: number; before: boolean; after: boolean; painted: number }
+  | { type: 'page'; page: number; pages: number; before: boolean; after: boolean; painted: number }
+  /** Landed on the page beside the chapter: the last of the one before (-1), the first of the next. */
+  | { type: 'cross'; step: 1 | -1 }
   | { type: 'tap'; zone: 'left' | 'center' | 'right' }
   | { type: 'drawn'; token: number; page: number; pages: number }
   | { type: 'edge'; step: 1 | -1 }
@@ -134,12 +148,23 @@ export function parseTextChapterMessage(data: unknown): TextChapterMessage | nul
     case 'ready':
     case 'page':
       if (!whole(m.page) || !whole(m.pages) || m.pages < 1 || m.page >= m.pages) return null;
-      return { type: m.type, page: m.page, pages: m.pages, painted: typeof m.painted === 'number' ? m.painted : 0 };
+      return {
+        type: m.type,
+        page: m.page,
+        pages: m.pages,
+        before: m.before === true,
+        after: m.after === true,
+        painted: typeof m.painted === 'number' ? m.painted : 0,
+      };
+    case 'cross':
+      return m.step === 1 || m.step === -1 ? { type: 'cross', step: m.step } : null;
     case 'tap':
       return m.zone === 'left' || m.zone === 'center' || m.zone === 'right' ? { type: 'tap', zone: m.zone } : null;
     case 'drawn':
-      if (!whole(m.token) || !whole(m.page) || !whole(m.pages) || m.pages < 1 || m.page >= m.pages) return null;
-      return { type: 'drawn', token: m.token, page: m.page, pages: m.pages };
+      // A page beside the chapter is drawn as any other: -1, or one past the last.
+      if (!whole(m.token) || !whole(m.pages) || m.pages < 1 || !Number.isInteger(m.page)) return null;
+      if ((m.page as number) < -1 || (m.page as number) > m.pages) return null;
+      return { type: 'drawn', token: m.token, page: m.page as number, pages: m.pages };
     case 'edge':
       return m.step === 1 || m.step === -1 ? { type: 'edge', step: m.step } : null;
     case 'selecting':
@@ -174,7 +199,7 @@ export function startPage(start: Exclude<TextStart, { place: TextPlace }>, pages
 const STYLE = `
 #stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; touch-action: none; }
 .leaf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; will-change: transform; }
-#spare { visibility: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
+#spare, .end { visibility: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .folio { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0.5;
   font: 500 13px/16px system-ui, -apple-system, Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
 .folio div { position: absolute; height: 16px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -214,8 +239,8 @@ const SCRIPT = `
   }
   var folios = [folioOf(live), folioOf(spare)];
   if (o.chrome) document.getElementById('stage').className = 'chrome';
-  // The folios of the view a leaf shows.
-  function number(folio, at) {
+  // The folios of the view a leaf shows: of this chapter, or of one beside it.
+  function number(folio, at, columns, title) {
     folio.box.style.display = o.folios ? '' : 'none';
     if (!o.folios) return;
     var per = o.vertical ? 1 : (o.perView || 1);
@@ -233,7 +258,7 @@ const SCRIPT = `
       head.style.width = foot.style.width = width + 'px';
       head.style.top = (o.marginTop - 30) + 'px';
       foot.style.top = (o.height - o.marginBottom + 14) + 'px';
-      head.textContent = i === 0 ? o.title || '' : left > 1 ? left + ' pages left in chapter' : left === 1 ? '1 page left in chapter' : '';
+      head.textContent = i === 0 ? title || '' : left > 1 ? left + ' pages left in chapter' : left === 1 ? '1 page left in chapter' : '';
       foot.textContent = (column + 1) + ' of ' + columns;
     }
   }
@@ -244,11 +269,54 @@ const SCRIPT = `
     else if (window.parent !== window) window.parent.postMessage(text, '*');
   }
   function report(type) {
-    post({ type: type, page: page, pages: pages, painted: Math.round(performance.now()) });
+    post({ type: type, page: page, pages: pages, before: !!ends[-1], after: !!ends[1], painted: Math.round(performance.now()) });
+  }
+
+  // The chapters either side: each a leaf, its rows, and the page of them a turn comes to.
+  var ends = {};
+  function around(step, chapter) {
+    var was = ends[step];
+    if (was) was.leaf.parentNode.removeChild(was.leaf);
+    delete ends[step];
+    if (!chapter || !chapter.blocks) return;
+    var leaf = document.createElement('div');
+    leaf.className = 'leaf end';
+    var rows = document.createElement('div');
+    rows.className = 'flow';
+    leaf.appendChild(rows);
+    var own = {};
+    for (var k in o) own[k] = o[k];
+    own.blocks = chapter.blocks;
+    buildFlow(rows, own);
+    live.parentNode.appendChild(leaf);
+    ends[step] = { step: step, leaf: leaf, rows: rows, folio: folioOf(leaf), title: chapter.title || '' };
+  }
+  function layEnd(end) {
+    end.leaf.style.background = o.background;
+    layFlow(end.rows, o);
+    var per = o.vertical ? 1 : (o.perView || 1);
+    var count = countColumns(end.rows, o);
+    var at = end.step > 0 ? 0 : Math.ceil(count / per) - 1;
+    end.rows.style.transform = o.vertical ? 'translateY(' + (-at * o.height) + 'px)' : 'translateX(' + (-at * viewOf(o)) + 'px)';
+    number(end.folio, at, count, end.title);
+  }
+  // The chapter beside this one that a page past its ends is of, or null for a page of this one.
+  function endAt(at) { return (at < 0 ? ends[-1] : at >= pages ? ends[1] : null) || null; }
+  function low() { return ends[-1] ? -1 : 0; }
+  function high() { return ends[1] ? pages : pages - 1; }
+  // The leaf the page being read is in, and the leaves as they lie with the reader at rest.
+  function shown() { var end = endAt(page); return end ? end.leaf : live; }
+  function rest() {
+    var end = endAt(page);
+    if (!end) show(flow, page);
+    live.style.visibility = end ? 'hidden' : 'visible';
+    spare.style.visibility = 'hidden';
+    for (var step = -1; step <= 1; step += 2) if (ends[step]) ends[step].leaf.style.visibility = ends[step] === end ? 'visible' : 'hidden';
+    move(shown(), 0, 0);
   }
   function show(which, at) {
     which.style.transform = o.vertical ? 'translateY(' + (-at * o.height) + 'px)' : 'translateX(' + (-at * viewOf(o)) + 'px)';
-    number(folios[which === flow ? 0 : 1], at);
+    number(folios[which === flow ? 0 : 1], at, columns, o.title);
   }
   function lay() {
     document.body.style.color = o.color;
@@ -260,6 +328,8 @@ const SCRIPT = `
     var per = o.vertical ? 1 : (o.perView || 1);
     columns = countColumns(flow, o);
     pages = Math.ceil(columns / per);
+    if (ends[-1]) layEnd(ends[-1]);
+    if (ends[1]) layEnd(ends[1]);
   }
 
   // The text at the top of the page being read, and the page a place in the text is on: how the
@@ -306,10 +376,16 @@ const SCRIPT = `
     leaf.style.transform = 'translate3d(' + x + 'px, 0, 0)';
   }
   // The spare leaf, showing a page, a screen to one side: 1 is the right.
+  // The leaf a turn brings: the spare, at a page of this chapter, or the chapter's beside it.
+  var staged = null;
   function stage(at, side, x) {
-    show(copy, at);
-    spare.style.visibility = 'visible';
-    move(spare, x + side * o.width, 0);
+    var end = endAt(at);
+    var leaf = end ? end.leaf : spare;
+    if (staged && staged !== leaf && staged !== shown()) staged.style.visibility = 'hidden';
+    staged = leaf;
+    if (!end) show(copy, at);
+    leaf.style.visibility = 'visible';
+    move(leaf, x + side * o.width, 0);
   }
   function land(at) {
     hideMenu();
@@ -318,22 +394,23 @@ const SCRIPT = `
     var moved = at !== page;
     if (moved) kept = null;
     page = at;
-    show(flow, page);
-    move(live, 0, 0);
-    spare.style.visibility = 'hidden';
-    if (moved) report('page');
+    staged = null;
+    rest();
+    if (!moved) return;
+    if (endAt(page)) post({ type: 'cross', step: page < 0 ? -1 : 1 });
+    else report('page');
   }
   function slide(at, side) {
     if (turning) clearTimeout(turning.timer);
-    move(live, -side * o.width, o.turnMs);
-    move(spare, 0, o.turnMs);
+    move(shown(), -side * o.width, o.turnMs);
+    if (staged) move(staged, 0, o.turnMs);
     turning = { to: at, timer: setTimeout(function () { land(at); }, o.turnMs + 40) };
   }
   // Which side the page a step away comes from.
   function sideOf(step) { return (step > 0) === !o.rtl ? 1 : -1; }
   function go(at, animated) {
     if (turning) land(turning.to);
-    at = Math.max(0, Math.min(pages - 1, at));
+    at = Math.max(low(), Math.min(high(), at));
     if (at === page) return;
     if (!animated || !o.turnMs) { land(at); return; }
     var side = sideOf(at - page);
@@ -345,7 +422,7 @@ const SCRIPT = `
   function turn(step) {
     var from = turning ? turning.to : page;
     var at = from + step;
-    if (at < 0 || at >= pages) { post({ type: 'edge', step: step }); return; }
+    if (at < low() || at > high()) { post({ type: 'edge', step: step }); return; }
     go(at, true);
   }
 
@@ -582,13 +659,13 @@ const SCRIPT = `
     quiet = true;
     var far = commit && (Math.abs(t.dx) > o.width * 0.3 || (Math.abs(t.speed) > 0.4 && t.speed * t.dx > 0));
     if (t.to === null) {
-      move(live, 0, o.turnMs);
+      move(shown(), 0, o.turnMs);
       if (far) post({ type: 'edge', step: t.step });
       return;
     }
     if (far) { slide(t.to, t.side); return; }
-    move(live, 0, o.turnMs);
-    move(spare, t.side * o.width, o.turnMs);
+    move(shown(), 0, o.turnMs);
+    if (staged) move(staged, t.side * o.width, o.turnMs);
     turning = { to: page, timer: setTimeout(function () { land(page); }, o.turnMs + 40) };
   }
   stageEl.addEventListener('touchstart', function (e) {
@@ -616,12 +693,12 @@ const SCRIPT = `
       t.side = side;
       t.step = side === sideOf(1) ? 1 : -1;
       var at = page + t.step;
-      t.to = at >= 0 && at < pages ? at : null;
-      if (t.to === null) spare.style.visibility = 'hidden';
+      t.to = at >= low() && at <= high() ? at : null;
+      if (t.to === null && staged && staged !== shown()) { staged.style.visibility = 'hidden'; staged = null; }
     }
     // Past the chapter's end there is no page to bring: the page gives a little, and goes back.
     var x = t.to === null ? dx / 3 : dx;
-    move(live, x, 0);
+    move(shown(), x, 0);
     if (t.to !== null) stage(t.to, side, x);
     var dt = e.timeStamp - t.at;
     if (dt > 0) t.speed = (dx - t.dx) / dt;
@@ -667,16 +744,30 @@ const SCRIPT = `
     },
     pick: pick,
     chrome: function (on) { document.getElementById('stage').className = on ? 'chrome' : ''; },
+    // The chapter before (-1) or after (1) is here, or is another, or is gone.
+    around: function (step, chapter) {
+      if (turning) land(turning.to);
+      var beside = endAt(page);
+      around(step, chapter);
+      if (ends[step]) layEnd(ends[step]);
+      // Read from the chapter taken away: back to this one's own end.
+      if (beside && beside.step === step && !ends[step]) page = step < 0 ? 0 : pages - 1;
+      else if (beside) page = beside.step < 0 ? -1 : pages;
+      rest();
+      if (!endAt(page)) report('page');
+    },
     // The page a point of the text is on: where a passage listed elsewhere is read.
     show: function (place) { go(pageOf(place), false); },
     set: function (next) {
       if (turning) land(turning.to);
-      kept = kept || top();
+      // Beside the chapter, and it stays there: the pages of this one are counted anew under it.
+      var beside = endAt(page);
+      kept = beside ? null : kept || top();
       for (var k in next) if (Object.prototype.hasOwnProperty.call(next, k)) o[k] = next[k];
       lay();
-      page = kept ? pageOf(kept) : Math.min(page, pages - 1);
-      show(flow, page);
-      report('page');
+      page = beside ? (beside.step < 0 ? -1 : pages) : kept ? pageOf(kept) : Math.max(0, Math.min(page, pages - 1));
+      rest();
+      if (!beside) report('page');
     }
   };
   window.addEventListener('message', function (e) {
@@ -686,6 +777,7 @@ const SCRIPT = `
   });
 
   function open() {
+    if (o.around) { around(-1, o.around.before); around(1, o.around.after); }
     lay();
     paint();
     var s = o.start;
@@ -721,6 +813,6 @@ export function textChapterHtml(options: TextChapterOptions): string {
 }
 
 /** The script that calls one of `window.reader`'s, for a web view to run. */
-export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn' | 'marks' | 'pick' | 'show' | 'chrome', ...args: unknown[]): string {
+export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn' | 'marks' | 'pick' | 'show' | 'chrome' | 'around', ...args: unknown[]): string {
   return `window.reader && window.reader.${name}(${args.map(scriptJson).join(', ')}); true;`;
 }

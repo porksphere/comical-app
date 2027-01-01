@@ -12,6 +12,7 @@ import {
   type TextChapterLayout,
   type TextChapterMessage,
   type TextMark,
+  type TextNeighbour,
   type TextPlace,
   type TextStart,
 } from '@/components/reader/text-chapter-html';
@@ -69,8 +70,15 @@ export type TextPagerProps = {
   onPage: (at: { page: number; pages: number }) => void;
   /** A tap the pager turned nothing for: the middle of the page. */
   onTap: () => void;
-  /** A turn past the last page (1) or the first (-1). */
+  /** A turn past the last page (1) or the first (-1), where no chapter lies beside this one. */
   onEdge: (step: 1 | -1) => void;
+  /** The chapters before and after, once their text is here: a turn off either end of this one
+   *  lands on their page as on any other, and is then reported (`onCross`). */
+  before?: TextNeighbour | null;
+  after?: TextNeighbour | null;
+  /** Turned onto the page beside the chapter: the first of the next (1), the last of the one
+   *  before (-1). The pager stays there; the chapter is the app's to open under it. */
+  onCross: (step: 1 | -1) => void;
   /** Text is selected, or no longer: while it is, a drag on the page is the selection's. */
   onSelecting: (on: boolean) => void;
   /** The passages of this chapter the reader marked, painted over their words. */
@@ -102,7 +110,7 @@ const MENU_ITEMS = [
  * selection and all, until a turn lands.
  */
 export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function TextPager(
-  { text, start, layout, turn, onReady, onPage, onTap, onEdge, onSelecting, marks, chrome, onPick, onMarkTap },
+  { text, start, layout, turn, onReady, onPage, onTap, onEdge, before = null, after = null, onCross, onSelecting, marks, chrome, onPick, onMarkTap },
   ref,
 ) {
   const web = useRef<WebView<object>>(null);
@@ -123,8 +131,20 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       start,
       hostTurns: curls,
       marks,
+      around: { before, after },
     }),
   );
+  const beside = useRef({ before, after });
+  useEffect(() => {
+    const was = beside.current;
+    beside.current = { before, after };
+    for (const [step, now, then] of [[-1, before, was.before], [1, after, was.after]] as const) {
+      if (now === then) continue;
+      const call = readerCall('around', step, now);
+      web.current?.injectJavaScript(call);
+      understudy.current?.injectJavaScript(call);
+    }
+  }, [before, after]);
   // The page being read, under the app's bars or not. The copy that is pictured never is: a page
   // turning is the page as it reads.
   const [opening] = useState(() => readerCall('chrome', chrome));
@@ -134,7 +154,14 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     bars.current = chrome;
     web.current?.injectJavaScript(readerCall('chrome', chrome));
   }, [chrome]);
+  // Where the page being read is, as the curl counts: the pages beside the chapter are pages too,
+  // so with a chapter before, every page is one further on than the document says (`lead`).
   const [at, setAt] = useState<{ page: number; pages: number } | null>(null);
+  const lead = useRef(0);
+  const place = useCallback((message: { page: number; pages: number; before: boolean; after: boolean }) => {
+    lead.current = message.before ? 1 : 0;
+    setAt({ page: message.page + lead.current, pages: message.pages + lead.current + (message.after ? 1 : 0) });
+  }, []);
   const [selecting, setSelecting] = useState(false);
 
   // What each web view has been asked to report drawn, by the token it was asked under.
@@ -187,7 +214,8 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     async (page: number): Promise<SkImage | null> => {
       if (!takePicture) return null;
       await Promise.race([whenUnderstudyReady().promise, new Promise((done) => setTimeout(done, PICTURE_MS))]);
-      if ((await ask(understudy.current, page, PICTURE_MS)) !== page) return null;
+      const asked = page - lead.current;
+      if ((await ask(understudy.current, asked, PICTURE_MS)) !== asked) return null;
       // A frame more than the document's own two: the picture is of what has reached the screen.
       await new Promise((done) => requestAnimationFrame(done));
       const tag = understudyBox.current ? findNodeHandle(understudyBox.current) : null;
@@ -198,7 +226,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   );
   const show = useCallback(
     async (page: number) => {
-      await ask(web.current, page, SHOW_MS);
+      await ask(web.current, page - lead.current, SHOW_MS);
       await new Promise((done) => requestAnimationFrame(done));
     },
     [ask],
@@ -208,8 +236,8 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   const corners = useViewportCorners(layout.width, layout.height);
   // A picture of a page is of its marks too: marked anew, the pages are pictured anew.
   const layoutKey = useMemo(
-    () => `${JSON.stringify(layout)}|${marks.map((m) => (m.note ? `${m.key}n` : m.key)).join(',')}`,
-    [layout, marks],
+    () => `${JSON.stringify(layout)}|${marks.map((m) => (m.note ? `${m.key}n` : m.key)).join(',')}|${before?.title ?? ''}|${after?.title ?? ''}`,
+    [layout, marks, before, after],
   );
   const curl = useTextCurl({
     on: curls,
@@ -276,12 +304,17 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
             web.current?.injectJavaScript(readerCall('chrome', bars.current));
             // Marked since the document was built: it opened with the marks of then.
             web.current?.injectJavaScript(readerCall('marks', latestMarks.current));
-            setAt({ page: message.page, pages: message.pages });
+            place(message);
             onReady({ page: message.page, pages: message.pages });
             break;
           case 'page':
-            setAt({ page: message.page, pages: message.pages });
+            place(message);
             onPage({ page: message.page, pages: message.pages });
+            break;
+          case 'cross':
+            // As the curl counts, the pages beside the chapter are its first and its last.
+            setAt((was) => was && { page: message.step > 0 ? was.pages - 1 : 0, pages: was.pages });
+            onCross(message.step);
             break;
           case 'tap':
             // Curling, a tap at a side is reported for the curl to turn; the document turns none.

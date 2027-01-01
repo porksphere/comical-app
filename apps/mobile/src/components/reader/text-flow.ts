@@ -128,7 +128,16 @@ function layFlow(flow, o) {
 // How many columns the flow came to, each a page.
 function countColumns(flow, o) {
   var per = o.vertical ? 1 : (o.perView || 1);
-  return Math.max(1, Math.round(o.vertical ? flow.scrollHeight / o.height : flow.scrollWidth / (viewOf(o) / per)));
+  var count = Math.max(1, Math.round(o.vertical ? flow.scrollHeight / o.height : flow.scrollWidth / (viewOf(o) / per)));
+  // The flow is two columns wide however little is in it: rows that end in the first are one.
+  if (per === 2 && count === 2 && flow.lastElementChild) {
+    var from = flow.getBoundingClientRect().left;
+    var rects = flow.lastElementChild.getClientRects();
+    var right = 0;
+    for (var i = 0; i < rects.length; i++) right = Math.max(right, rects[i].right - from);
+    if (right <= viewOf(o) / 2) count = 1;
+  }
+  return count;
 }
 // Where a point of the text is: which block, and how many of its characters come before,
 // readings beside the characters not counted. What a mark is kept by, whatever the page size.

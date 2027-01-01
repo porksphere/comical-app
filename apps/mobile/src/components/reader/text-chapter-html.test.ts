@@ -94,15 +94,52 @@ describe('startPage', () => {
   });
 });
 
+describe('the pages beside a chapter', () => {
+  test('a chapter says which neighbours it holds', () => {
+    expect(parseTextChapterMessage({ type: 'page', page: 3, pages: 4, before: true, after: 1 })).toMatchObject({
+      before: true,
+      after: false,
+    });
+  });
+
+  test('landing on one is a crossing, one way or the other', () => {
+    expect(parseTextChapterMessage('{"type":"cross","step":1}')).toEqual({ type: 'cross', step: 1 });
+    expect(parseTextChapterMessage('{"type":"cross","step":-1}')).toEqual({ type: 'cross', step: -1 });
+    expect(parseTextChapterMessage('{"type":"cross","step":2}')).toBeNull();
+  });
+
+  test('one is drawn as a page before the first or after the last, and no further', () => {
+    expect(parseTextChapterMessage({ type: 'drawn', token: 1, page: -1, pages: 4 })).toMatchObject({ page: -1 });
+    expect(parseTextChapterMessage({ type: 'drawn', token: 1, page: 4, pages: 4 })).toMatchObject({ page: 4 });
+    expect(parseTextChapterMessage({ type: 'drawn', token: 1, page: 5, pages: 4 })).toBeNull();
+    expect(parseTextChapterMessage({ type: 'drawn', token: 1, page: -2, pages: 4 })).toBeNull();
+    expect(parseTextChapterMessage({ type: 'page', page: 4, pages: 4 })).toBeNull();
+  });
+
+  test('a neighbour is carried into the document as data', () => {
+    const html = textChapterHtml({ ...OPTIONS, around: { after: { blocks: [], title: '</script><img src=x>' } } });
+    expect(html).not.toContain('<img src=x');
+  });
+});
+
 describe('parseTextChapterMessage', () => {
   test('reads what the document sends, as text or as it was', () => {
     expect(parseTextChapterMessage('{"type":"ready","page":2,"pages":9,"painted":31}')).toEqual({
       type: 'ready',
       page: 2,
       pages: 9,
+      before: false,
+      after: false,
       painted: 31,
     });
-    expect(parseTextChapterMessage({ type: 'page', page: 0, pages: 1 })).toEqual({ type: 'page', page: 0, pages: 1, painted: 0 });
+    expect(parseTextChapterMessage({ type: 'page', page: 0, pages: 1 })).toEqual({
+      type: 'page',
+      page: 0,
+      pages: 1,
+      before: false,
+      after: false,
+      painted: 0,
+    });
     expect(parseTextChapterMessage('{"type":"tap","zone":"center"}')).toEqual({ type: 'tap', zone: 'center' });
     expect(parseTextChapterMessage('{"type":"edge","step":-1}')).toEqual({ type: 'edge', step: -1 });
     expect(parseTextChapterMessage('{"type":"selecting","on":true}')).toEqual({ type: 'selecting', on: true });
