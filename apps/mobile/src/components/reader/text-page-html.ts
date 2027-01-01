@@ -11,22 +11,7 @@
  * `{ painted, pages }`: milliseconds on its own clock until the frame after its fonts were in, and
  * how many pages the chapter came to. A web view says when a document loaded, never when it drew.
  */
-
-/** A run of text within a block: plain, or carrying one thing a reader draws differently. */
-export type TextSpan =
-  | string
-  /** Characters with their reading set small beside them (furigana). */
-  | { text: string; ruby: string }
-  /** Emphasis, drawn as the script does it: dots beside each character. */
-  | { text: string; emphasis: true }
-  /** A few characters set upright together in one square of a vertical line. */
-  | { text: string; upright: true };
-
-export type TextBlock =
-  | { type: 'heading'; spans: TextSpan[] }
-  | { type: 'paragraph'; spans: TextSpan[] }
-  /** A picture's place in the flow, by its shape. */
-  | { type: 'picture'; width: number; height: number };
+import type { TextBlock } from '@comical/contract';
 
 export type TextPageOptions = {
   blocks: TextBlock[];
@@ -58,8 +43,12 @@ export function scriptJson(value: unknown): string {
 const STYLE = `
 html, body { margin: 0; height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 #flow { position: absolute; box-sizing: border-box; column-fill: auto; orphans: 2; widows: 2; }
-#flow p, #flow h1 { margin: 0; }
-#flow h1 { font-size: 1.4em; line-height: 2; break-after: avoid; }
+#flow p, #flow h1, #flow h2, #flow h3 { margin: 0; }
+#flow p { white-space: pre-line; }
+#flow h1, #flow h2, #flow h3 { line-height: 2; break-after: avoid; }
+#flow h1 { font-size: 1.4em; }
+#flow h2 { font-size: 1.2em; }
+#flow h3 { font-size: 1em; }
 #flow figure { margin: 0; break-inside: avoid; background: rgba(128, 128, 128, 0.25); }
 #flow .emphasis { -webkit-text-emphasis: sesame; text-emphasis: sesame; }
 #flow .upright { -webkit-text-combine: horizontal; text-combine-upright: all; }
@@ -72,30 +61,38 @@ const SCRIPT = `
 (function () {
   var o = JSON.parse(document.getElementById('options').textContent);
   var flow = document.getElementById('flow');
+  var FAMILY = { serif: 'ui-serif, serif', sans: 'system-ui, sans-serif', mono: 'ui-monospace, monospace' };
   o.blocks.forEach(function (b) {
     var el;
-    if (b.type === 'picture') {
+    if (b.type === 'image') {
+      // The picture's room, kept by its shape. The picture itself is the reader's to draw.
       el = document.createElement('figure');
-      el.style.aspectRatio = b.width + ' / ' + b.height;
+      el.style.aspectRatio = (b.width || 3) + ' / ' + (b.height || 4);
       el.style[o.vertical ? 'height' : 'width'] = '100%';
+    } else if (b.type === 'break') {
+      el = document.createElement('div');
+      el.style[o.vertical ? 'width' : 'height'] = o.lineHeight + 'px';
     } else {
-      el = document.createElement(b.type === 'heading' ? 'h1' : 'p');
-      if (!o.vertical && b.type === 'paragraph') el.style.textIndent = '1.4em';
+      el = document.createElement(b.type === 'heading' ? 'h' + (b.level || 1) : 'p');
+      if (b.type === 'paragraph' && b.align) el.style.textAlign = b.align;
+      else if (!o.vertical && b.type === 'paragraph') el.style.textIndent = '1.4em';
       b.spans.forEach(function (s) {
         if (typeof s === 'string') { el.appendChild(document.createTextNode(s)); return; }
-        if (s.ruby) {
-          var ruby = document.createElement('ruby');
-          ruby.appendChild(document.createTextNode(s.text));
-          var rt = document.createElement('rt');
-          rt.appendChild(document.createTextNode(s.ruby));
-          ruby.appendChild(rt);
-          el.appendChild(ruby);
-          return;
-        }
-        var span = document.createElement('span');
-        span.appendChild(document.createTextNode(s.text));
-        span.className = s.emphasis ? 'emphasis' : 'upright';
-        el.appendChild(span);
+        var run = document.createElement('span');
+        run.appendChild(document.createTextNode(s.text));
+        if (s.emphasis) run.className = 'emphasis';
+        if (s.upright && o.vertical) run.className = 'upright';
+        if (s.bold) run.style.fontWeight = 'bold';
+        if (s.italic) run.style.fontStyle = 'italic';
+        if (s.smallCaps) run.style.fontVariantCaps = 'small-caps';
+        if (s.family) run.style.fontFamily = FAMILY[s.family];
+        if (!s.ruby) { el.appendChild(run); return; }
+        var ruby = document.createElement('ruby');
+        ruby.appendChild(run);
+        var rt = document.createElement('rt');
+        rt.appendChild(document.createTextNode(s.ruby));
+        ruby.appendChild(rt);
+        el.appendChild(ruby);
       });
     }
     flow.appendChild(el);

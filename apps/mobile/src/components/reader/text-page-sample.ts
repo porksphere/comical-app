@@ -1,4 +1,4 @@
-import type { TextBlock, TextSpan } from '@/components/reader/text-page-html';
+import type { TextBlock, TextSpan } from '@comical/contract';
 
 /**
  * Two chapters to try a text page with, both from novels long in the public domain: one set
