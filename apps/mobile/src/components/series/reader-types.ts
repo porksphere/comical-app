@@ -4,7 +4,14 @@ import type { ReaderSequenceEntry } from '@/hooks/use-reader-sequence';
  *  `start: 'last'` = land on the final page (arriving from the NEXT chapter's "previous").
  *  `picked`: chosen from the details card (a page thumbnail, a chapter row), which is a read in
  *  itself — see ReaderPane's `picked`. */
-export type ReadTarget = { chapterId?: string; chapterName?: string; start: number | 'last'; picked?: boolean };
+export type ReadTarget = {
+  chapterId?: string;
+  chapterName?: string;
+  start: number | 'last';
+  picked?: boolean;
+  /** A chapter of prose opened at a point of its text (a passage picked from a list), not a page. */
+  place?: { block: number; offset: number };
+};
 
 /**
  * A cross-series READER SEQUENCE — what the pager runs over when the reader was opened from a

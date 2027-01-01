@@ -89,6 +89,8 @@ const POSTER_COLUMN_ROWS = 3;
 
 export type ReaderPaneHandle = {
   goTo: (index: number, animated?: boolean) => void;
+  /** To a point of a chapter of prose. Nothing for a chapter of pictures. */
+  goToPlace?: (place: { block: number; offset: number }) => void;
   /** Puts where the pane stands into the cached history now, ahead of any write. */
   showProgress: () => void;
   /** The pages of `chapterId` on screen with `page`, in reading order. */

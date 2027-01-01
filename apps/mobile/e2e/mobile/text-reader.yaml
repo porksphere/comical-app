@@ -47,3 +47,16 @@ appId: com.porksphere.comical
 - assertVisible:
     id: "reader.navigator.page"
     text: "^1$"
+
+# The book's highlights, from the reader's bar (brought up by a tap at the middle if it has gone).
+# The bar is the system's on iOS and the app's on Android, so the button is found by its label.
+# Nothing is marked in the demo's novel, so the list says so.
+- runFlow:
+    when:
+      notVisible: "Highlights"
+    commands:
+      - tapOn:
+          point: 50%, 50%
+- tapOn: "Highlights"
+- assertVisible:
+    id: "passage-list.empty"

@@ -12,6 +12,7 @@ import {
   type TextChapterLayout,
   type TextChapterMessage,
   type TextMark,
+  type TextPlace,
   type TextStart,
 } from '@/components/reader/text-chapter-html';
 import { readPicture } from '@/components/reader/text-curl-picture';
@@ -50,6 +51,8 @@ export type TextPagerHandle = {
   /** A page forward or back, as a tap at the side turns it. Past either end it is `onEdge`. */
   turn: (step: 1 | -1) => void;
   goTo: (page: number, animated?: boolean) => void;
+  /** To the page a point of the text is on. */
+  goToPlace: (place: TextPlace) => void;
 };
 
 export type TextPagerProps = {
@@ -223,6 +226,10 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       goTo: (page, animated = false) => {
         if (curls) curl.jump();
         web.current?.injectJavaScript(readerCall('go', page, animated));
+      },
+      goToPlace: (place) => {
+        if (curls) curl.jump();
+        web.current?.injectJavaScript(readerCall('show', place));
       },
     }),
     [curls, curl],

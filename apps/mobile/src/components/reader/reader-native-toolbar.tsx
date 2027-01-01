@@ -31,6 +31,7 @@ export function ReaderNativeToolbar({
   barShown,
   onHoldChrome,
   onPress,
+  onHighlights,
   ...page
 }: CollectPageProps & {
   /** `bridgeId:seriesId` — what the settings sheet stores the per-series spread shift against. */
@@ -43,6 +44,8 @@ export function ReaderNativeToolbar({
   onHoldChrome: (hold: boolean) => void;
   /** Called on either press so the chrome's auto-hide countdown restarts. */
   onPress: () => void;
+  /** Opens the list of what the reader marked in this book. A chapter of prose only. */
+  onHighlights?: () => void;
 }) {
   const { collected, save, spread, spreadMenu } = useCollectPage(page);
   const insets = useSafeAreaInsets();
@@ -69,6 +72,16 @@ export function ReaderNativeToolbar({
           }
         }}
       />}
+      {text && onHighlights ? (
+        <Stack.Toolbar.Button
+          icon="highlighter"
+          accessibilityLabel="Highlights"
+          onPress={() => {
+            onPress();
+            onHighlights();
+          }}
+        />
+      ) : null}
       <Stack.Toolbar.Button
         icon="gearshape"
         accessibilityLabel="Reader settings"

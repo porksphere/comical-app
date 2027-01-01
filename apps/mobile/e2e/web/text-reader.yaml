@@ -49,3 +49,17 @@ url: http://localhost:4000/comical-app
 - assertVisible:
     id: "reader.progress-pill"
     text: "1 / .*"
+
+# The book's highlights, from the reader's bar (brought up by a tap at the middle if it has gone).
+# Nothing is marked in the demo's novel, so the list says so.
+- runFlow:
+    when:
+      notVisible:
+        id: "reader.highlights.open"
+    commands:
+      - tapOn:
+          point: 50%, 50%
+- tapOn:
+    id: "reader.highlights.open"
+- assertVisible:
+    id: "passage-list.empty"

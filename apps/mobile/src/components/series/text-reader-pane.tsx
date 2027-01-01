@@ -19,7 +19,7 @@ import { useOverlay } from '@/components/overlay/overlay';
 import { ChapterNavigator } from '@/components/reader/chapter-navigator';
 import { PassageNoteForm } from '@/components/reader/passage-note-form';
 import { ProgressPill } from '@/components/reader/progress-pill';
-import type { TextChapterLayout } from '@/components/reader/text-chapter-html';
+import type { TextChapterLayout, TextPlace } from '@/components/reader/text-chapter-html';
 import { marksOf, rangeOf } from '@/components/reader/text-marks';
 import { TextPager, type TextMarkTap, type TextPagerHandle, type TextPicked } from '@/components/reader/text-pager';
 import { paperOf, typeOf } from '@/components/reader/text-type';
@@ -64,6 +64,8 @@ export const TextReaderPane = forwardRef<
     start: number | 'last';
     /** How many pages the chapter came to where `start` was noted, when that is known. */
     startOf?: number;
+    /** Open at the page this point of the text is on, whatever `start` says. */
+    startPlace?: TextPlace;
     width: number;
     height: number;
     bridgeId?: string;
@@ -102,6 +104,7 @@ export const TextReaderPane = forwardRef<
     text,
     start,
     startOf,
+    startPlace,
     width,
     height,
     bridgeId,
@@ -160,7 +163,7 @@ export const TextReaderPane = forwardRef<
   const [at, setAt] = useState<{ page: number; pages: number } | null>(null);
   const atRef = useRef(at);
   // A read is a page turned, a chapter picked, or a chapter of one page opened (see `ReaderPane`).
-  const engaged = useRef(picked);
+  const engaged = useRef(picked || !!startPlace);
   const onReady = useCallback((next: { page: number; pages: number }) => {
     atRef.current = next;
     if (next.pages === 1) engaged.current = true;
@@ -206,7 +209,16 @@ export const TextReaderPane = forwardRef<
   const goTo = useCallback((index: number, animated = false) => pager.current?.goTo(index, animated), []);
   useImperativeHandle(
     ref,
-    () => ({ goTo, showProgress, pagesOnScreen: (_chapter, shown) => ({ pages: [shown], rtl: vertical }) }),
+    () => ({
+      goTo,
+      goToPlace: (place) => {
+        // Sent there from a list is a read of the chapter, as a page turned is.
+        engaged.current = true;
+        pager.current?.goToPlace(place);
+      },
+      showProgress,
+      pagesOnScreen: (_chapter, shown) => ({ pages: [shown], rtl: vertical }),
+    }),
     [goTo, showProgress, vertical],
   );
 
@@ -305,7 +317,7 @@ export const TextReaderPane = forwardRef<
         <TextPager
           ref={pager}
           text={text}
-          start={start === 'last' ? 'last' : { page: start, ...(startOf !== undefined && { of: startOf }) }}
+          start={startPlace ? { place: startPlace } : start === 'last' ? 'last' : { page: start, ...(startOf !== undefined && { of: startOf }) }}
           layout={layout}
           turn={settings.pageTurn === 'curl' && !reduceMotion ? 'curl' : 'slide'}
           onReady={onReady}

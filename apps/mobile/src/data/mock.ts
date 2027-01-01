@@ -1506,7 +1506,14 @@ export async function mockGetCollectedItems(query: {
   collection?: string;
   series?: string;
   q?: string;
-} = {}): Promise<(MockPageItem | MockChapterItem | MockSeriesItem)[]> {
+} = {}): Promise<(MockPageItem | MockChapterItem | MockSeriesItem | MockPassageItem)[]> {
+  if (query.type === 'passage') {
+    const words = query.q?.trim().toLowerCase();
+    return [...mockPassageItems.values()]
+      .filter((p) => !query.series || `${p.bridgeId}:${p.seriesId}` === query.series)
+      .filter((p) => !words || p.text.toLowerCase().includes(words) || (p.note ?? '').toLowerCase().includes(words))
+      .sort((a, b) => b.collectedAt - a.collectedAt);
+  }
   // Omitting `type` returns the MIXED union, exactly as the real route does — a caller that
   // wants only pages has to say so, and one that forgets gets series and chapters too.
   let items: (MockPageItem | MockChapterItem | MockSeriesItem)[] = [

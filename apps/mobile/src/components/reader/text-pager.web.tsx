@@ -28,7 +28,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
       ownMenu: true,
     }),
   );
-  const call = (reader: 'turn' | 'go' | 'set' | 'marks', ...args: unknown[]) =>
+  const call = (reader: 'turn' | 'go' | 'set' | 'marks' | 'show', ...args: unknown[]) =>
     frame.current?.contentWindow?.postMessage({ reader, args }, '*');
   const sent = useRef(layout);
   useEffect(() => {
@@ -49,6 +49,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     () => ({
       turn: (step) => call('turn', step),
       goTo: (page, animated = false) => call('go', page, animated),
+      goToPlace: (place) => call('show', place),
     }),
     [],
   );

@@ -191,6 +191,12 @@ hold it together:
 - **Where the read stands is a page of so many, as for pictures**, so History and the chapter list
   read it unchanged. The count is this screen's. Opened where the chapter comes to another count,
   the same share of the way through is found (`startPage`).
+- **A book's highlights are listed from the reader's bar, and a passage picked is where the reader
+  goes.** The list (`PassageList`) is the library's passages for the series, under each chapter
+  in the chapters' order. A passage of the chapter on screen is shown by `reader.show(place)`,
+  which finds the page the point is on in the layout as it stands; one of another chapter opens
+  that chapter with the point as its start (`ReadTarget.place`, `TextStart.place`), since a page
+  number noted on one screen is not the page on another.
 - **A downloaded chapter of text is one file: its text, as the bridge answered for it.** An
   enqueue says the chapter is text (`content`), and the host fetches that one file from its own
   text route where a chapter of pictures has its pages resolved (`@comical/downloads`). The reader

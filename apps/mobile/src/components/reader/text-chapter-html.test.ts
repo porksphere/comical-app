@@ -57,6 +57,14 @@ describe('textChapterHtml', () => {
   });
 });
 
+describe('opening at a point of the text', () => {
+  test('the document is told the point, and finds its page once it is laid out', () => {
+    const html = textChapterHtml({ ...OPTIONS, start: { place: { block: 2, offset: 40 } } });
+    expect(html.includes('"start":{"place":{"block":2,"offset":40}}')).toBe(true);
+    expect(html.includes('s.place ? pageOf(s.place)')).toBe(true);
+  });
+});
+
 describe('startPage', () => {
   test('a page is the same page while the chapter comes to as many', () => {
     expect(startPage({ page: 7, of: 10 }, 10)).toBe(7);

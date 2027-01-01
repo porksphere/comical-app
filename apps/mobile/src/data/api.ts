@@ -1634,7 +1634,7 @@ export async function getLibrarySeries(
 
 /** How a collected-items listing is scoped. Omitting `type` returns every kind at once. */
 export type CollectedItemsQuery = {
-  type?: 'series' | 'chapter' | 'page';
+  type?: 'series' | 'chapter' | 'page' | 'passage';
   sort?: 'added' | 'series' | 'chapter';
   dir?: 'asc' | 'desc';
   collection?: string;

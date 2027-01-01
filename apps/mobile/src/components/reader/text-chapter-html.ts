@@ -22,7 +22,7 @@
  *   { type: 'picked', key, from, to, text, absorbed }  an item of the menu over the selection was
  *                                                      picked: the passage it was picked for
  *   { type: 'mark', key, x, y, width, height }         a tap on a marked passage, and where it is
- * From the app, `window.reader`: `turn(step)`, `go(page, animated)`, `set(options)`,
+ * From the app, `window.reader`: `turn(step)`, `go(page, animated)`, `show(place)`, `set(options)`,
  * `drawn(token)`, `marks(list)`, `pick(key)`. A browser's parent posts
  * `{ reader: 'turn' | 'go' | 'set' | 'marks', args: [...] }` instead.
  *
@@ -37,9 +37,13 @@ import type { TextBlock } from '@comical/contract';
 
 import { cssColor, FLOW_SCRIPT, FLOW_STYLE, scriptJson } from '@/components/reader/text-flow';
 
+/** A point of the text: which block, and how many of its characters come before. */
+export type TextPlace = { block: number; offset: number };
+
 /** Where in the chapter to open: a page counted against how many there were when it was noted
- *  (the chapter is laid out anew, and may come to more or fewer), or the last page. */
-export type TextStart = { page: number; of?: number } | 'last';
+ *  (the chapter is laid out anew, and may come to more or fewer), the last page, or the page a
+ *  point of the text falls on. */
+export type TextStart = { page: number; of?: number } | 'last' | { place: TextPlace };
 
 /** What `window.reader.set` may change on a document already laid out. The page being read stays
  *  the one holding the text that was at its top. */
@@ -66,9 +70,6 @@ export type TextChapterLayout = {
   /** How long a turn slides for, in milliseconds. 0 is no slide. */
   turnMs: number;
 };
-
-/** A point of the text: which block, and how many of its characters come before. */
-export type TextPlace = { block: number; offset: number };
 
 /** A passage the reader marked. `key` is the app's name for it, handed back when it is tapped. */
 export type TextMark = { key: string; from: TextPlace; to: TextPlace; text: string; note: boolean };
@@ -153,7 +154,7 @@ export function parseTextChapterMessage(data: unknown): TextChapterMessage | nul
 }
 
 /** The page a noted position falls on, in a chapter that now comes to `pages`. */
-export function startPage(start: TextStart, pages: number): number {
+export function startPage(start: Exclude<TextStart, { place: TextPlace }>, pages: number): number {
   if (start === 'last') return pages - 1;
   const { page, of } = start;
   const at = of && of > 0 && of !== pages ? Math.floor((page * pages) / of) : page;
@@ -611,6 +612,8 @@ const SCRIPT = `
       paint();
     },
     pick: pick,
+    // The page a point of the text is on: where a passage listed elsewhere is read.
+    show: function (place) { go(pageOf(place), false); },
     set: function (next) {
       if (turning) land(turning.to);
       kept = kept || top();
@@ -631,7 +634,8 @@ const SCRIPT = `
     lay();
     paint();
     var s = o.start;
-    page = s === 'last' ? pages - 1 : Math.max(0, Math.min(pages - 1, s.of && s.of !== pages ? Math.floor(s.page * pages / s.of) : s.page));
+    page = s === 'last' ? pages - 1 : s.place ? pageOf(s.place) : s.of && s.of !== pages ? Math.floor(s.page * pages / s.of) : s.page;
+    page = Math.max(0, Math.min(pages - 1, page || 0));
     show(flow, page);
     requestAnimationFrame(function () { requestAnimationFrame(function () { report('ready'); }); });
   }
@@ -662,6 +666,6 @@ export function textChapterHtml(options: TextChapterOptions): string {
 }
 
 /** The script that calls one of `window.reader`'s, for a web view to run. */
-export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn' | 'marks' | 'pick', ...args: unknown[]): string {
+export function readerCall(name: 'turn' | 'go' | 'set' | 'drawn' | 'marks' | 'pick' | 'show', ...args: unknown[]): string {
   return `window.reader && window.reader.${name}(${args.map(scriptJson).join(', ')}); true;`;
 }

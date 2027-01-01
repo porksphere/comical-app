@@ -26,6 +26,18 @@ export function notesOf(passages: readonly ApiCollectionPassageItem[]): string |
   return notes.length ? [...new Set(notes)].join('\n\n').slice(0, PASSAGE_NOTE_MAX) : undefined;
 }
 
+/**
+ * A book's passages as the book is read: by chapter, in the order the chapters are listed, and
+ * within a chapter by where each begins. A passage of a chapter no longer listed comes last.
+ */
+export function inReadingOrder<P extends { chapterId: string; from: TextPlace }>(passages: readonly P[], chapterIds: readonly string[]): P[] {
+  const order = new Map(chapterIds.map((id, i) => [id, i]));
+  const at = (p: P) => order.get(p.chapterId) ?? chapterIds.length;
+  return [...passages].sort(
+    (a, b) => at(a) - at(b) || a.chapterId.localeCompare(b.chapterId) || a.from.block - b.from.block || a.from.offset - b.from.offset,
+  );
+}
+
 export type PassageChange = {
   /** A passage to mark, or one whose note changes. A note left out is kept; an empty one goes. */
   put?: { from: TextPlace; to: TextPlace; text: string; note?: string };

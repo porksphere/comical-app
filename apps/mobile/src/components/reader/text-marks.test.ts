@@ -4,7 +4,7 @@ import { collectionItemId, passageRange } from '@comical/library';
 
 import type { ApiCollectionPassageItem } from '@/data/api';
 
-import { applyChange, marksOf, notesOf, passageId, rangeOf } from './text-marks';
+import { applyChange, inReadingOrder, marksOf, notesOf, passageId, rangeOf } from './text-marks';
 
 const of = { bridgeId: 'b', seriesId: 's:1', chapterId: 'c/1', seriesTitle: 'A Novel', chapterName: 'One', now: 50 };
 
@@ -58,6 +58,17 @@ describe('the notes a passage takes over', () => {
 
   test('are none where none was kept', () => {
     expect(notesOf([passage(0, 0, 0, 1), passage(1, 0, 1, 1, { note: '  ' })])).toBeUndefined();
+  });
+});
+
+describe("a book's passages, listed", () => {
+  test('by chapter as the chapters are listed, then by where each begins', () => {
+    const at = (chapterId: string, block: number, offset: number) => ({ chapterId, from: { block, offset } });
+    const listed = inReadingOrder(
+      [at('c2', 0, 4), at('gone', 1, 0), at('c1', 3, 9), at('c1', 3, 2), at('c2', 0, 0), at('c1', 0, 50)],
+      ['c1', 'c2'],
+    );
+    expect(listed).toEqual([at('c1', 0, 50), at('c1', 3, 2), at('c1', 3, 9), at('c2', 0, 0), at('c2', 0, 4), at('gone', 1, 0)]);
   });
 });
 

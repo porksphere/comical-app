@@ -92,6 +92,8 @@ import { ReaderPane, type ReaderPaneHandle, WARM_BEHIND } from '@/components/ser
 import { KeepScreenAwake } from '@/components/reader/keep-awake';
 import { paperIsDark, paperOf } from '@/components/reader/text-type';
 import { TextReaderPane } from '@/components/series/text-reader-pane';
+import { HighlightsControl, PassageList } from '@/components/reader/passage-list';
+import { useOverlay } from '@/components/overlay/overlay';
 import {
   NO_SEGMENTS,
   type ReadTarget,
@@ -280,6 +282,28 @@ export function SeriesReaderPage({
     },
     [nextChapter, prevChapter],
   );
+
+  // What the reader marked in this book, listed: a passage picked is read where it stands, in
+  // this chapter or by opening its own at that point.
+  const { openDialog } = useOverlay();
+  const openPassage = useCallback(
+    (passage: { chapterId: string; chapterName?: string; from: { block: number; offset: number } }) => {
+      if (passage.chapterId === targetChapterId) {
+        paneRef.current?.goToPlace?.(passage.from);
+        return;
+      }
+      const listed = chapters?.find((c) => c.id === passage.chapterId);
+      setJumpNonce((n) => n + 1);
+      setOverride({ chapterId: passage.chapterId, chapterName: listed?.name ?? passage.chapterName, start: 0, place: passage.from });
+    },
+    [chapters, targetChapterId],
+  );
+  const openHighlights = useCallback(() => {
+    if (!bridgeId || !id) return;
+    openDialog(() => <PassageList bridgeId={bridgeId} seriesId={id} chapters={chapters ?? []} onOpen={openPassage} />, {
+      accessibilityLabel: 'Highlights',
+    });
+  }, [openDialog, bridgeId, id, chapters, openPassage]);
 
   // ── Stitching: the reader's window ───────────────────────────────────────
   // Adjacent chapters' page lists, subscribed eagerly (cache-first; a list is just URLs) so the
@@ -1398,6 +1422,7 @@ export function SeriesReaderPage({
           barShown={chromeVisible}
           onHoldChrome={holdChrome}
           onPress={showChrome}
+          onHighlights={openHighlights}
         />
       </>
     ) : null;
@@ -1443,7 +1468,7 @@ export function SeriesReaderPage({
               right={
                 <>
                   {zoomControlShown && <ZoomControl onPress={showChrome} />}
-                  {isText ? null : <CollectPageControl
+                  {isText ? <HighlightsControl onPress={openHighlights} /> : <CollectPageControl
                     bridgeId={pageAction ? pageAction.bridgeId : bridgeId}
                     seriesId={pageAction ? pageAction.seriesId : id}
                     seriesTitle={pageAction ? pageAction.seriesTitle : seriesTitle}
@@ -1557,6 +1582,7 @@ export function SeriesReaderPage({
               ref={paneRef}
               text={text}
               start={target.start}
+              startPlace={target.place}
               // The history's count is the one its page was noted against, on whatever screen.
               startOf={resume?.chapterId === target.chapterId ? resume.pageCount : undefined}
               width={width}
