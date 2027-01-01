@@ -25,6 +25,8 @@ import {
   dlResumeSeries,
   type DlEnqueueChapterBody,
 } from '../api';
+import type { ContentKind } from '@comical/contract';
+
 import { logDiagnostic } from '@/lib/diagnostics';
 import { DIRECT_DOWNLOAD_CHAPTER_ID } from './constants';
 import { invalidateDownloadState } from './events';
@@ -45,6 +47,8 @@ export interface EnqueueChapterInput {
   chapterName?: string;
   number?: number;
   languageCode?: string;
+  /** What the chapter is made of (`Chapter.content`). A chapter of text is kept as its text. */
+  content?: ContentKind;
   /** Download only these pages (a partial chapter) instead of the whole chapter. */
   onlyPages?: number[];
 }
@@ -62,6 +66,7 @@ export async function enqueueChapter(input: EnqueueChapterInput): Promise<void> 
     ...(input.chapterName !== undefined && { chapterName: input.chapterName }),
     ...(input.number !== undefined && { number: input.number }),
     ...(input.languageCode !== undefined && { languageCode: input.languageCode }),
+    ...(input.content === 'text' && { content: 'text' as const }),
     ...(input.onlyPages !== undefined && { onlyPages: input.onlyPages }),
   };
   try {
@@ -86,7 +91,7 @@ export async function enqueueChapter(input: EnqueueChapterInput): Promise<void> 
  */
 export async function enqueueChapters(
   series: { bridgeId: string; seriesId: string; title: string; thumbnailUrl?: string; author?: string },
-  chapters: { id: string; name: string; number?: number; languageCode?: string }[],
+  chapters: { id: string; name: string; number?: number; languageCode?: string; content?: ContentKind }[],
 ): Promise<boolean> {
   if (chapters.length === 0) return true;
   let ok = true;
@@ -100,6 +105,7 @@ export async function enqueueChapters(
         chapterName: c.name,
         ...(c.number !== undefined && { number: c.number }),
         ...(c.languageCode !== undefined && { languageCode: c.languageCode }),
+        ...(c.content === 'text' && { content: 'text' as const }),
       })),
     });
   } catch (e) {

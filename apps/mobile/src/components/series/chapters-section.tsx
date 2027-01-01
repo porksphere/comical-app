@@ -1127,7 +1127,15 @@ function chapterMenuActions(args: {
         .then(() => {
           showToast('Chapter saved');
           const { seriesTitle, ...meta } = itemSnapshot();
-          autoDownloadChapter(mock, { bridgeId, seriesId, chapterId, title: seriesTitle, ...meta });
+          const content = group.versions.find((v) => v.id === chapterId)?.content;
+          autoDownloadChapter(mock, {
+            bridgeId,
+            seriesId,
+            chapterId,
+            title: seriesTitle,
+            ...meta,
+            ...(content !== undefined && { content }),
+          });
         })
         .catch(() => showToast('Couldn’t save chapter'))
         .finally(() => {

@@ -1020,6 +1020,9 @@ export interface DlEnqueueChapterBody {
   chapterName?: string;
   number?: number;
   languageCode?: string;
+  /** What the chapter is made of, when it is not pictures: the host keeps a chapter of text as
+   *  one file of its text, fetched from a different route than a chapter's pages. */
+  content?: 'text';
   pages?: { index: number; sourceUrl: string; headers?: Record<string, string> }[];
   /** Download only these page indexes — a partial chapter. */
   onlyPages?: number[];
@@ -1077,10 +1080,21 @@ export function dlEnqueueChapters(
     title: string;
     thumbnailUrl?: string;
     author?: string;
-    chapters: { chapterId: string; chapterName?: string; number?: number; languageCode?: string }[];
+    chapters: { chapterId: string; chapterName?: string; number?: number; languageCode?: string; content?: 'text' }[];
   },
 ): Promise<{ chapters: DownloadedChapter[] }> {
   return fetchPost(`${dlBase(bridgeId, seriesId)}/chapters`, body);
+}
+
+/** GET the server's copy of a downloaded chapter of text (remote mode): the one file it is kept
+ *  as. `null` where the server has none. */
+export function dlChapterText(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  return fetchJsonOptional<unknown>(`${dlBase(bridgeId, seriesId)}/chapters/${encodeURIComponent(chapterId)}/pages/0/file`, signal);
 }
 
 /** POST record one downloaded page's on-disk file + byte size. */

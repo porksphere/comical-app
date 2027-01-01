@@ -1,3 +1,4 @@
+import type { ContentKind } from '@comical/contract';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { ChapterItemSnapshotBody, LibrarySnapshot, PageItemSnapshotBody } from '@/data/api';
@@ -21,6 +22,8 @@ export type ItemTarget =
       bridgeId: string | undefined;
       seriesId: string;
       chapterId: string;
+      /** What the chapter is made of, when known: a download of it has to be told. */
+      content?: ContentKind;
       snapshot: () => ChapterItemSnapshotBody;
     }
   | {
@@ -120,6 +123,7 @@ export function useItemCollections(target: ItemTarget) {
           ...(snap.chapterName !== undefined && { chapterName: snap.chapterName }),
           ...(snap.number !== undefined && { number: snap.number }),
           ...(snap.languageCode !== undefined && { languageCode: snap.languageCode }),
+          ...(target.content !== undefined && { content: target.content }),
         });
       } else {
         const snap = target.snapshot();

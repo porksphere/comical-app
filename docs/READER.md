@@ -191,6 +191,12 @@ hold it together:
 - **Where the read stands is a page of so many, as for pictures**, so History and the chapter list
   read it unchanged. The count is this screen's. Opened where the chapter comes to another count,
   the same share of the way through is found (`startPage`).
+- **A downloaded chapter of text is one file: its text, as the bridge answered for it.** An
+  enqueue says the chapter is text (`content`), and the host fetches that one file from its own
+  text route where a chapter of pictures has its pages resolved (`@comical/downloads`). The reader
+  is given the kept text before the source is asked (`getChapterText`), so the chapter reads with
+  the network off, and the text is laid out here as any other: a download holds no page count and
+  no type.
 - **While text is selected the screen's swipe away is held off**, as it is for a zoomed page: the
   drag that moves a selection's end is not the reader leaving.
 

@@ -30,6 +30,7 @@ import { feedCounts } from './activity/feed-counts';
 import { getNotifyPrefsSync } from './activity/prefs';
 import { DIRECT_DOWNLOAD_CHAPTER_ID } from './downloads/constants';
 import { hubChapterPages } from './downloads/hub';
+import { readBlobText } from './downloads/blob-store';
 import { downloadedChapterPages, manifestChapterPages } from './downloads/index-cache';
 import type {
   ActivityEntry,
@@ -607,6 +608,35 @@ async function keptPages(bridgeId: string, seriesId: string, chapterId: string):
   return (await downloadedChapterPages(bridgeId, seriesId, chapterId)) ?? (await hubChapterPages(bridgeId, seriesId, chapterId));
 }
 
+/** Whether what a kept file held is a chapter's text: a chapter of pictures has a picture there. */
+function asChapterText(value: unknown): api.ApiChapterText | undefined {
+  const text = value as Partial<api.ApiChapterText> | null;
+  return typeof text === 'object' && text !== null && Array.isArray(text.blocks) ? (text as api.ApiChapterText) : undefined;
+}
+
+/**
+ * A chapter's text without the source: this device's download of it (one file, the text as the
+ * bridge answered for it), or in remote mode the server's. `pages` is the download's page list;
+ * a chapter of text has exactly one.
+ */
+async function readKeptText(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  pages: string[] | undefined,
+  signal?: AbortSignal,
+): Promise<api.ApiChapterText | undefined> {
+  const uri = pages?.length === 1 ? pages[0] : undefined;
+  if (!uri) return undefined;
+  try {
+    return asChapterText(
+      uri.startsWith('file:') ? JSON.parse(await readBlobText(uri)) : await api.dlChapterText(bridgeId, seriesId, chapterId, signal),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 /** The cache key `fetchSeriesPages` files a direct series' raw page list under. */
 export const seriesPagesKey = (bridgeId: string, seriesId: string) => ['seriesPages', bridgeId, seriesId] as const;
 
@@ -968,7 +998,18 @@ const realDataSource: DataSource = {
     }
   },
 
-  getChapterText: (bridgeId, seriesId, chapterId, signal) => api.getChapterText(bridgeId, seriesId, chapterId, signal),
+  async getChapterText(bridgeId, seriesId, chapterId, signal) {
+    // As a chapter's pages are: the downloaded copy first, and the manifest's word when the bridge fails.
+    const kept = await readKeptText(bridgeId, seriesId, chapterId, await downloadedChapterPages(bridgeId, seriesId, chapterId), signal);
+    if (kept) return kept;
+    try {
+      return await api.getChapterText(bridgeId, seriesId, chapterId, signal);
+    } catch (e) {
+      const fallback = await readKeptText(bridgeId, seriesId, chapterId, await manifestChapterPages(bridgeId, seriesId, chapterId), signal);
+      if (fallback) return fallback;
+      throw e;
+    }
+  },
 
   async getDirectPages(bridgeId, seriesId, signal) {
     // Offline serving for a direct (chapterless) series — filed under the reserved direct chapter id.

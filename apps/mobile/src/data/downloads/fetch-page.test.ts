@@ -37,6 +37,13 @@ describe('devicePageFetcher', () => {
     expect(got.contentType).toBe('image/png');
   });
 
+  test('a chapter of text arrives as the bytes of its JSON, named as JSON', async () => {
+    resolve = async () => 'data:application/json; charset=UTF-8;base64,eyJhIjoxfQ==';
+    const got = await devicePageFetcher(CTX, page('/bridges/b/series/s/chapters/c/text'));
+    expect(new TextDecoder().decode(got.data)).toBe('{"a":1}');
+    expect(got.contentType).toBe('application/json');
+  });
+
   test("a route's 429 becomes a rate-limited error with its relayed wait", async () => {
     resolve = async () => {
       throw routeError(429, '{"error":"[rate-limited:7200000] banned"}', { 'Retry-After': '7200' });
