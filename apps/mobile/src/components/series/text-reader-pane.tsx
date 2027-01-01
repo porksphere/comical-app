@@ -17,11 +17,12 @@ import { ChapterNavigator } from '@/components/reader/chapter-navigator';
 import { ProgressPill } from '@/components/reader/progress-pill';
 import type { TextChapterLayout } from '@/components/reader/text-chapter-html';
 import { TextPager, type TextPagerHandle } from '@/components/reader/text-pager';
+import { paperOf, typeOf } from '@/components/reader/text-type';
 import type { ReaderPaneHandle } from '@/components/series/reader-pane';
 import { useReadProgress } from '@/components/series/use-read-progress';
 import type { HistoryEntry } from '@/data/types';
 import { useReaderSettings } from '@/hooks/use-reader-settings';
-import { useTheme } from '@/hooks/use-theme';
+import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
 import { isControlTarget, isTypingTarget } from '@/lib/key-hold';
 import { keyActionOf } from '@/lib/keybindings';
 
@@ -38,8 +39,6 @@ const MARGIN_BOTTOM = 44;
 const TWO_UP_MIN_WIDTH = 700;
 const TURN_MS = 260;
 
-const ROWS_FONT = "ui-serif, 'New York', Georgia, 'Noto Serif', serif";
-const COLUMNS_FONT = "'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Noto Serif JP', serif";
 
 /**
  * The reader for a chapter of prose, and its bottom chrome: what `ReaderPane` is for a chapter of
@@ -127,29 +126,28 @@ export const TextReaderPane = forwardRef<
   ref,
 ) {
   const [settings] = useReaderSettings(bridgeId && seriesId ? `${bridgeId}:${seriesId}` : undefined);
-  const theme = useTheme();
+  const paper = paperOf(settings.textPaper, useActiveColorScheme(), useTheme());
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const pager = useRef<TextPagerHandle>(null);
   const vertical = text.writingMode === 'vertical';
 
+  const { textSize, textFace, textSpacing, textJustify } = settings;
   const layout = useMemo<TextChapterLayout>(
     () => ({
+      ...typeOf({ textSize, textFace, textSpacing, textJustify }, { vertical, language: text.languageCode }),
       width,
       height,
       marginX: MARGIN_X + Math.max(insets.left, insets.right),
       marginTop: MARGIN_TOP + insets.top,
       marginBottom: MARGIN_BOTTOM + insets.bottom,
       perView: !vertical && width > height && width >= TWO_UP_MIN_WIDTH ? 2 : 1,
-      font: vertical || text.languageCode?.startsWith('ja') ? COLUMNS_FONT : ROWS_FONT,
-      fontSize: 18,
-      lineHeight: vertical ? 34 : 28,
-      color: theme.text,
-      background: theme.background,
+      color: paper.color,
+      background: paper.background,
       tapTurns: true,
       turnMs: reduceMotion ? 0 : TURN_MS,
     }),
-    [width, height, insets.left, insets.right, insets.top, insets.bottom, vertical, text.languageCode, theme.text, theme.background, reduceMotion],
+    [width, height, insets.left, insets.right, insets.top, insets.bottom, vertical, text.languageCode, textSize, textFace, textSpacing, textJustify, paper.color, paper.background, reduceMotion],
   );
 
   // Where the pager stands, once it has laid the chapter out: until then there is no page count.
@@ -242,7 +240,7 @@ export const TextReaderPane = forwardRef<
 
   return (
     <>
-      <View testID="series-page.text-wrap" style={[styles.pageWrap, { width, height, backgroundColor: theme.background }]}>
+      <View testID="series-page.text-wrap" style={[styles.pageWrap, { width, height, backgroundColor: paper.background }]}>
         <TextPager
           ref={pager}
           text={text}

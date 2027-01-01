@@ -32,13 +32,16 @@ const SHEET_SETTLE_MS = 600;
  *  is now only the three things that actually change how the reader behaves. */
 export function SettingsControl({
   seriesKey,
+  text = false,
   onOpenChange,
 }: {
   /** `bridgeId:seriesId` — what the per-series spread shift is stored against. */
   seriesKey: string | null;
+  /** The settings of a chapter of prose (see `useReaderSettingsForm`). */
+  text?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const { ref, open } = useReaderSettingsOverlay(seriesKey, onOpenChange);
+  const { ref, open } = useReaderSettingsOverlay(seriesKey, onOpenChange, text);
   return (
     <Pressable
       testID="reader.settings.open"
@@ -57,14 +60,14 @@ export function SettingsControl({
  *  be measured (the gear above), a plain sheet when it is not. `onOpenChange` follows the sheet,
  *  for the reader to hold its chrome up while it is open. (iOS presents a system sheet of its own
  *  instead — the `.ios` sibling.) */
-export function useReaderSettingsOverlay(seriesKey: string | null, onOpenChange?: (open: boolean) => void) {
+export function useReaderSettingsOverlay(seriesKey: string | null, onOpenChange?: (open: boolean) => void, text = false) {
   const { ref, openAt, isOpen } = useAnchoredOverlay();
   useEffect(() => {
     if (!isOpen || !onOpenChange) return;
     onOpenChange(true);
     return () => onOpenChange(false);
   }, [isOpen, onOpenChange]);
-  const open = () => openAt(() => <ReaderSettingsBody seriesKey={seriesKey} />);
+  const open = () => openAt(() => <ReaderSettingsBody seriesKey={seriesKey} text={text} />);
   return { ref, open };
 }
 
@@ -75,8 +78,8 @@ export function useReaderSettingsOverlay(seriesKey: string | null, onOpenChange?
  *  viewing surface — an intentional split, matching how media
  *  readers stay dark for immersion while their controls track the app theme.
  *  So every colour in here is the theme's: a hardcoded white was white on white. */
-export function ReaderSettingsBody({ seriesKey }: { seriesKey: string | null }) {
-  const fields = useReaderSettingsForm(seriesKey);
+export function ReaderSettingsBody({ seriesKey, text = false }: { seriesKey: string | null; text?: boolean }) {
+  const fields = useReaderSettingsForm(seriesKey, text);
   const theme = useTheme();
   return (
     <View style={styles.content}>

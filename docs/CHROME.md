@@ -331,6 +331,7 @@ and hides the tab bar while the reader is expanded through
 model and two renderers: `components/reader/reader-settings-form.ts` (`useReaderSettingsForm`) is
 the fields in order, each with its value, choices, note, section and what a change sets, and is the
 only place a setting is added; both renderers group by the same sections (`readerSettingsSections`).
+Over a chapter of prose (`text`) the model is the type's and the paper's settings in place of the image reader's.
 `settings-panel.tsx` draws it as the custom panel in the shared overlay (Android, web), a choice as
 segments, and `settings-panel.ios.tsx` as a SwiftUI `Form` in a system form sheet route, a choice as a
 menu row the way Settings' own are, a section's notes under it

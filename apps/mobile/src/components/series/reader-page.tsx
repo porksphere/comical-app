@@ -90,6 +90,7 @@ import {
 } from '@/components/series/page-motion';
 import { ReaderPane, type ReaderPaneHandle, WARM_BEHIND } from '@/components/series/reader-pane';
 import { KeepScreenAwake } from '@/components/reader/keep-awake';
+import { paperIsDark } from '@/components/reader/text-type';
 import { TextReaderPane } from '@/components/series/text-reader-pane';
 import {
   NO_SEGMENTS,
@@ -1367,7 +1368,7 @@ export function SeriesReaderPage({
             title: readerBarSubtitle || readerBarTitle,
             headerBlurEffect: 'none',
             // A chapter of prose is a page in the app's own colours, light or dark.
-            headerTintColor: isText && scheme !== 'dark' ? '#000' : '#fff',
+            headerTintColor: isText && !paperIsDark(settings.textPaper, scheme) ? '#000' : '#fff',
             // The bar comes and goes with the chrome, never with the scroll (see SLIDE_AWAY_BAR).
             unstable_nativeProps: { headerConfig: { minimizationBehavior: 'never' } },
           }}
@@ -1392,7 +1393,7 @@ export function SeriesReaderPage({
           sourceUrlOf={sourceUrlOf}
           pagesOnScreen={pagesOnScreen}
           seriesKey={seriesKey}
-          savesPages={!isText}
+          text={isText}
           barShown={chromeVisible}
           onHoldChrome={holdChrome}
           onPress={showChrome}
@@ -1455,7 +1456,7 @@ export function SeriesReaderPage({
                   />}
                   {/* Held up while the menu is open: it is anchored to the gear, and the
                       toolbar fading out from under it would leave it pointing at nothing. */}
-                  <SettingsControl seriesKey={seriesKey} onOpenChange={holdChrome} />
+                  <SettingsControl seriesKey={seriesKey} text={isText} onOpenChange={holdChrome} />
                 </>
               }
             />
@@ -1475,7 +1476,7 @@ export function SeriesReaderPage({
           iOS re-lay the bars out from the window's root controller only, so leaving a reader that
           had opted out left the details on a horizontal bar until something else re-laid them out. */}
       <ScreenStatusBar
-        style={isText || settings.mode === 'paged' ? (scheme === 'dark' ? 'light' : 'dark') : 'light'}
+        style={isText ? (paperIsDark(settings.textPaper, scheme) ? 'light' : 'dark') : settings.mode === 'paged' ? (scheme === 'dark' ? 'light' : 'dark') : 'light'}
         hidden={!chromeVisible}
       />
 

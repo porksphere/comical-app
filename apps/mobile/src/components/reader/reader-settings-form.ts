@@ -4,6 +4,8 @@ import { readsDouble } from '@/components/reader/spreads';
 import {
   PREFETCH_AHEAD_MAX,
   PREFETCH_AHEAD_MIN,
+  TEXT_SIZE_MAX,
+  TEXT_SIZE_MIN,
   setSpreadShift,
   useReaderSettings,
   useSpreadShift,
@@ -13,6 +15,9 @@ import {
   type PageTurn,
   type ReaderDirection,
   type SpreadFill,
+  type TextFace,
+  type TextPaper,
+  type TextSpacing,
 } from '@/hooks/use-reader-settings';
 import { useIsDesktop } from '@/hooks/use-responsive';
 import { useWindowSize } from '@/hooks/use-window-size';
@@ -33,6 +38,7 @@ import { useWindowSize } from '@/hooks/use-window-size';
  *  screen around them, and how they load. Each field names its own, so a setting can't be added
  *  without a place in the sheet, and every renderer groups by the same thing. */
 export const READER_SETTINGS_SECTIONS = [
+  { id: 'text', title: 'Text' },
   { id: 'pages', title: 'Pages' },
   { id: 'turning', title: 'Turning' },
   { id: 'screen', title: 'Screen' },
@@ -73,7 +79,9 @@ export type ReaderSettingsField =
       onChange: (value: number) => void;
     };
 
-export function useReaderSettingsForm(seriesKey: string | null): ReaderSettingsField[] {
+/** `text`: the sheet is over a chapter of prose, which is set in type, not fitted as pictures. It
+ *  has the type's settings and the screen's, and none of the image reader's. */
+export function useReaderSettingsForm(seriesKey: string | null, text = false): ReaderSettingsField[] {
   const [settings, set] = useReaderSettings(seriesKey);
   const shift = useSpreadShift(seriesKey);
   // The window stands in for the reader's frame, which is the window less any safe-area inset —
@@ -84,6 +92,84 @@ export function useReaderSettingsForm(seriesKey: string | null): ReaderSettingsF
   const paged = settings.mode === 'paged';
   const webtoon = settings.mode === 'webtoon';
   const pairing = paged && readsDouble(settings.pageLayout, window);
+  const screen: ReaderSettingsField[] = [
+    {
+      kind: 'toggle',
+      key: 'keep-awake',
+      section: 'screen',
+      label: 'Keep screen on',
+      value: settings.keepAwake,
+      onChange: (v) => set({ keepAwake: v }),
+    },
+    {
+      kind: 'toggle',
+      key: 'page-count',
+      section: 'screen',
+      label: 'Show page count when hidden',
+      value: settings.pageCountWhenHidden,
+      onChange: (v) => set({ pageCountWhenHidden: v }),
+    },
+  ];
+  if (text) {
+    return [
+      {
+        kind: 'stepper',
+        key: 'text-size',
+        section: 'text',
+        label: 'Text size',
+        value: settings.textSize,
+        min: TEXT_SIZE_MIN,
+        max: TEXT_SIZE_MAX,
+        onChange: (v) => set({ textSize: v }),
+      },
+      choice<TextFace>({
+        key: 'text-face',
+        section: 'text',
+        label: 'Typeface',
+        value: settings.textFace,
+        options: [
+          { value: 'serif', label: 'Serif' },
+          { value: 'sans', label: 'Sans' },
+        ],
+        onChange: (v) => set({ textFace: v }),
+      }),
+      choice<TextSpacing>({
+        key: 'text-spacing',
+        section: 'text',
+        label: 'Line spacing',
+        value: settings.textSpacing,
+        options: [
+          { value: 'tight', label: 'Tight' },
+          { value: 'normal', label: 'Normal' },
+          { value: 'loose', label: 'Loose' },
+        ],
+        onChange: (v) => set({ textSpacing: v }),
+      }),
+      {
+        kind: 'toggle',
+        key: 'text-justify',
+        section: 'text',
+        label: 'Justify',
+        value: settings.textJustify,
+        onChange: (v) => set({ textJustify: v }),
+      },
+      choice<TextPaper>({
+        key: 'text-paper',
+        section: 'text',
+        label: 'Paper',
+        value: settings.textPaper,
+        options: [
+          { value: 'auto', label: 'Auto' },
+          { value: 'light', label: 'Light' },
+          { value: 'sepia', label: 'Sepia' },
+          { value: 'dark', label: 'Dark' },
+        ],
+        onChange: (v) => set({ textPaper: v }),
+        hint: settings.textPaper === 'auto' ? 'Light or dark, as the app is' : undefined,
+      }),
+      ...screen,
+    ];
+  }
   return [
     // Mode (Paged/Webtoon) and direction (L→R/R→L) as one 3-way choice: reading direction is one
     // decision, not two settings. Vertical touches only `mode`, so `direction` is kept for the way
@@ -205,22 +291,7 @@ export function useReaderSettingsForm(seriesKey: string | null): ReaderSettingsF
           }),
         ]
       : []),
-    {
-      kind: 'toggle',
-      key: 'keep-awake',
-      section: 'screen',
-      label: 'Keep screen on',
-      value: settings.keepAwake,
-      onChange: (v) => set({ keepAwake: v }),
-    },
-    {
-      kind: 'toggle',
-      key: 'page-count',
-      section: 'screen' as const,
-      label: 'Show page count when hidden',
-      value: settings.pageCountWhenHidden,
-      onChange: (v) => set({ pageCountWhenHidden: v }),
-    },
+    ...screen,
     {
       kind: 'toggle',
       key: 'safe-area',

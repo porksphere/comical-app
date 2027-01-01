@@ -23,6 +23,7 @@ const OPTIONS: TextChapterOptions = {
   font: 'serif',
   fontSize: 18,
   lineHeight: 28,
+  justify: false,
   color: '#16161A',
   background: '#ffffff',
   tapTurns: true,

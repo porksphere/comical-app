@@ -37,6 +37,15 @@ export const PREFETCH_AHEAD_MAX = 10;
  *  its page's outer edge), or the middle (each page against the screen's edge, the gutter between
  *  them filled from their inner edges). See `components/reader/spread-gutter`. */
 export type SpreadFill = 'off' | 'sides' | 'middle';
+/** The typeface a chapter of prose is set in: the system's serif or its sans. A span a source
+ *  marks with a family of its own keeps it. */
+export type TextFace = 'serif' | 'sans';
+/** How far apart the lines of a chapter of prose are set. */
+export type TextSpacing = 'tight' | 'normal' | 'loose';
+/** The paper a chapter of prose is read on: the app's own light or dark (`auto`), or one of its own. */
+export type TextPaper = 'auto' | 'light' | 'sepia' | 'dark';
+export const TEXT_SIZE_MIN = 12;
+export const TEXT_SIZE_MAX = 32;
 export type ReaderSettings = {
   mode: ReaderMode;
   direction: ReaderDirection;
@@ -57,6 +66,13 @@ export type ReaderSettings = {
   downsample: boolean;
   prefetchAhead: PrefetchAhead;
   spreadFill: SpreadFill;
+  /** A chapter of prose's type: its size in points, its face, its line spacing, whether its lines
+   *  are set flush at both sides, and the paper it is read on. The image reader reads none of them. */
+  textSize: number;
+  textFace: TextFace;
+  textSpacing: TextSpacing;
+  textJustify: boolean;
+  textPaper: TextPaper;
 };
 
 const STORAGE_KEY = 'comical:readerSettings';
@@ -76,6 +92,11 @@ const DEFAULT_SETTINGS: ReaderSettings = {
   downsample: true,
   prefetchAhead: 4,
   spreadFill: 'off',
+  textSize: 18,
+  textFace: 'serif',
+  textSpacing: 'normal',
+  textJustify: false,
+  textPaper: 'auto',
 };
 
 // Starts at DEFAULT_SETTINGS (also the pre-hydration value the web static export
@@ -161,6 +182,7 @@ export function useReaderSettings(
     PREFETCH_AHEAD_MAX,
     Math.max(PREFETCH_AHEAD_MIN, Math.round(Number(merged.prefetchAhead) || 0)),
   );
+  merged.textSize = Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, Math.round(Number(merged.textSize) || DEFAULT_SETTINGS.textSize)));
   if (seriesMode) merged.mode = seriesMode.mode;
   const set = useCallback(
     (patch: Partial<ReaderSettings>) => {

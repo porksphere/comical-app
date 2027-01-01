@@ -196,7 +196,10 @@ hold it together:
 
 The turn is a slide everywhere, for now. The image reader's settings (fit, mode, direction, page
 turn) do not apply to it: text runs the way it is written, rows turning to the left and columns to
-the right.
+the right. Its own are the type's (size, face, line spacing, justification) and the paper's, in the
+same sheet (`useReaderSettingsForm`'s `text`); `text-type.ts` turns them into the layout the
+document is sent. The faces are the system's, and nothing is bundled. The bars over the page and
+the status bar are coloured against the paper, which need not be the app's light or dark.
 
 ## Downsampling is the reader's choice, not expo-image's default
 

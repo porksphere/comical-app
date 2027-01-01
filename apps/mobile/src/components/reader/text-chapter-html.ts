@@ -44,6 +44,8 @@ export type TextChapterLayout = {
   font: string;
   fontSize: number;
   lineHeight: number;
+  /** Lines set flush at both sides. */
+  justify: boolean;
   color: string;
   background: string;
   /** Whether a tap at either side turns the page, rather than being reported. */

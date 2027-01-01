@@ -37,7 +37,7 @@ rt { font-size: 0.5em; }
 /**
  * Runs in the page, and is kept to what every web view the app supports understands. `o` is the
  * document's options: `blocks`, `vertical`, `width`, `height`, `marginX`, `marginTop`,
- * `marginBottom`, `font`, `fontSize`, `lineHeight`, and `perView`, how many pages of rows lie side
+ * `marginBottom`, `font`, `fontSize`, `lineHeight`, `justify`, and `perView`, how many pages of rows lie side
  * by side (vertical text is always one).
  */
 export const FLOW_SCRIPT = `
@@ -86,6 +86,10 @@ function layFlow(flow, o) {
   s.fontFamily = o.font;
   s.fontSize = o.fontSize + 'px';
   s.lineHeight = o.lineHeight + 'px';
+  // Flush at both sides, with words broken where the language's rules allow, or rivers open
+  // between them. A paragraph a source aligned itself keeps its own.
+  s.textAlign = o.justify ? 'justify' : '';
+  s.webkitHyphens = s.hyphens = o.justify ? 'auto' : '';
   if (o.vertical) {
     s.writingMode = 'vertical-rl';
     s.webkitWritingMode = 'vertical-rl';
