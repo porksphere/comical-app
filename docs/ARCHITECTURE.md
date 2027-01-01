@@ -93,7 +93,7 @@ mock is decided.
   phone on the same network. It only points elsewhere if you've set
   `EXPO_PUBLIC_COMICAL_SERVER` yourself, or overridden the server in Settings.
 - **Mock data is reachable in exactly two cases, both dev/preview only:** the
-  `__DEV__`-gated "Use mock data" toggle in Settings, and the GitHub Pages
+  "Use mock data" toggle in Settings (dev builds and a pull request's own builds, `TRIAL_BUILD`), and the GitHub Pages
   static preview build (`EXPO_PUBLIC_COMICAL_DEMO_MODE=1`, set only in
   `deploy-web.yml`, since static hosting has no backend to reach — see
   `apps/mobile/src/components/demo-banner.tsx`). A real production build never falls back to
@@ -205,7 +205,7 @@ durable off/on plus a live, in-memory mode that carries the session-only `until-
 cache on a server switch stays with the caller (`settings.tsx`), keeping the local preference and the
 TanStack Query cache separated.
 
-The dev-only mock-data toggle (`source.ts`) is also a Legend State observable: it keeps its
+The mock-data toggle (`source.ts`; dev and pull-request builds only) is also a Legend State observable: it keeps its
 `'1'`/`'0'` key (those parse back as truthy/falsy), applies the `__DEV__` mask at read so a non-dev
 build always reports off, and drives the mock module's `syncMockActive()` side effect from a
 module-level `onChange` (plus one call at load, so a demo build is mock-active before hydration).

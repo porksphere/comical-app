@@ -10,10 +10,11 @@ import { useMockDataToggle } from '@/data/source';
 import { setBookCoverShuffle, useBookCoverShuffle } from '@/hooks/use-book-covers';
 import { setSeriesStickerRead, useSeriesStickerRead } from '@/hooks/use-home-hero';
 import { devProfiler$, useDevProfilerEnabled } from '@/lib/dev-profiler-flag';
+import { PROFILING_ENABLED } from '@/lib/profiling';
 
-/** Dev-build-only: lets local development iterate against mock data without a running backend, and
- *  shows which server real requests target. The Settings screen only links here when
- *  `PROFILING_ENABLED`; the route itself stays registered unconditionally, since a route that exists
+/** Lets a change be looked at against mock data without a running backend, and shows which server
+ *  real requests target. The Settings screen only links here when `PROFILING_ENABLED` or
+ *  `TRIAL_BUILD`; the route itself stays registered unconditionally, since a route that exists
  *  but is unreachable costs nothing while a conditional <Stack.Screen> would just be noise. */
 export default function DeveloperSettingsScreen() {
   const router = useRouter();
@@ -39,6 +40,8 @@ export default function DeveloperSettingsScreen() {
           description:
             'Shows a floating on-device Hermes profiler that captures a JS sampling profile and uploads it to the dev server.',
           value: profilerOn,
+          // The profiler is built into profiling builds only: a pull request's Android build has none.
+          disabled: !PROFILING_ENABLED,
           onChange: (v) => devProfiler$.enabled.set(v),
         },
         {
@@ -55,6 +58,7 @@ export default function DeveloperSettingsScreen() {
           description:
             'A trial. On a phone, the series page reads from a sticker hung on the cover’s corner, with the new-chapter burst on the other, in place of the Read capsule.',
           value: stickerRead,
+          disabled: !PROFILING_ENABLED,
           onChange: setSeriesStickerRead,
         },
         {

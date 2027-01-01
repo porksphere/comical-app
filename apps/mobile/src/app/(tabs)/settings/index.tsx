@@ -33,7 +33,7 @@ import { useAppUpdateCheck } from '@/data/use-app-update';
 import { useDataSource, useHideNsfw } from '@/data/source';
 import { usePinnedTabBar } from '@/hooks/use-pinned-tab-bar';
 import { APP_VERSION } from '@/lib/build-info';
-import { PROFILING_ENABLED } from '@/lib/profiling';
+import { PROFILING_ENABLED, TRIAL_BUILD } from '@/lib/profiling';
 import { useRouter } from '@/lib/nav';
 
 // The keys are only listened for on web, which is also what the desktop app runs. A phone has no
@@ -177,7 +177,7 @@ export default function SettingsScreen() {
           badge: appUpdate.status === 'update-available' ? 1 : 0,
           onPress: () => router.push('/settings-about'),
         },
-        PROFILING_ENABLED && {
+        (PROFILING_ENABLED || TRIAL_BUILD) && {
           kind: 'link',
           testID: 'settings.category.developer',
           icon: ICONS.developer,

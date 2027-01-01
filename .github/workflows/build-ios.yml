@@ -86,6 +86,10 @@ jobs:
     uses: ./.github/workflows/build-ios-reusable.yml
     with:
       profiling: true
+      # A pull request's build can be switched to mock data (Settings, Developer), and the mock
+      # catalog's art is served from the repo by ref: the commit under test, so art the PR adds
+      # is there. main's build follows main.
+      mock_ref: ${{ github.ref != 'refs/heads/main' && (github.event.pull_request.head.sha || github.sha) || '' }}
       # By ref, not event: a dispatch on a PR branch is a PR build too, and publish-pr publishes it.
       channel: ${{ github.ref == 'refs/heads/main' && 'ios-nightly' || 'ios-pr' }}
       runner: xcode-27
