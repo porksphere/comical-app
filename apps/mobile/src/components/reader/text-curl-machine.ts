@@ -65,6 +65,8 @@ export const DISPOSE_MS = 1000;
 export const MAX_FAILURES = 3;
 
 type Later = (fn: () => void, ms: number) => void;
+/** A line for the trace of a turn (`lib/gesture-trace`, tag `turn`): what happened, and with what. */
+export type TextCurlTrace = (event: string, data?: Record<string, number | boolean>) => void;
 
 export class TextCurlMachine<P extends { dispose: () => void }> {
   private config: TextCurlConfig | null = null;
@@ -101,10 +103,13 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
 
   constructor(private readonly later: Later = (fn, ms) => void setTimeout(fn, ms)) {}
 
+  private trace: TextCurlTrace = () => {};
+
   /** What draws the curl, and what the pages are: given before `start`, and again as either changes. */
-  attach(ui: TextCurlUi<P>, host: TextCurlHost<P>): void {
+  attach(ui: TextCurlUi<P>, host: TextCurlHost<P>, trace: TextCurlTrace = () => {}): void {
     this.ui = ui;
     this.host = host;
+    this.trace = trace;
   }
 
   start(): void {
@@ -137,6 +142,7 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
     const relaid = this.pages !== 0 && at.pages !== this.pages;
     this.pages = at.pages;
     this.real = at.page;
+    this.trace('at', { page: at.page, pages: at.pages, was: this.page, expecting: this.expecting ?? -1, sliding: this.sliding, relaid });
     if (relaid) this.forget();
     if (this.expecting !== null) {
       // Sent there under the curl: `show` says when it is drawn. A slide is over when it reports.
@@ -159,6 +165,7 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
       this.host.onEdge(step);
       return;
     }
+    this.trace('ask', { step, page: this.page, held: this.pictures.size, flights: this.flights });
     this.queued = step;
     this.impatient = false;
     const ask = ++this.asks;
@@ -172,6 +179,7 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
 
   /** The page being read is about to be moved by other means (a scrub): nothing is drawn over it. */
   jump(): void {
+    this.trace('jump', { page: this.page });
     this.queued = null;
     this.flights = 0;
     this.arrived();
@@ -186,16 +194,19 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
 
   dragBegan(): void {
     this.flights += 1;
+    this.trace('drag.began', { page: this.page, flights: this.flights });
   }
 
   /** A drag was let go far enough over: the turn will land on `target`. */
   dragCommitted(target: number): void {
+    this.trace('drag.committed', { target, page: this.page });
     this.commit(target, 0);
   }
 
   /** A turn has landed or fallen back. */
   settled(): void {
     this.flights = Math.max(0, this.flights - 1);
+    this.trace('settled', { page: this.page, real: this.real, flights: this.flights, expecting: this.expecting ?? -1 });
     this.drain();
   }
 
@@ -203,6 +214,7 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
 
   private forget(): void {
     this.generation += 1;
+    this.trace('forget', { generation: this.generation, held: this.pictures.size, page: this.page });
     for (const image of this.pictures.values()) this.drop(image);
     this.pictures.clear();
     this.failures = 0;
@@ -266,20 +278,26 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
           (page) => page >= 0 && page < this.pages && !this.pictures.has(page),
         );
         if (next === undefined) break;
+        const began = Date.now();
         const image = await this.host.picture(next).catch(() => null);
+        const took = Date.now() - began;
         if (this.stopped || generation !== this.generation) {
+          this.trace('picture.late', { page: next, ms: took, got: !!image });
           image?.dispose();
           continue;
         }
         if (!image) {
           this.failures += 1;
+          this.trace('picture.none', { page: next, ms: took, failures: this.failures });
           continue;
         }
         this.failures = 0;
         if (Math.abs(next - this.page) > 1) {
+          this.trace('picture.far', { page: next, ms: took, reader: this.page });
           image.dispose();
           continue;
         }
+        this.trace('picture.in', { page: next, ms: took, reader: this.page, generation });
         this.pictures.set(next, image);
         this.stage();
         this.replan();
@@ -303,6 +321,7 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
     }
     const plan = step > 0 ? this.forward : this.back;
     if (plan) {
+      this.trace('tap', { from: this.page, target: plan.target, real: this.real, flights: this.flights });
       this.queued = null;
       this.flights += 1;
       this.ui.tap(plan);
@@ -311,6 +330,8 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
     }
     if (this.flights > 0 || this.expecting !== null) return;
     if (this.pumping && !this.impatient) return;
+    // No pictures for it: the document turns its own page.
+    this.trace('plain', { from: this.page, target, held: this.pictures.size, impatient: this.impatient, failures: this.failures });
     this.queued = null;
     this.expecting = target;
     this.sliding = true;
@@ -318,6 +339,7 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
     this.host.slide(step);
     this.later(() => {
       if (send !== this.sends) return;
+      this.trace('plain.lost', { target, real: this.real });
       this.arrived();
       this.resync();
     }, SLIDE_WAIT_MS);
@@ -333,9 +355,13 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
     this.expecting = target;
     this.sliding = false;
     const send = ++this.sends;
+    this.trace('commit', { target, real: this.real, after });
     const go = () => {
       if (send !== this.sends || this.stopped) return;
+      const began = Date.now();
+      this.trace('show', { target, real: this.real });
       void this.host.show(target).then(() => {
+        this.trace('shown', { target, real: this.real, ms: Date.now() - began, stale: send !== this.sends });
         if (send !== this.sends || this.stopped) return;
         this.arrived();
         this.ui.drawn(target);
@@ -351,6 +377,7 @@ export class TextCurlMachine<P extends { dispose: () => void }> {
    *  meanwhile): the curl goes by where it is. */
   private resync(): void {
     if (this.real < 0 || this.real === this.page) return;
+    this.trace('resync', { page: this.page, real: this.real });
     this.page = this.real;
     this.ui.drawn(this.page);
     this.trim();

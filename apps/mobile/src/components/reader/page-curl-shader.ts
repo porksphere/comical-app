@@ -97,6 +97,7 @@ const float SOFT_CAST = 0.35;
 const float SOFT_FLAP = 0.5;
 const float SOFT_ROLL = 0.3;
 const float SOFT_OUTLINE = 0.55;
+const float SOFT_THROUGH = 0.4;
 
 float lum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
 float darkness(float3 c) { return 1.0 - smoothstep(0.12, 0.3, lum(c)); }
@@ -179,8 +180,11 @@ float3 back(float2 q) {
   // Toned down, the back is the page's own ground, read off its top margin, a shade off it so the
   // leaf still stands out from the page: lighter on dark paper, darker on light. White paper with
   // the type showing through is a sheet of paper; on a black page it is a sheet of another paper.
+  // The page still shows through it, at SOFT_THROUGH of its strength: with nothing on its back the
+  // leaf was a flap of card, and it is the type seen from behind that makes it the page turning.
   float3 ground = pageA(leaf.xy + float2(leaf.z * 0.5, 2.0));
-  return mix(ground * 0.965, ground + (1.0 - ground) * 0.09, darkness(ground));
+  float3 lifted = mix(ground * 0.965, ground + (1.0 - ground) * 0.09, darkness(ground));
+  return clamp(lifted + (pageA(q) - ground) * SOFT_THROUGH, 0.0, 1.0);
 }
 
 half4 main(float2 at) {

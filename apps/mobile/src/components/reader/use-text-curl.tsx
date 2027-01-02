@@ -31,6 +31,7 @@ import { TextCurlMachine, type TextCurlHost } from '@/components/reader/text-cur
 import type { TextTurn } from '@/components/reader/text-curl-plan';
 import type { TextPageTurn } from '@/hooks/use-reader-settings';
 import { projectRelease } from '@/lib/gesture-release';
+import { trace, traceJS } from '@/lib/gesture-trace';
 
 /** Travel that decides a touch, and how far over a released drag must be headed to turn: the
  *  image reader's curl's own (`use-page-curl`). */
@@ -186,11 +187,20 @@ export function useTextCurl(options: Options): {
       armedOrigin.set(plan.target - plan.step);
       armedTurn.set(turnId(plan));
       armSeq.set(armSeq.value + 1);
+      let from = false;
+      let to = false;
+      for (const p of staged.value) {
+        if (p.key === plan.fromKey) from = true;
+        if (p.key === plan.toKey) to = true;
+      }
+      trace('turn', 'arm', { target: plan.target, step: plan.step, seq: armSeq.value, from, to, drawn: drawnPage.value, held: !!landed.value });
       // The turn before, held where it landed, ends on the page this one starts from: the same
       // picture, flat, so this one takes over from it with nothing to see.
       landed.set(null);
     },
     [
+      staged,
+      drawnPage,
       pullAt,
       mirroredSV,
       grabY,
@@ -219,6 +229,8 @@ export function useTextCurl(options: Options): {
     running.set(false);
     const leaf = turnLeaf.value;
     const rest = pathCommitted.value ? armedTarget.value : armedOrigin.value;
+    // `held`: the turn stays drawn where it came to rest, the page under it not yet known drawn there.
+    trace('turn', 'rest', { turned: pathCommitted.value, page: rest, drawn: drawnPage.value, held: !!leaf && drawnPage.value !== rest, seq: armSeq.value });
     if (leaf && drawnPage.value !== rest) {
       // From the path's end, not `frame`: cut short under a finger, the frame is a step behind.
       const end = pathArc.value
@@ -300,6 +312,7 @@ export function useTextCurl(options: Options): {
   const pageDrawn = useCallback(
     (page: number) => {
       'worklet';
+      trace('turn', 'drawn', { page, held: !!landed.value, heldAt: landedPage.value, freed: !!landed.value && landedPage.value === page });
       drawnPage.set(page);
       if (landed.value && landedPage.value === page) landed.set(null);
     },
@@ -308,6 +321,7 @@ export function useTextCurl(options: Options): {
 
   const resetCurl = useCallback(() => {
     'worklet';
+    trace('turn', 'reset', { held: !!landed.value, running: running.value });
     cancelAnimation(pathT);
     running.set(false);
     dragging.set(false);
@@ -330,6 +344,7 @@ export function useTextCurl(options: Options): {
         reset: () => runOnUI(resetCurl)(),
       },
       { picture, show, slide, onEdge },
+      (event, data) => traceJS('turn', event, data),
     );
   }, [machine, staged, planLeft, planRight, tapTurn, pageDrawn, resetCurl, picture, show, slide, onEdge]);
 

@@ -29,3 +29,43 @@ export function isBlank(pixels: Uint8Array, width: number, height: number): bool
   }
   return true;
 }
+
+const PRINT_COLUMNS = 48;
+const PRINT_ROWS = 72;
+/** How far apart two samples are before they count as different: past what a picture of the same
+ *  page taken twice, or of the same page in another web view, is off by. */
+const PRINT_APART = 24;
+
+/**
+ * What a picture looks like, small enough to keep and to compare: the brightness of a few thousand
+ * of its pixels, on a grid that is the same for every picture of one size. Two pictures of one page
+ * have one print; a picture of another page has another, since its lines end elsewhere.
+ */
+export function printOf(pixels: Uint8Array, width: number, height: number): Uint8Array {
+  const print = new Uint8Array(PRINT_COLUMNS * PRINT_ROWS);
+  for (let r = 0; r < PRINT_ROWS; r++) {
+    const y = Math.min(height - 1, Math.floor(((r + 0.5) * height) / PRINT_ROWS));
+    for (let c = 0; c < PRINT_COLUMNS; c++) {
+      // Each row a step across from the last, as `isBlank` looks: no column of type falls between.
+      const x = (Math.floor(((c + 0.5) * width) / PRINT_COLUMNS) + r * 3) % width;
+      const i = (y * width + x) * 4;
+      print[r * PRINT_COLUMNS + c] = (pixels[i]! * 3 + pixels[i + 1]! * 6 + pixels[i + 2]!) / 10;
+    }
+  }
+  return print;
+}
+
+/** The share of two prints that differs, 0 to 1. */
+export function printsApart(a: Uint8Array, b: Uint8Array): number {
+  if (a.length !== b.length || a.length === 0) return 1;
+  let apart = 0;
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i]! - b[i]!) > PRINT_APART) apart += 1;
+  return apart / a.length;
+}
+
+/** A print as one short number, to tell prints apart by eye in a trace. */
+export function printSum(print: Uint8Array): number {
+  let sum = 0;
+  for (let i = 0; i < print.length; i++) sum = (sum * 31 + print[i]!) % 99991;
+  return sum;
+}

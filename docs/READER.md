@@ -328,9 +328,10 @@ three ways:
 - **Curl** is the curl above.
 - **Soft curl** is that curl with the stage lighting taken out (the effect's `soft` uniform): the
   leaf's back is the page's own ground, read off its top margin and a shade off it, in place of white
-  paper with the type showing through, and the shadows, the light on the roll and the outline are a
-  fraction of what they are. On a black page the curl's back is a sheet of white paper; the soft
-  curl's is the page.
+  paper, and the shadows, the light on the roll and the outline are a fraction of what they are. On
+  a black page the curl's back is a sheet of white paper; the soft curl's is the page. **The type
+  still shows through the back**, at `SOFT_THROUGH` of its strength: with a plain back the leaf read
+  as a flap of card, and it is the type seen from behind that makes it the page turning.
 - **Slide** is the page leaving as a flat sheet and uncovering the next (`page-slide.ts`,
   `page-slide-shader.ts`, `page-slide-view.tsx`). Its figures are measured off the system's own book
   reader, frame by frame, and are listed at the top of the effect: how far the page beneath is set
@@ -369,6 +370,33 @@ from its first frame.
   page.
 - **While the curl turns the pages the document turns none** (`hostTurns`): it follows no drag and
   reports a tap at a side instead of turning for it. Otherwise both would answer the same finger.
+
+### Telling what a turn over text did
+
+A turn that draws the wrong page looks the same whatever got it wrong, and none of it can be seen
+from outside the device. Two things say which:
+
+- **Every picture is fingerprinted** (`printOf`: the brightness of a few thousand of its pixels),
+  always. A picture that comes back with the print of ANOTHER page's picture is that page, still on
+  the copy's screen when the snapshot was taken (the snapshot is of what has reached the screen,
+  and is not held for an update). It is taken again, a little later each time, and after `RETAKES`
+  the turn slides instead. Each is a line in Settings → Diagnostics, category `text-turn`, as is a
+  picture the copy never answered for and one that came back blank.
+- **With the gesture trace on** (Settings → Diagnostics → Gesture trace), every step of a turn is a
+  line tagged `turn` on the trace's one timeline: the machine's (`ask`, `tap`, `plain` for a turn
+  the document made itself, `commit`, `show`/`shown`, `at`, `resync`, `forget`, `picture.in` and
+  why a picture was dropped), the UI thread's (`arm` with whether both pictures were staged, `rest`
+  with whether the turn is held, `drawn` with whether that let it go), and the pager's (`page`,
+  `picture` with its print and how many tries it took). And the page being read is pictured too and
+  set against the picture a turn draws of it: `rest` as its picture comes in, `landed` as a turn
+  lets go of it and `landed.later` six frames on, each with how far `apart` the two are and which
+  page's picture what is on screen `looksLike`. Apart past `OTHER_PAGE` is also a `text-turn` line.
+  Off, none of the tracing runs and the page being read is never pictured.
+
+Reading it: `picture.stale` is the copy pictured before it had drawn. `landed` apart and
+`landed.later` together is the page let go of before it reached the screen. `rest` apart is a
+picture that is not of the page it is filed under. `plain` where a curl was expected is a turn
+whose pictures were not in. `resync` is the page being read not where the turn sent it.
 
 ## Downsampling is the reader's choice, not expo-image's default
 

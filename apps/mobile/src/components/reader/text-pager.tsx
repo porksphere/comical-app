@@ -17,10 +17,12 @@ import {
   type TextPlace,
   type TextStart,
 } from '@/components/reader/text-chapter-html';
-import { readPicture } from '@/components/reader/text-curl-picture';
+import { printOf, printSum, printsApart, readPicture } from '@/components/reader/text-curl-picture';
 import { useTextCurl } from '@/components/reader/use-text-curl';
 import { useViewportCorners } from '@/components/reader/viewport-corners';
 import type { TextPageTurn } from '@/hooks/use-reader-settings';
+import { logDiagnostic } from '@/lib/diagnostics';
+import { isGestureTraceEnabled, traceJS } from '@/lib/gesture-trace';
 
 import { SelectionMenuView } from '../../../modules/selection-menu';
 import WebViewPicture from '../../../modules/web-view-picture';
@@ -41,10 +43,24 @@ const COUNT_MS = 5000;
  *  the pages slide. */
 const takePicture = Platform.OS === 'ios' ? WebViewPicture?.snapshot : WebViewPicture?.picture;
 
+/** A picture of another page's own print is that page, not the one asked for: the web view had not
+ *  drawn. Under this share of the two prints apart they are one picture. */
+const SAME_PRINT = 0.002;
+/** How many times a picture that came back as another page's is taken again. */
+const RETAKES = 3;
+/** Past this share apart, the page as a turn drew it is not the page as it is read. */
+const OTHER_PAGE = 0.02;
+
+/** `count` frames on. */
+function frames(count: number): Promise<void> {
+  return new Promise<void>((done) => {
+    const step = (left: number) => (left <= 0 ? done() : requestAnimationFrame(() => step(left - 1)));
+    step(count);
+  });
+}
+
 /** The picture as an image, or null for one that can't be a page (`readPicture`). */
-function imageOf(bytes: Uint8Array | null): SkImage | null {
-  const picture = readPicture(bytes);
-  if (!picture) return null;
+function imageOf(picture: NonNullable<ReturnType<typeof readPicture>>): SkImage | null {
   return Skia.Image.MakeImage(
     { width: picture.width, height: picture.height, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Premul },
     Skia.Data.fromBytes(picture.pixels),
@@ -182,8 +198,12 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   // so with a chapter before, every page is one further on than the document says (`lead`).
   const [at, setAt] = useState<{ page: number; pages: number } | null>(null);
   const lead = useRef(0);
+  // The page being read, as the document counts it.
+  const reading = useRef(-1);
   const place = useCallback((message: { page: number; pages: number; before: boolean; after: boolean }) => {
     lead.current = message.before ? 1 : 0;
+    reading.current = message.page;
+    traceJS('turn', 'page', { page: message.page, pages: message.pages, lead: lead.current, after: message.after });
     setAt({ page: message.page + lead.current, pages: message.pages + lead.current + (message.after ? 1 : 0) });
   }, []);
   const [selecting, setSelecting] = useState(false);
@@ -268,27 +288,101 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     understudy.current?.injectJavaScript(call);
   }, [marks]);
 
+  // A picture of a page is of its marks and its number too: marked or numbered anew, the pages
+  // are pictured anew.
+  const layoutKey = useMemo(
+    () =>
+      `${JSON.stringify(layout)}|${marks.map((m) => (m.note ? `${m.key}n` : m.key)).join(',')}|${before?.title ?? ''}|${after?.title ?? ''}|${book ? `${book.start}/${book.total}` : ''}`,
+    [layout, marks, before, after, book],
+  );
+  // What each page's picture looks like, under this layout: a picture that comes back with another
+  // page's print is that page, still on the copy's screen, and is taken again.
+  const prints = useRef({ key: '', byPage: new Map<number, Uint8Array>() });
+  // Tracing (Settings, Diagnostics, Gesture trace): the page being read is pictured too, and set
+  // against the picture a turn draws of it. Off, none of this runs.
+  const pageBox = useRef<ViewInstance>(null);
+  const verify = useCallback(async (asked: number, event: string) => {
+    if (!isGestureTraceEnabled() || !takePicture) return;
+    const expected = prints.current.byPage.get(asked);
+    const tag = pageBox.current ? findNodeHandle(pageBox.current) : null;
+    if (!expected || tag == null) {
+      traceJS('turn', `${event}.unchecked`, { page: asked, pictured: !!expected });
+      return;
+    }
+    const read = readPicture(await takePicture(tag).catch(() => null));
+    if (!read) {
+      traceJS('turn', `${event}.unread`, { page: asked });
+      return;
+    }
+    const print = printOf(read.pixels, read.width, read.height);
+    const apart = printsApart(print, expected);
+    let looksLike = -1;
+    for (const [other, theirs] of prints.current.byPage) if (printsApart(print, theirs) < OTHER_PAGE) looksLike = other;
+    traceJS('turn', event, { page: asked, apart: Math.round(apart * 1000) / 10, looksLike, print: printSum(print), pictured: printSum(expected) });
+    if (apart > OTHER_PAGE)
+      logDiagnostic(
+        'text-turn',
+        `${event}: page ${asked} as it is read is not the picture a turn draws of it (${Math.round(apart * 100)}% apart${looksLike >= 0 ? `; what is on screen matches the picture of page ${looksLike}` : ''}).`,
+      );
+  }, []);
   const picture = useCallback(
     (page: number): Promise<SkImage | null> =>
       inLine(async () => {
         if (!takePicture) return null;
         await Promise.race([whenUnderstudyReady().promise, new Promise((done) => setTimeout(done, PICTURE_MS))]);
+        if (prints.current.key !== layoutKey) prints.current = { key: layoutKey, byPage: new Map() };
+        const known = prints.current.byPage;
         const asked = page - lead.current;
-        if ((await ask(understudy.current, asked, PICTURE_MS)) !== asked) return null;
-        // A frame more than the document's own two: the picture is of what has reached the screen.
-        await new Promise((done) => requestAnimationFrame(done));
-        const tag = understudyBox.current ? findNodeHandle(understudyBox.current) : null;
-        if (tag == null) return null;
-        return imageOf(await takePicture(tag).catch(() => null));
+        const began = Date.now();
+        for (let tries = 1; ; tries++) {
+          const drawn = await ask(understudy.current, asked, PICTURE_MS);
+          if (drawn !== asked) {
+            traceJS('turn', 'picture.unanswered', { page: asked, answered: drawn ?? -1, ms: Date.now() - began });
+            logDiagnostic('text-turn', `No picture of page ${asked}: the copy ${drawn === null ? 'did not say it was drawn' : `said it had drawn page ${drawn}`}.`);
+            return null;
+          }
+          // A frame more than the document's own two: the picture is of what has reached the screen.
+          // Taken again, it is given longer each time.
+          await frames(tries * 2 - 1);
+          const tag = understudyBox.current ? findNodeHandle(understudyBox.current) : null;
+          if (tag == null) return null;
+          const read = readPicture(await takePicture(tag).catch(() => null));
+          if (!read) {
+            traceJS('turn', 'picture.blank', { page: asked, ms: Date.now() - began });
+            logDiagnostic('text-turn', `No picture of page ${asked}: what came back was blank, or nothing.`);
+            return null;
+          }
+          const print = printOf(read.pixels, read.width, read.height);
+          let twin = -1;
+          for (const [other, theirs] of known) if (other !== asked && printsApart(print, theirs) < SAME_PRINT) twin = other;
+          if (twin < 0) {
+            known.set(asked, print);
+            traceJS('turn', 'picture', { page: asked, lead: lead.current, ms: Date.now() - began, tries, print: printSum(print) });
+            // The page being read, pictured while it is read: the two should be one picture.
+            if (asked === reading.current) void verify(asked, 'rest');
+            return imageOf(read);
+          }
+          traceJS('turn', 'picture.stale', { page: asked, twin, tries, print: printSum(print) });
+          if (tries === 1) logDiagnostic('text-turn', `The picture of page ${asked} came back as page ${twin}'s: taking it again.`);
+          if (tries > RETAKES) {
+            logDiagnostic('text-turn', `The picture of page ${asked} was still page ${twin}'s after ${tries} tries: that turn slides.`);
+            return null;
+          }
+        }
       }),
-    [ask, inLine, whenUnderstudyReady],
+    [ask, inLine, whenUnderstudyReady, layoutKey, verify],
   );
   const show = useCallback(
     async (page: number) => {
-      await ask(web.current, page - lead.current, SHOW_MS);
+      const asked = page - lead.current;
+      const drawn = await ask(web.current, asked, SHOW_MS);
       await new Promise((done) => requestAnimationFrame(done));
+      if (!isGestureTraceEnabled()) return;
+      traceJS('turn', 'page.shown', { page: asked, answered: drawn ?? -1 });
+      // As the turn lets go of it, and again once whatever was on its way to the screen is there.
+      void verify(asked, 'landed').then(() => frames(6)).then(() => verify(asked, 'landed.later'));
     },
-    [ask],
+    [ask, verify],
   );
   const slide = useCallback((step: 1 | -1) => web.current?.injectJavaScript(readerCall('turn', step)), []);
 
@@ -317,13 +411,6 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   );
 
   const corners = useViewportCorners(layout.width, layout.height);
-  // A picture of a page is of its marks and its number too: marked or numbered anew, the pages
-  // are pictured anew.
-  const layoutKey = useMemo(
-    () =>
-      `${JSON.stringify(layout)}|${marks.map((m) => (m.note ? `${m.key}n` : m.key)).join(',')}|${before?.title ?? ''}|${after?.title ?? ''}|${book ? `${book.start}/${book.total}` : ''}`,
-    [layout, marks, before, after, book],
-  );
   const curl = useTextCurl({
     on: curls,
     style: turn === 'plain' ? 'curl' : turn,
@@ -467,17 +554,19 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
             />
           </View>
         ) : null}
-        {SelectionMenuView ? (
-          <SelectionMenuView
-            items={MENU_ITEMS}
-            onItem={(e) => web.current?.injectJavaScript(readerCall('pick', e.nativeEvent.key))}
-            style={styles.fill}
-            {...(Platform.OS === 'ios' && { tint: SELECTION_TINT })}>
-            {page}
-          </SelectionMenuView>
-        ) : (
-          page
-        )}
+        <View ref={pageBox} style={styles.fill} collapsable={false}>
+          {SelectionMenuView ? (
+            <SelectionMenuView
+              items={MENU_ITEMS}
+              onItem={(e) => web.current?.injectJavaScript(readerCall('pick', e.nativeEvent.key))}
+              style={styles.fill}
+              {...(Platform.OS === 'ios' && { tint: SELECTION_TINT })}>
+              {page}
+            </SelectionMenuView>
+          ) : (
+            page
+          )}
+        </View>
         {curl.overlay}
       </View>
     </GestureDetector>
