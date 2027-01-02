@@ -3,7 +3,7 @@ export type PageRegion = { x: number; y: number; width: number; height: number }
 
 /** The bands the folios are set in: how far over the rows the head starts and how far under them
  *  the foot does, and the height of each. The document draws them by the same numbers. */
-export const FOLIO = { above: 21, below: 13, height: 18 } as const;
+export const FOLIO = { above: 21, below: 18, height: 18 } as const;
 
 type Margins = { marginX: number; marginTop: number; marginBottom: number };
 
@@ -15,14 +15,15 @@ type Margins = { marginX: number; marginTop: number; marginBottom: number };
  * from the top, up from the bottom, in from the sides) the least is taken, so a camera in a corner
  * moves one edge by a little and not the other by a lot.
  *
- * `folioInset` is what a head or a foot gives up at each side, being centred, where a region lies
- * in its band.
+ * The folios stay where they were set, by the margins as they came (`headLift` and `footDrop` are
+ * how far the rows moved from them): a head or a foot is short and centred, and gives up
+ * `headInset` or `footInset` at each side where a region lies in its band.
  */
 export function clearOf(
   page: { width: number; height: number } & Margins,
   regions: readonly PageRegion[],
   type: { vertical: boolean; fontSize: number; lineHeight: number },
-): Margins & { headInset: number; footInset: number } {
+): Margins & { headLift: number; footDrop: number; headInset: number; footInset: number } {
   const lead = Math.max(0, (type.lineHeight - type.fontSize) / 2);
   const across = type.vertical ? lead : 0;
   const along = type.vertical ? 0 : lead;
@@ -52,7 +53,9 @@ export function clearOf(
     marginX,
     marginTop,
     marginBottom,
-    headInset: inset(marginTop - FOLIO.above),
-    footInset: inset(page.height - marginBottom + FOLIO.below),
+    headLift: marginTop - page.marginTop,
+    footDrop: marginBottom - page.marginBottom,
+    headInset: inset(page.marginTop - FOLIO.above),
+    footInset: inset(page.height - page.marginBottom + FOLIO.below),
   };
 }

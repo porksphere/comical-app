@@ -36,7 +36,7 @@ export const TextReader = forwardRef<ReaderPaneHandle, PaneProps & { paneKey: st
   const held = leaving && leaving.key !== paneKey ? leaving : null;
   return (
     <View style={{ width: props.width, height: props.height }}>
-      <OcclusionReporter />
+      <OcclusionReporter hold={props.chromeVisible} />
       <View key={paneKey} style={StyleSheet.absoluteFill}>
         <TextReaderPane
           {...props}

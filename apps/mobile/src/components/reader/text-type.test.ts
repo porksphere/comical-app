@@ -38,9 +38,9 @@ describe('typeOf', () => {
 
 describe('sideMargin', () => {
   test('is a share of the width, within its least and its most', () => {
-    expect(sideMargin({ width: 320, height: 640, left: 0, right: 0 })).toBe(29);
-    expect(sideMargin({ width: 300, height: 640, left: 0, right: 0 })).toBe(28);
-    expect(sideMargin({ width: 466, height: 668, left: 0, right: 0 })).toBe(42);
+    expect(sideMargin({ width: 320, height: 640, left: 0, right: 0 })).toBe(31);
+    expect(sideMargin({ width: 280, height: 640, left: 0, right: 0 })).toBe(28);
+    expect(sideMargin({ width: 466, height: 668, left: 0, right: 0 })).toBe(45);
     expect(sideMargin({ width: 1200, height: 800, left: 0, right: 0 })).toBe(60);
   });
 
@@ -54,6 +54,6 @@ describe('sideMargin', () => {
   });
 
   test('heeds no side inset on a screen standing upright', () => {
-    expect(sideMargin({ width: 466, height: 668, left: 84, right: 84 })).toBe(42);
+    expect(sideMargin({ width: 466, height: 668, left: 84, right: 84 })).toBe(45);
   });
 });

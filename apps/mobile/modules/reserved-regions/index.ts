@@ -1,8 +1,8 @@
 /**
  * `reserved-regions` reports the parts of a view the device covers, as UIKit gives them
  * (`UIView.reservedRegions(kind: .occlusion)`, iOS 27.1): a camera set in the screen, the Dynamic
- * Island. Each is a rectangle in the view's own points, with the room the system keeps around the
- * hardware already in it, and only those over the view are given. With them comes the size the
+ * Island. Each is a rectangle in the view's own points, of the hardware alone: a region's frame less
+ * the room the system keeps around it for touches (`margins`). Only those over the view are given. With them comes the size the
  * view had when they were read.
  *
  * Null where the module isn't linked (Android, web, a build from before it existed). It reports

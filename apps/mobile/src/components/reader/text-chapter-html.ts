@@ -72,9 +72,12 @@ export type TextChapterLayout = {
   marginTop: number;
   marginBottom: number;
   /** What the name over the rows and the number under them give up at each side, to stay out
-   *  from under a part of the screen the device covers. */
+   *  from under a part of the screen the device covers, and how far the rows were moved from
+   *  them for the same reason: the folios stay where they were. */
   headInset?: number;
   footInset?: number;
+  headLift?: number;
+  footDrop?: number;
   /** Pages of rows lying side by side. Vertical text is always one. */
   perView: 1 | 2;
   /** Whether the pages carry folios, and the name they carry: the chapter's. */
@@ -284,8 +287,8 @@ const SCRIPT = `
       if (!on) continue;
       head.style.left = foot.style.left = (o.marginX + i * (width + gap)) + 'px';
       head.style.width = foot.style.width = width + 'px';
-      head.style.top = (o.marginTop - ${FOLIO.above}) + 'px';
-      foot.style.top = (o.height - o.marginBottom + ${FOLIO.below}) + 'px';
+      head.style.top = (o.marginTop - (o.headLift || 0) - ${FOLIO.above}) + 'px';
+      foot.style.top = (o.height - o.marginBottom + (o.footDrop || 0) + ${FOLIO.below}) + 'px';
       head.style.padding = '0 ' + (o.headInset || 0) + 'px';
       foot.style.padding = '0 ' + (o.footInset || 0) + 'px';
       head.textContent = i === 0 ? title || '' : left > 1 ? left + ' pages left in chapter' : left === 1 ? '1 page left in chapter' : '';
@@ -780,13 +783,13 @@ const SCRIPT = `
     },
     pick: pick,
     chrome: function (on) { document.getElementById('stage').className = on ? 'chrome' : ''; },
-    // Where the chapter lies in its book, or null for its own count: only the numbers change.
-    // A page turning or held by a finger is left where it is, and takes its number as it lands.
+    // Where the chapter lies in its book, or null for its own count: only the numbers change, and
+    // no page is moved. A page a turn is bringing takes its number as it lands.
     book: function (where) {
       book = where || null;
       if (ends[-1]) numberEnd(ends[-1]);
       if (ends[1]) numberEnd(ends[1]);
-      if (!turning && !staged) rest();
+      if (!endAt(page)) number(folios[0], page, columns, o.title, 0);
     },
     // The pages another chapter's text comes to on this screen, at this size.
     count: function (token, blocks) {

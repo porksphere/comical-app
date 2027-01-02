@@ -1453,8 +1453,9 @@ export function SeriesReaderPage({
             // with the scroller still, it raced each drag to the right for the touch.
             fullScreenGestureEnabled: false,
             // The chapter, as plain text: the system's scroll edge is left on to back it, since
-            // text, unlike the glass items, does not read over any page by itself.
-            title: readerBarSubtitle || readerBarTitle,
+            // text, unlike the glass items, does not read over any page by itself. A page of prose
+            // already has the chapter's name at its head, which stays in sight under the items.
+            title: isText ? '' : readerBarSubtitle || readerBarTitle,
             headerBlurEffect: 'none',
             // A chapter of prose is a page in the app's own colours, light or dark.
             headerTintColor: isText && !paperIsDark(settings.textPaper, scheme) ? '#000' : '#fff',
@@ -1654,6 +1655,7 @@ export function SeriesReaderPage({
               before={textBefore}
               after={textAfter}
               book={textBook}
+              headStays={NATIVE_HEADER}
               text={text}
               start={target.start}
               startPlace={target.place}

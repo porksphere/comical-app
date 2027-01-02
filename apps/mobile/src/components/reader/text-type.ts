@@ -34,7 +34,7 @@ const FACES = {
 } as const;
 
 /** A page's side margin: a share of the screen's width, within these. */
-const MARGIN_X = { share: 0.09, min: 28, max: 60 } as const;
+const MARGIN_X = { share: 0.097, min: 28, max: 60 } as const;
 /** The most of a screen's side inset the margin gives way to. */
 const SIDE_INSET_MAX = 60;
 

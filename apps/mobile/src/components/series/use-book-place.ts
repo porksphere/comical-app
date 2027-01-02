@@ -59,7 +59,10 @@ export function useBookPlace({
     void (async () => {
       for (;;) {
         const place = bookPlace(book.chapters, chapterId, counts);
-        if (place) return setFound({ asked, place });
+        if (place) {
+          const { start, total } = place;
+          return setFound((was) => (was && was.asked === asked && was.place.start === start && was.place.total === total ? was : { asked, place }));
+        }
         const next = nextToCount(book.chapters, chapterId, counts);
         if (!next) return;
         const text = await client.fetchQuery({ ...chapterTextQuery(ds, mock, bridgeId, seriesId, next), staleTime: Infinity }).catch(() => null);

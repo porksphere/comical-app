@@ -195,9 +195,17 @@ hold it together:
   (`UIView.reservedRegions`, iOS 27.1, through the local module `modules/reserved-regions` and
   `useOcclusions`) the page is cleared of exactly that (`clearOf`): the edge that clears it by
   least is moved, by what takes the type out from under it and no more (half the first line's
-  leading may lie under), and a folio in its band is drawn in from both sides. Each page carries its folios, the
+  leading may lie under). What is cleared is the hardware, a region's frame less its `margins`:
+  those are room for touches, fifteen points a side on a device, and a page set around them
+  started a line and a half low. The folios do not move with the rows: a head or a foot is short
+  and centred, stays where it was set, and is drawn in from both sides where the hardware lies in
+  its band. What the system reports while the reader's bars are up is held back until they go
+  (`OcclusionReporter`): its status bar counts as covering the page too, and a page set around
+  that was set anew, and pictured anew for the curl, each time the bars came and went. Each page carries its folios, the
   chapter's name over the rows and the page's number under them, drawn by the document so that
-  they turn with the page. The name is put away while the reader's bar is over it (`chrome`);
+  they turn with the page. The name is put away while the reader's bar is over it (`chrome`),
+  except under the system's bar on iOS, which for prose carries no title and so has nothing to
+  say twice: the name on the page stays, between the bar's items;
   "Page count when hidden" turns both off.
 - **There is no bottom chrome.** A page of prose is not scrubbed through and carries its own
   number, so neither the navigator nor the page count is drawn over it. Where the read stands is
@@ -214,6 +222,13 @@ hold it together:
   count. Every count carries the layout it was made on (`stamp`): one made before a change of
   size or type is of other pages and is dropped. A picture not yet loaded is counted at no height,
   so a book with plates may be a page out until its chapters have been opened.
+- **The copy that is pictured does one thing at a time.** A picture is of what the web view has on
+  screen (`afterScreenUpdates` off), so one taken while it was still drawing a chapter set anew, or
+  busy counting another, was of the page it showed before: the curl then turned to the page
+  already read, and the real one popped in when it landed. Setting anew, counting and picturing go
+  through one line in the pager (`inLine`), a new layout is given two frames to reach the screen
+  before the first picture of it (`settled`), and renumbering (`reader.book`) moves no page. A
+  document still loading when the layout changed is told it as it comes ready (`catchUp`).
 - **A chapter is a document of its own, and the turn between two is still a page turned.** A
   chapter's pages are counted only once it is laid out, so chapters are not stitched into one run:
   each has its own document and its own pane, mounted anew (`paneKey`). What joins them is one

@@ -89,6 +89,9 @@ export const TextReaderPane = forwardRef<
      *  turn off either end then lands on their page in this pane (see `TextReader`). */
     before?: TextNeighbour | null;
     after?: TextNeighbour | null;
+    /** The bar over the page has no title of its own (the system's, which prose gives none): the
+     *  name at the head of the page stays when the bars come up. */
+    headStays?: boolean;
     /** The book the chapter is of, where it is one published whole: its pages are numbered as the
      *  book's once the book is counted. A chapter released on its own has none. */
     book?: BookChapters | null;
@@ -134,6 +137,7 @@ export const TextReaderPane = forwardRef<
     before,
     after,
     book,
+    headStays = false,
     onCrossed,
     onDrawn,
     onSkipChapter,
@@ -370,7 +374,7 @@ export const TextReaderPane = forwardRef<
           onCross={onCross}
           onSelecting={onSelecting}
           marks={marks}
-          chrome={chromeVisible}
+          chrome={chromeVisible && !headStays}
           onPick={onPick}
           onMarkTap={onMarkTap}
         />

@@ -41,7 +41,9 @@ final class ReservedRegionsView: ExpoView {
     guard window != nil, #available(iOS 27.1, tvOS 27.1, *) else {
       return
     }
-    let frames = reservedRegions(kind: .occlusion).map { $0.frame }
+    // A region's frame holds room around the hardware that keeps touches clear of it (`margins`):
+    // what covers the page is the frame without it.
+    let frames = reservedRegions(kind: .occlusion).map { $0.frame.inset(by: $0.margins) }
     var flat = [Double(bounds.width), Double(bounds.height)]
     for frame in frames {
       flat.append(contentsOf: [Double(frame.minX), Double(frame.minY), Double(frame.width), Double(frame.height)])

@@ -203,6 +203,28 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
     });
   }, []);
   const counting = useRef(new Map<number, (columns: number | null) => void>());
+  // The copy that is pictured does one thing at a time: a picture is of what it has on screen, and
+  // one taken while it was still setting the chapter anew, or counting another, was of the page
+  // it showed before.
+  const line = useRef<Promise<unknown>>(Promise.resolve());
+  const inLine = useCallback(<T,>(work: () => Promise<T>): Promise<T> => {
+    const next = line.current.then(work, work);
+    line.current = next.catch(() => undefined);
+    return next;
+  }, []);
+  /** Two frames on from whatever a web view was last told: what it drew of that has been shown. */
+  const settled = useCallback((view: WebView<object> | null, within: number) => {
+    return new Promise<void>((resolve) => {
+      if (!view) return resolve();
+      const token = ++tokens.current;
+      const done = () => {
+        if (waiting.current.delete(token)) resolve();
+      };
+      waiting.current.set(token, done);
+      setTimeout(done, within);
+      view.injectJavaScript(readerCall('drawn', token));
+    });
+  }, []);
   const understudyReady = useRef<{ promise: Promise<void>; resolve: () => void } | null>(null);
   const whenUnderstudyReady = useCallback(() => {
     if (!understudyReady.current) {
@@ -214,13 +236,24 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   }, []);
 
   const sent = useRef({ layout, curls });
+  // What each document was built with: one not yet loaded when the layout changed never heard.
+  const [built] = useState(sent.current);
+  const catchUp = useCallback(
+    (view: WebView<object> | null) => {
+      if (sent.current.layout === built.layout && sent.current.curls === built.curls) return;
+      view?.injectJavaScript(readerCall('set', { ...sent.current.layout, hostTurns: sent.current.curls }));
+    },
+    [built],
+  );
   useEffect(() => {
     if (sent.current.layout === layout && sent.current.curls === curls) return;
     sent.current = { layout, curls };
     const call = readerCall('set', { ...layout, hostTurns: curls });
     web.current?.injectJavaScript(call);
     understudy.current?.injectJavaScript(call);
-  }, [layout, curls]);
+    // Ahead of the pictures the curl takes anew: the chapter set anew is on screen first.
+    if (understudy.current) void inLine(() => settled(understudy.current, PICTURE_MS));
+  }, [layout, curls, inLine, settled]);
 
   // Before the curl's own effects: the copy that is pictured has its marks by the time the
   // pictures of it are taken again.
@@ -234,18 +267,19 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   }, [marks]);
 
   const picture = useCallback(
-    async (page: number): Promise<SkImage | null> => {
-      if (!takePicture) return null;
-      await Promise.race([whenUnderstudyReady().promise, new Promise((done) => setTimeout(done, PICTURE_MS))]);
-      const asked = page - lead.current;
-      if ((await ask(understudy.current, asked, PICTURE_MS)) !== asked) return null;
-      // A frame more than the document's own two: the picture is of what has reached the screen.
-      await new Promise((done) => requestAnimationFrame(done));
-      const tag = understudyBox.current ? findNodeHandle(understudyBox.current) : null;
-      if (tag == null) return null;
-      return imageOf(await takePicture(tag).catch(() => null));
-    },
-    [ask, whenUnderstudyReady],
+    (page: number): Promise<SkImage | null> =>
+      inLine(async () => {
+        if (!takePicture) return null;
+        await Promise.race([whenUnderstudyReady().promise, new Promise((done) => setTimeout(done, PICTURE_MS))]);
+        const asked = page - lead.current;
+        if ((await ask(understudy.current, asked, PICTURE_MS)) !== asked) return null;
+        // A frame more than the document's own two: the picture is of what has reached the screen.
+        await new Promise((done) => requestAnimationFrame(done));
+        const tag = understudyBox.current ? findNodeHandle(understudyBox.current) : null;
+        if (tag == null) return null;
+        return imageOf(await takePicture(tag).catch(() => null));
+      }),
+    [ask, inLine, whenUnderstudyReady],
   );
   const show = useCallback(
     async (page: number) => {
@@ -258,22 +292,26 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
 
   // Counted by the copy nobody reads where there is one, so the page being read is not held up.
   const count = useCallback(
-    async (blocks: TextBlock[]) => {
-      if (curls) await Promise.race([whenUnderstudyReady().promise, new Promise((done) => setTimeout(done, PICTURE_MS))]);
-      const view = (curls && understudy.current) || web.current;
-      return new Promise<number | null>((resolve) => {
-        if (!view) return resolve(null);
-        const token = ++tokens.current;
-        const done = (columns: number | null) => {
-          if (!counting.current.delete(token)) return;
-          resolve(columns);
-        };
-        counting.current.set(token, done);
-        setTimeout(() => done(null), COUNT_MS);
-        view.injectJavaScript(readerCall('count', token, blocks));
+    (blocks: TextBlock[]) => {
+      const ask = (view: WebView<object> | null) =>
+        new Promise<number | null>((resolve) => {
+          if (!view) return resolve(null);
+          const token = ++tokens.current;
+          const done = (columns: number | null) => {
+            if (!counting.current.delete(token)) return;
+            resolve(columns);
+          };
+          counting.current.set(token, done);
+          setTimeout(() => done(null), COUNT_MS);
+          view.injectJavaScript(readerCall('count', token, blocks));
+        });
+      if (!curls) return ask(web.current);
+      return inLine(async () => {
+        await Promise.race([whenUnderstudyReady().promise, new Promise((done) => setTimeout(done, PICTURE_MS))]);
+        return ask(understudy.current ?? web.current);
       });
     },
-    [curls, whenUnderstudyReady],
+    [curls, inLine, whenUnderstudyReady],
   );
 
   const corners = useViewportCorners(layout.width, layout.height);
@@ -351,6 +389,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
             // Marked since the document was built: it opened with the marks of then.
             web.current?.injectJavaScript(readerCall('marks', latestMarks.current));
             web.current?.injectJavaScript(readerCall('book', numbered.current));
+            catchUp(web.current);
             place(message);
             onReady({ page: message.page, pages: message.pages, columns: message.columns, stamp: message.stamp });
             break;
@@ -417,6 +456,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
                 if (message?.type === 'ready') {
                   understudy.current?.injectJavaScript(readerCall('marks', latestMarks.current));
                   understudy.current?.injectJavaScript(readerCall('book', numbered.current));
+                  catchUp(understudy.current);
                   whenUnderstudyReady().resolve();
                 } else if (message?.type === 'drawn') waiting.current.get(message.token)?.(message.page);
                 else if (message?.type === 'counted') counting.current.get(message.token)?.(message.stamp === layout.stamp ? message.columns : null);
