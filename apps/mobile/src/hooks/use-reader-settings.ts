@@ -28,6 +28,10 @@ export type PageLayout = 'single' | 'double' | 'auto';
 /** How the paged reader turns a page: the list sliding sideways, or the page curling over like
  *  paper (`components/reader/page-curl`). */
 export type PageTurn = 'slide' | 'curl';
+/** How a page of prose turns where pictures of the pages can be taken (`components/reader/
+ *  use-text-curl`): curling over like paper, the same with the paper's lighting toned down, or
+ *  sliding away as a flat sheet. The image reader's own is `PageTurn`. */
+export type TextPageTurn = 'curl' | 'soft' | 'slide';
 /** Pages warmed ahead of the one being read — any whole number from none to PREFETCH_AHEAD_MAX. */
 export type PrefetchAhead = number;
 export const PREFETCH_AHEAD_MIN = 0;
@@ -73,6 +77,7 @@ export type ReaderSettings = {
   textSpacing: TextSpacing;
   textJustify: boolean;
   textPaper: TextPaper;
+  textPageTurn: TextPageTurn;
 };
 
 const STORAGE_KEY = 'comical:readerSettings';
@@ -97,6 +102,7 @@ const DEFAULT_SETTINGS: ReaderSettings = {
   textSpacing: 'normal',
   textJustify: true,
   textPaper: 'auto',
+  textPageTurn: 'curl',
 };
 
 // Starts at DEFAULT_SETTINGS (also the pre-hydration value the web static export

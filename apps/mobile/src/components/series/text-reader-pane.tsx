@@ -363,7 +363,7 @@ export const TextReaderPane = forwardRef<
           text={text}
           start={startPlace ? { place: startPlace } : start === 'last' ? 'last' : { page: start, ...(startOf !== undefined && { of: startOf }) }}
           layout={layout}
-          turn={settings.pageTurn === 'curl' && !reduceMotion ? 'curl' : 'slide'}
+          turn={reduceMotion ? 'plain' : settings.textPageTurn}
           onReady={onReady}
           onPage={onPage}
           book={bookPlace}

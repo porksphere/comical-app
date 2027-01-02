@@ -13,6 +13,7 @@ import {
   type PageFit,
   type PageLayout,
   type PageTurn,
+  type TextPageTurn,
   type ReaderDirection,
   type SpreadFill,
   type TextFace,
@@ -112,8 +113,24 @@ export function useReaderSettingsForm(seriesKey: string | null, text = false): R
   ];
   // The curl is drawn by Skia from pictures of the pages on screen, which the web build can't take.
   const turn: ReaderSettingsField[] =
-    Platform.OS !== 'web'
-      ? [
+    Platform.OS === 'web'
+      ? []
+      : text
+        ? [
+            choice<TextPageTurn>({
+              key: 'page-turn',
+              section: 'turning',
+              label: 'Page turn',
+              value: settings.textPageTurn,
+              options: [
+                { value: 'curl', label: 'Curl' },
+                { value: 'soft', label: 'Soft curl' },
+                { value: 'slide', label: 'Slide' },
+              ],
+              onChange: (v) => set({ textPageTurn: v }),
+            }),
+          ]
+        : [
           choice<PageTurn>({
             key: 'page-turn',
             section: 'turning',
@@ -124,10 +141,9 @@ export function useReaderSettingsForm(seriesKey: string | null, text = false): R
               { value: 'curl', label: 'Curl' },
             ],
             onChange: (v) => set({ pageTurn: v }),
-            disabled: !text && !paged,
+            disabled: !paged,
           }),
-        ]
-      : [];
+        ];
   if (text) {
     return [
       {

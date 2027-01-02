@@ -20,6 +20,7 @@ import {
 import { readPicture } from '@/components/reader/text-curl-picture';
 import { useTextCurl } from '@/components/reader/use-text-curl';
 import { useViewportCorners } from '@/components/reader/viewport-corners';
+import type { TextPageTurn } from '@/hooks/use-reader-settings';
 
 import { SelectionMenuView } from '../../../modules/selection-menu';
 import WebViewPicture from '../../../modules/web-view-picture';
@@ -71,9 +72,10 @@ export type TextPagerProps = {
   /** Read once, when the chapter is first laid out. */
   start: TextStart;
   layout: TextChapterLayout;
-  /** How a page turns: sliding across, or curling over like paper. The curl is drawn from pictures
-   *  of the pages; where none can be taken (the web build, Reduce Motion) the pages slide. */
-  turn: 'slide' | 'curl';
+  /** How a page turns: one of the turns drawn from pictures of the pages (the curl, the curl toned
+   *  down, the page sliding away as a sheet), or `plain`, the document moving its own columns across.
+   *  Where no pictures can be taken (the web build) every turn is the plain one. */
+  turn: TextPageTurn | 'plain';
   /** Laid out, and first drawn: where it opened, and how many pages the chapter came to. */
   onReady: (at: TextPagerAt) => void;
   /** Now at another page, or laid out anew to another count. */
@@ -131,7 +133,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   const understudy = useRef<WebView<object>>(null);
   const understudyBox = useRef<ViewInstance>(null);
   const vertical = text.writingMode === 'vertical';
-  const curls = turn === 'curl' && !!takePicture;
+  const curls = turn !== 'plain' && !!takePicture;
   // Built once: the document lays itself out again when told to (`set`), where a new document
   // would be a blank frame and the chapter built over.
   const [html] = useState(() =>
@@ -324,6 +326,7 @@ export const TextPager = forwardRef<TextPagerHandle, TextPagerProps>(function Te
   );
   const curl = useTextCurl({
     on: curls,
+    style: turn === 'plain' ? 'curl' : turn,
     enabled: curls && !selecting,
     width: layout.width,
     height: layout.height,

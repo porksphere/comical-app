@@ -25,6 +25,8 @@ export type LandedTurn = {
   fromKey: string;
   toKey: string;
   frame: CurlFrame;
+  /** A slide's own measure of where it landed (`page-slide`): a curl has none. */
+  t?: number;
   /** Which arming it was (`armSeq` in the hook): a turn armed after it takes over from it. */
   seq: number;
 };
@@ -58,6 +60,7 @@ export function PageCurl({
   width,
   height,
   screentone = true,
+  soft = false,
 }: {
   pictures: SharedValue<StagedPicture[]>;
   armed: SharedValue<string>;
@@ -71,6 +74,8 @@ export function PageCurl({
   height: number;
   /** The curl's shadows as screentone (pages of pictures) or soft (pages of type). */
   screentone?: boolean;
+  /** The curl toned down (`page-curl-shader`): the prose reader's Soft curl. */
+  soft?: boolean;
 }) {
   const density = PixelRatio.get();
   // The pictures are looked up inline, not through a helper: a derived value follows the shared
@@ -99,6 +104,7 @@ export function PageCurl({
       l ? l.frame : shape ? frame.value : FLAT,
       density,
       screentone,
+      soft,
     );
   });
   const shown = useDerivedValue(() => ((landed.value || armed.value !== '') && from.value && to.value ? 1 : 0));

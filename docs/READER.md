@@ -315,10 +315,36 @@ passage: where it starts and ends, and its words.
 
 ### The curl over text turns pictures of a second copy of the chapter
 
-The page turn is the one setting the two readers share, and the curl is the same curl: `PageCurl`,
-its geometry and its drag, with one thing taken out. **The curl's shadows are screentone only over
-pictures.** Dots on a page of type read as dirt, so over text the same shade is laid on evenly (the
-effect's `screentone` uniform; not `shade`, which also takes the outline and the turn's fade).
+The curl is the same curl as the image reader's: `PageCurl`, its geometry and its drag, with one
+thing taken out. **The curl's shadows are screentone only over pictures.** Dots on a page of type
+read as dirt, so over text the same shade is laid on evenly (the effect's `screentone` uniform; not
+`shade`, which also takes the outline and the turn's fade).
+
+**Prose has its own page turn setting** (`textPageTurn`, Reader settings → Page turn, native only),
+apart from the image reader's, with three turns. All three are the one turn — the same pictures,
+the same machine, the same drag and the same hold where it landed (`useTextCurl`'s `style`) — drawn
+three ways:
+
+- **Curl** is the curl above.
+- **Soft curl** is that curl with the stage lighting taken out (the effect's `soft` uniform): the
+  leaf's back is the page's own ground, read off its top margin and a shade off it, in place of white
+  paper with the type showing through, and the shadows, the light on the roll and the outline are a
+  fraction of what they are. On a black page the curl's back is a sheet of white paper; the soft
+  curl's is the page.
+- **Slide** is the page leaving as a flat sheet and uncovering the next (`page-slide.ts`,
+  `page-slide-shader.ts`, `page-slide-view.tsx`). Its figures are measured off the system's own book
+  reader, frame by frame, and are listed at the top of the effect: how far the page beneath is set
+  back and how it is dimmed, how the sheet's ground is lifted off black, its hairline, its round
+  trailing corners (the display's). The sheet follows the finger one for one; let go, it closes on
+  its end as a spring with no bounce does, carrying on at the finger's pace (`slideSettle`). The
+  whole screen is one sheet, two pages on it or one, so the machine is told there is one page to a
+  screen. Nothing of the sheet's lift, hairline, shadow or corners is drawn with it at rest over the
+  page: the effect comes up over the page and goes again with nothing to see, as the curl's does.
+  Light paper has no black to lift off, so there the sheet casts a soft shadow instead; that half
+  is not measured, it is drawn to match.
+
+Reduce Motion, and anywhere no pictures can be taken, turns the document's own way (`turn: 'plain'`
+to `TextPager`), whatever the setting says.
 
 The curl turns pictures, and a web view gives a picture only of what it is showing. So the page
 turned TO has to be showing somewhere before the turn. It is not shown in the web view being read:
