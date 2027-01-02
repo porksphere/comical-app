@@ -13,7 +13,8 @@ export function useSavedItemKinds(collection: string | null): KindsPresent {
     ...collectionItemsQuery(ds, mock, collection ? { collection } : {}),
     select: (items) => {
       const present = { series: collection === null, chapter: false, page: false };
-      for (const item of items ?? []) present[item.type] = true;
+      // A marked passage is the reader's to show, over the text it was marked in.
+      for (const item of items ?? []) if (item.type !== 'passage') present[item.type] = true;
       return present;
     },
   });

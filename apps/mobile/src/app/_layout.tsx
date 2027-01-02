@@ -273,6 +273,7 @@ function RootNavigation() {
           <Stack.Screen name="add-registry" options={settingsScreen('Add registry')} />
           <Stack.Screen name="diagnostics" options={settingsScreen('Diagnostics')} />
           <Stack.Screen name="gesture-trace" options={settingsScreen('Gesture trace')} />
+          <Stack.Screen name="text-page-test" options={settingsScreen('Text page test')} />
           <Stack.Screen name="downloads" options={settingsScreen('Downloads')} />
           <Stack.Screen name="series-downloads" options={settingsScreen('Downloads')} />
           <Stack.Screen name="storage" options={settingsScreen('Storage')} />

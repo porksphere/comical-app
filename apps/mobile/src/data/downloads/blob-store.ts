@@ -29,6 +29,11 @@ export function uriFor(relPath: string): string {
   return fileFor(relPath).uri;
 }
 
+/** What a stored file holds, as text: a downloaded chapter of text is read, not handed to an image. */
+export function readBlobText(uri: string): Promise<string> {
+  return new File(uri).text();
+}
+
 /** Ensure a file's parent directory exists, returning the `File` handle. */
 function prepared(relPath: string): File {
   const file = fileFor(relPath);

@@ -26,7 +26,7 @@ import { isDesktopPointer, keepZoomLevel } from '@/components/reader/desktop-zoo
 import { isTypingTarget } from '@/lib/key-hold';
 import { claimReaderScope, isKey, keyActionOf } from '@/lib/keybindings';
 import { TAB_KEY_ACTIONS } from '@/lib/keymap';
-import { ReaderToolbar, TRAILING_SLOT_W } from '@/components/reader/reader-toolbar';
+import { CONTROL_W, ReaderToolbar, TRAILING_SLOT_W } from '@/components/reader/reader-toolbar';
 import { ZOOM_CONTROL_W, ZoomControl, useZoomControlShown } from '@/components/reader/zoom-control';
 import { CollectPageControl, CollectPageShortcut } from '@/components/reader/collect-page-control';
 import { SettingsControl } from '@/components/reader/settings-panel';
@@ -39,7 +39,7 @@ import { TopBarSwitch } from '@/components/top-bar-switch';
 import { openedByZoom } from '@/components/zoom-source';
 import { Spacing } from '@/constants/theme';
 import { warmPageImages } from '@/data/warm-pages';
-import { chapterPagesQuery } from '@/data/queries';
+import { chapterPagesQuery, chapterTextQuery } from '@/data/queries';
 import { useDataSource, useMockActive } from '@/data/source';
 import { DIRECT_CHAPTER_ID } from '@/data/types';
 import { useChapterReconcile } from '@/hooks/use-chapter-reconcile';
@@ -47,8 +47,8 @@ import { NATIVE_HEADER } from '@/hooks/use-native-header';
 import { useReaderSettings, useFitOverride } from '@/hooks/use-reader-settings';
 import { useResolvedAsset } from '@/hooks/use-resolved-asset';
 import { useIsDesktop } from '@/hooks/use-responsive';
-import { useActiveColorScheme } from '@/hooks/use-theme';
-import { getAdjacentChapter } from '@/lib/chapter-order';
+import { useActiveColorScheme, useTheme } from '@/hooks/use-theme';
+import { chaptersAsRead, getAdjacentChapter } from '@/lib/chapter-order';
 import { useHidesNativeTabBar } from '@/lib/native-tab-bar';
 import { ScreenStatusBar } from '@/lib/status-bar';
 import { LinkAppleZoomTarget, useRouter } from '@/lib/nav';
@@ -89,6 +89,11 @@ import {
   zoomThrowSpeed,
 } from '@/components/series/page-motion';
 import { ReaderPane, type ReaderPaneHandle, WARM_BEHIND } from '@/components/series/reader-pane';
+import { KeepScreenAwake } from '@/components/reader/keep-awake';
+import { paperIsDark, paperOf } from '@/components/reader/text-type';
+import { TextReader } from '@/components/series/text-reader';
+import { ContentsControl, ReaderContents } from '@/components/reader/reader-contents';
+import { useOverlay } from '@/components/overlay/overlay';
 import {
   NO_SEGMENTS,
   type ReadTarget,
@@ -231,9 +236,12 @@ export function SeriesReaderPage({
     chapters,
     kept,
     inLibrary,
+    resume,
     target,
     targetChapterId,
+    content,
     pages: chapterPages,
+    text,
     refetch,
     series,
     error,
@@ -275,6 +283,64 @@ export function SeriesReaderPage({
     [nextChapter, prevChapter],
   );
 
+  // What the reader marked in this book, listed: a passage picked is read where it stands, in
+  // this chapter or by opening its own at that point.
+  const { openDialog } = useOverlay();
+  const openPassage = useCallback(
+    (passage: { chapterId: string; chapterName?: string; from: { block: number; offset: number } }) => {
+      if (passage.chapterId === targetChapterId) {
+        paneRef.current?.goToPlace?.(passage.from);
+        return;
+      }
+      const listed = chapters?.find((c) => c.id === passage.chapterId);
+      setJumpNonce((n) => n + 1);
+      setOverride({ chapterId: passage.chapterId, chapterName: listed?.name ?? passage.chapterName, start: 0, place: passage.from });
+    },
+    [chapters, targetChapterId],
+  );
+  // The book's contents, from the reader: its chapters as they are read and, for prose, what the
+  // reader marked. A chapter picked is opened at its start, as one picked from the details is.
+  const contents = useMemo(
+    () => (chapters && !sequence && !isDirect ? chaptersAsRead(chapters, currentChapter ?? null, getPreferredGroup(), kept) : []),
+    [chapters, sequence, isDirect, currentChapter, kept],
+  );
+  const hasContents = contents.length > 0 && !!bridgeId && !!id;
+  const contentsTitle = series?.title ?? title ?? '';
+  const proseContents = content === 'text';
+  const openSaved = useCallback(
+    (item: { type: 'chapter' | 'page'; chapterId: string; chapterName?: string; pageIndex?: number }) => {
+      if (item.type === 'chapter' && item.chapterId === targetChapterId) return;
+      const listed = chapters?.find((c) => c.id === item.chapterId);
+      setJumpNonce((n) => n + 1);
+      setOverride({
+        chapterId: item.chapterId,
+        chapterName: listed?.name ?? item.chapterName,
+        start: item.type === 'page' ? (item.pageIndex ?? 0) : 0,
+        picked: true,
+      });
+    },
+    [chapters, targetChapterId],
+  );
+  const openContents = useCallback(() => {
+    if (!bridgeId || !id) return;
+    openDialog(
+      () => (
+        <ReaderContents
+          title={contentsTitle}
+          chapters={contents}
+          currentId={targetChapterId}
+          onOpenChapter={(chapter) => {
+            setJumpNonce((n) => n + 1);
+            setOverride({ chapterId: chapter.id, chapterName: chapter.name, start: 0, picked: true });
+          }}
+          saved={{ bridgeId, seriesId: id, onOpen: openSaved }}
+          passages={proseContents ? { bridgeId, seriesId: id, onOpen: openPassage } : undefined}
+        />
+      ),
+      { accessibilityLabel: 'Contents' },
+    );
+  }, [openDialog, bridgeId, id, contents, contentsTitle, targetChapterId, proseContents, openPassage, openSaved]);
+
   // ── Stitching: the reader's window ───────────────────────────────────────
   // Adjacent chapters' page lists, subscribed eagerly (cache-first; a list is just URLs) so the
   // reader can stitch them into ONE flat list — crossing a chapter boundary is then an ordinary
@@ -285,7 +351,11 @@ export function SeriesReaderPage({
   // page you are about to reach, and why they needed sentinels and buttons to do what scrolling
   // should. The native readers are LegendLists that anchor on the item; the web ones hold the page
   // on screen by key themselves.
-  const stitched = !isDirect && !sequence;
+  // A chapter of prose is one run of pages, counted only once it is laid out: it stands alone, and
+  // a turn past its end lands on the next one's first page, and that chapter then opens under it
+  // (see TextReader).
+  const isText = content === 'text';
+  const stitched = !isDirect && !sequence && content === 'pages';
   // The level the desktop zoom keeps lasts across page turns and chapters, but not out of the
   // reader.
   useEffect(() => () => keepZoomLevel(1), []);
@@ -322,6 +392,43 @@ export function SeriesReaderPage({
     ...chapterPagesQuery(ds, mock, bridgeId ?? '', id ?? '', nextChapter?.id ?? ''),
     enabled: stitched && !!id && !!nextChapter,
   });
+  // A chapter of prose's neighbours, asked for as eagerly and for the same reason: the turn past
+  // its end is a turn onto a page of theirs, which has to be here to be turned to.
+  const { data: prevText } = useQuery({
+    ...chapterTextQuery(ds, mock, bridgeId ?? '', id ?? '', prevChapter?.id ?? ''),
+    enabled: isText && !!id && prevChapter?.content === 'text',
+  });
+  const { data: nextText } = useQuery({
+    ...chapterTextQuery(ds, mock, bridgeId ?? '', id ?? '', nextChapter?.id ?? ''),
+    enabled: isText && !!id && nextChapter?.content === 'text',
+  });
+  // Only a neighbour set as this chapter is: its page here is the page its own pane opens on.
+  const bookTitle = series?.title ?? title ?? id ?? 'Reader';
+  const writingMode = text?.writingMode;
+  const languageCode = text?.languageCode;
+  const prevName = prevChapter?.name;
+  const nextName = nextChapter?.name;
+  // A chapter of a book published whole is numbered through the book (see `useBookPlace`).
+  const bookOf = content === 'text' ? currentChapter?.book : undefined;
+  const textBook = useMemo(() => {
+    if (!bookOf) return null;
+    const parts = contents.filter((c) => c.book === bookOf && c.content === 'text').map((c) => c.id);
+    return parts.length > 1 ? { key: bookOf, chapters: parts } : null;
+  }, [bookOf, contents]);
+  const textBefore = useMemo(
+    () =>
+      isText && prevText && prevText.writingMode === writingMode && prevText.languageCode === languageCode
+        ? { blocks: prevText.blocks, title: prevName || bookTitle }
+        : null,
+    [isText, prevText, writingMode, languageCode, prevName, bookTitle],
+  );
+  const textAfter = useMemo(
+    () =>
+      isText && nextText && nextText.writingMode === writingMode && nextText.languageCode === languageCode
+        ? { blocks: nextText.blocks, title: nextName || bookTitle }
+        : null,
+    [isText, nextText, writingMode, languageCode, nextName, bookTitle],
+  );
 
   const { goBack, routeBackHeld, leaveOnce, hasLeft } = usePageLeave({ depth, onPopLayer });
   // ── The ZOOM: how this page arrives and leaves ───────────────────────────────────────────────
@@ -464,7 +571,9 @@ export function SeriesReaderPage({
 
   // Ready to read: the target's own pages (and, stitched, the window built from them in the same
   // render).
-  const readerReady = !!target && !!pages && (!stitched || segments.length > 0);
+  const pagesReady = !!target && !!pages && (!stitched || segments.length > 0);
+  const textReady = !!target && !!text;
+  const readerReady = isText ? textReady : pagesReady;
 
   // What the reader side has to render, and WHEN it got it. A flash on the first reveal is a
   // question about ordering — whether the reader becomes the visible side before it has pages, and
@@ -1259,6 +1368,7 @@ export function SeriesReaderPage({
   useChapterReconcile(bridgeId, id, sequence ? undefined : (visiblePage?.chapterId ?? target?.chapterId), pages);
 
   const scheme = useActiveColorScheme();
+  const textPaper = paperOf(settings.textPaper, scheme, useTheme());
   // Sequence mode: the visible ENTRY names the series.
   const seriesTitle = sequence
     ? (visibleSequenceEntry?.seriesTitle ?? series?.title ?? 'Reader')
@@ -1343,10 +1453,12 @@ export function SeriesReaderPage({
             // with the scroller still, it raced each drag to the right for the touch.
             fullScreenGestureEnabled: false,
             // The chapter, as plain text: the system's scroll edge is left on to back it, since
-            // text, unlike the glass items, does not read over any page by itself.
-            title: readerBarSubtitle || readerBarTitle,
+            // text, unlike the glass items, does not read over any page by itself. A page of prose
+            // already has the chapter's name at its head, which stays in sight under the items.
+            title: isText ? '' : readerBarSubtitle || readerBarTitle,
             headerBlurEffect: 'none',
-            headerTintColor: '#fff',
+            // A chapter of prose is a page in the app's own colours, light or dark.
+            headerTintColor: isText && !paperIsDark(settings.textPaper, scheme) ? '#000' : '#fff',
             // The bar comes and goes with the chrome, never with the scroll (see SLIDE_AWAY_BAR).
             unstable_nativeProps: { headerConfig: { minimizationBehavior: 'never' } },
           }}
@@ -1371,9 +1483,11 @@ export function SeriesReaderPage({
           sourceUrlOf={sourceUrlOf}
           pagesOnScreen={pagesOnScreen}
           seriesKey={seriesKey}
+          text={isText}
           barShown={chromeVisible}
           onHoldChrome={holdChrome}
           onPress={showChrome}
+          onContents={hasContents ? openContents : undefined}
         />
       </>
     ) : null;
@@ -1388,6 +1502,7 @@ export function SeriesReaderPage({
             style={backPersistStyle}
             touchable={chromeVisible}
             onPress={backStepsHome ? leaveReaderForDetails : closeLayer}
+            readerColor={isText ? textPaper.color : undefined}
           />
         )
       }
@@ -1398,7 +1513,7 @@ export function SeriesReaderPage({
           // chevron above is the back button. Its auto-hide rides `visible`.
           <View nativeID={`${chromeId}-bar`} pointerEvents="box-none">
             <CollectPageShortcut
-              enabled={IS_WEB && isTop}
+              enabled={IS_WEB && isTop && !isText}
               bridgeId={pageAction ? pageAction.bridgeId : bridgeId}
               seriesId={pageAction ? pageAction.seriesId : id}
               seriesTitle={pageAction ? pageAction.seriesTitle : seriesTitle}
@@ -1415,11 +1530,17 @@ export function SeriesReaderPage({
               visible={chromeVisible}
               onBack={goBack}
               hideBack
-              trailingWidth={zoomControlShown ? TRAILING_SLOT_W + Spacing.two + ZOOM_CONTROL_W : undefined}
+              paper={isText ? textPaper : undefined}
+              trailingWidth={
+                TRAILING_SLOT_W +
+                (hasContents && !isText ? CONTROL_W + Spacing.two : 0) +
+                (zoomControlShown ? Spacing.two + ZOOM_CONTROL_W : 0)
+              }
               right={
                 <>
                   {zoomControlShown && <ZoomControl onPress={showChrome} />}
-                  <CollectPageControl
+                  {hasContents ? <ContentsControl onPress={openContents} color={isText ? textPaper.color : undefined} /> : null}
+                  {isText ? null : <CollectPageControl
                     bridgeId={pageAction ? pageAction.bridgeId : bridgeId}
                     seriesId={pageAction ? pageAction.seriesId : id}
                     seriesTitle={pageAction ? pageAction.seriesTitle : seriesTitle}
@@ -1430,10 +1551,10 @@ export function SeriesReaderPage({
                     sourceUrlOf={sourceUrlOf}
                     pagesOnScreen={pagesOnScreen}
                     onPress={showChrome}
-                  />
+                  />}
                   {/* Held up while the menu is open: it is anchored to the gear, and the
                       toolbar fading out from under it would leave it pointing at nothing. */}
-                  <SettingsControl seriesKey={seriesKey} onOpenChange={holdChrome} />
+                  <SettingsControl seriesKey={seriesKey} text={isText} onOpenChange={holdChrome} color={isText ? textPaper.color : undefined} />
                 </>
               }
             />
@@ -1453,7 +1574,7 @@ export function SeriesReaderPage({
           iOS re-lay the bars out from the window's root controller only, so leaving a reader that
           had opted out left the details on a horizontal bar until something else re-laid them out. */}
       <ScreenStatusBar
-        style={settings.mode === 'paged' ? (scheme === 'dark' ? 'light' : 'dark') : 'light'}
+        style={isText ? (paperIsDark(settings.textPaper, scheme) ? 'light' : 'dark') : settings.mode === 'paged' ? (scheme === 'dark' ? 'light' : 'dark') : 'light'}
         hidden={!chromeVisible}
       />
 
@@ -1515,12 +1636,62 @@ export function SeriesReaderPage({
             </>
           ) : !readerReady ? (
             <>
-              <View style={styles.centerFill}>
-                <ThemedText style={styles.loadingText}>Loading…</ThemedText>
+              {/* A chapter of prose waits on its paper, not on the black a page of pictures is set
+                  against: black, then a white page, was a flash at every chapter opened. */}
+              <View style={[styles.centerFill, isText && { backgroundColor: textPaper.background }]}>
+                <ThemedText style={[styles.loadingText, isText && { color: textPaper.color }]}>Loading…</ThemedText>
               </View>
               {dimOverlays}
             </>
-          ) : (
+          ) : isText ? (
+            textReady && target.chapterId ? (
+            <>
+            {/* Out here, not in the pane, which is mounted anew for every chapter: the screen is
+                held awake across the turn from one to the next. */}
+            {settings.keepAwake ? <KeepScreenAwake /> : null}
+            <TextReader
+              paneKey={`${target.chapterId}:${jumpNonce}`}
+              ref={paneRef}
+              before={textBefore}
+              after={textAfter}
+              book={textBook}
+              headStays={NATIVE_HEADER}
+              text={text}
+              start={target.start}
+              startPlace={target.place}
+              // The history's count is the one its page was noted against, on whatever screen.
+              startOf={resume?.chapterId === target.chapterId ? resume.pageCount : undefined}
+              width={width}
+              height={height}
+              bridgeId={bridgeId}
+              seriesId={id}
+              seriesTitle={seriesTitle}
+              seriesCover={series?.cover}
+              seriesCoverForm={series?.coverForm}
+              seriesReadingDirection={series?.readingDirection}
+              chapterId={target.chapterId}
+              chapterName={target.chapterName}
+              picked={!!target.picked}
+              hasPrevChapter={!!prevChapter}
+              hasNextChapter={!!nextChapter}
+              onCrossChapter={goAdjacentChapter}
+              onSkipChapter={(delta) => {
+                showChrome();
+                goAdjacentChapter(delta, 'first');
+              }}
+              chromeVisible={chromeVisible}
+              onToggleChrome={toggleChrome}
+              onShowChrome={showChrome}
+              onHoldChrome={holdChrome}
+              // Held like a zoomed page: the drag that moves a selection's ends is not the swipe away.
+              onSelecting={setReaderZoomed}
+              overlay={dimOverlays}
+              inLibrary={inLibrary}
+              keyboard={isTop}
+            />
+            </>
+            ) : null
+          ) : !pagesReady ? null : (
             <ReaderPane
               onVisiblePage={setVisiblePage}
               // Stitched, the pane is keyed by the RUN (plus the explicit-jump nonce), so a boundary

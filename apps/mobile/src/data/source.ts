@@ -4,8 +4,8 @@
  * Screens call `useDataSource()` and never import `api.ts` or `mock.ts`
  * directly. Mock data is reachable in exactly two cases, both compiled out of
  * a real production build:
- *   - `__DEV__` + the "Use mock data" toggle in Settings (persisted locally,
- *     dev builds only).
+ *   - `TRIAL_BUILD` (a dev build, or a pull request's own build) + the "Use mock
+ *     data" toggle in Settings (persisted locally).
  *   - `EXPO_PUBLIC_COMICAL_DEMO_MODE=1`, set only by the GitHub Pages preview
  *     workflow (no backend to reach from static hosting) — see
  *     `components/demo-banner.tsx` for the accompanying "sample data" banner.
@@ -22,6 +22,7 @@ import { seriesListSchema } from '@comical/contract';
 import { logDiagnostic } from '@/lib/diagnostics';
 import { firstChapterInReadingOrder } from '@/lib/chapter-order';
 import { persisted$ } from '@/lib/observable';
+import { TRIAL_BUILD } from '@/lib/profiling';
 import * as api from './api';
 import { markProcessed } from './page-process';
 import { queryClient } from './query-client';
@@ -30,6 +31,7 @@ import { feedCounts } from './activity/feed-counts';
 import { getNotifyPrefsSync } from './activity/prefs';
 import { DIRECT_DOWNLOAD_CHAPTER_ID } from './downloads/constants';
 import { hubChapterPages } from './downloads/hub';
+import { readBlobText } from './downloads/blob-store';
 import { downloadedChapterPages, manifestChapterPages } from './downloads/index-cache';
 import type {
   ActivityEntry,
@@ -172,6 +174,24 @@ export interface DataSource {
     pages: api.ChapterPageRef[],
     signal?: AbortSignal,
   ): Promise<{ indices: number[]; repaired: number; stale: number }>;
+  /** The passages of one chapter's text the reader marked, in reading order. */
+  getChapterPassages(
+    bridgeId: string,
+    seriesId: string,
+    chapterId: string,
+    signal?: AbortSignal,
+  ): Promise<api.ApiCollectionPassageItem[]>;
+  /** Mark a passage (`range` is `block.offset-block.offset`), or change the note kept with one. */
+  collectPassage(
+    bridgeId: string,
+    seriesId: string,
+    chapterId: string,
+    range: string,
+    snapshot: api.PassageItemSnapshotBody,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /** Unmark a passage. */
+  uncollectPassage(bridgeId: string, seriesId: string, chapterId: string, range: string, signal?: AbortSignal): Promise<void>;
   /** Collect one page. Idempotent and merging — safe to repeat, and safe to send partially. */
   collectPage(
     bridgeId: string,
@@ -300,6 +320,8 @@ export interface DataSource {
    *  asks the bridge, which can take as long as a network timeout. `null` when nothing is saved. */
   getSavedSeriesList(bridgeId: string, seriesId: string, signal?: AbortSignal): Promise<SeriesListResult | null>;
   getChapterPages(bridgeId: string, seriesId: string, chapterId: string, signal?: AbortSignal): Promise<string[]>;
+  /** The blocks of a chapter listed with `content: 'text'`. Such a chapter is never asked for pages. */
+  getChapterText(bridgeId: string, seriesId: string, chapterId: string, signal?: AbortSignal): Promise<api.ApiChapterText>;
   getDirectPages(bridgeId: string, seriesId: string, signal?: AbortSignal): Promise<string[]>;
   /** Lazy fallback for a series' related-series rails when `getSeriesDetail` came back with
    *  `relatedGroupsDeferred: true` — see that field's doc in types.ts. */
@@ -478,6 +500,8 @@ function toChapterList(list: api.ApiChapter[]): SeriesListResult {
     ...(c.group !== undefined && { group: c.group }),
     ...(c.languageCode !== undefined && { languageCode: c.languageCode }),
     ...(c.pageCount !== undefined && { pageCount: c.pageCount }),
+    ...(c.content !== undefined && { content: c.content }),
+    ...(c.book !== undefined && { book: c.book }),
   }));
   // The Read label mirrors the Read button's target: the first chapter in reading
   // order (by number), not the raw array's first element (a newest-first layout the
@@ -584,6 +608,35 @@ function toPageThumbSource(t: api.ApiPageThumbnail | undefined): PageThumbSource
 /** A chapter's pages without the source: this device's download of it, else the paired computer's. */
 async function keptPages(bridgeId: string, seriesId: string, chapterId: string): Promise<string[] | undefined> {
   return (await downloadedChapterPages(bridgeId, seriesId, chapterId)) ?? (await hubChapterPages(bridgeId, seriesId, chapterId));
+}
+
+/** Whether what a kept file held is a chapter's text: a chapter of pictures has a picture there. */
+function asChapterText(value: unknown): api.ApiChapterText | undefined {
+  const text = value as Partial<api.ApiChapterText> | null;
+  return typeof text === 'object' && text !== null && Array.isArray(text.blocks) ? (text as api.ApiChapterText) : undefined;
+}
+
+/**
+ * A chapter's text without the source: this device's download of it (one file, the text as the
+ * bridge answered for it), or in remote mode the server's. `pages` is the download's page list;
+ * a chapter of text has exactly one.
+ */
+async function readKeptText(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  pages: string[] | undefined,
+  signal?: AbortSignal,
+): Promise<api.ApiChapterText | undefined> {
+  const uri = pages?.length === 1 ? pages[0] : undefined;
+  if (!uri) return undefined;
+  try {
+    return asChapterText(
+      uri.startsWith('file:') ? JSON.parse(await readBlobText(uri)) : await api.dlChapterText(bridgeId, seriesId, chapterId, signal),
+    );
+  } catch {
+    return undefined;
+  }
 }
 
 /** The cache key `fetchSeriesPages` files a direct series' raw page list under. */
@@ -702,6 +755,13 @@ const realDataSource: DataSource = {
     api.getChapterPageIndices(bridgeId, seriesId, chapterId, signal),
   reconcileChapterPages: (bridgeId, seriesId, chapterId, pages, signal) =>
     api.reconcileChapterPages(bridgeId, seriesId, chapterId, pages, signal),
+  getChapterPassages: (bridgeId, seriesId, chapterId, signal) =>
+    api.getChapterPassages(bridgeId, seriesId, chapterId, signal),
+  async collectPassage(bridgeId, seriesId, chapterId, range, snapshot, signal) {
+    await api.collectPassage(bridgeId, seriesId, chapterId, range, snapshot, signal);
+  },
+  uncollectPassage: (bridgeId, seriesId, chapterId, range, signal) =>
+    api.uncollectPassage(bridgeId, seriesId, chapterId, range, signal),
   async collectPage(bridgeId, seriesId, chapterId, pageIndex, snapshot, signal) {
     await api.collectPage(bridgeId, seriesId, chapterId, pageIndex, snapshot, signal);
   },
@@ -940,6 +1000,19 @@ const realDataSource: DataSource = {
     }
   },
 
+  async getChapterText(bridgeId, seriesId, chapterId, signal) {
+    // As a chapter's pages are: the downloaded copy first, and the manifest's word when the bridge fails.
+    const kept = await readKeptText(bridgeId, seriesId, chapterId, await downloadedChapterPages(bridgeId, seriesId, chapterId), signal);
+    if (kept) return kept;
+    try {
+      return await api.getChapterText(bridgeId, seriesId, chapterId, signal);
+    } catch (e) {
+      const fallback = await readKeptText(bridgeId, seriesId, chapterId, await manifestChapterPages(bridgeId, seriesId, chapterId), signal);
+      if (fallback) return fallback;
+      throw e;
+    }
+  },
+
   async getDirectPages(bridgeId, seriesId, signal) {
     // Offline serving for a direct (chapterless) series — filed under the reserved direct chapter id.
     const local = await keptPages(bridgeId, seriesId, DIRECT_DOWNLOAD_CHAPTER_ID);
@@ -1102,6 +1175,11 @@ const mockDataSource: DataSource = {
     mock.mockGetChapterPageIndices(bridgeId, seriesId, chapterId),
   reconcileChapterPages: (bridgeId, seriesId, chapterId, pages) =>
     mock.mockReconcileChapterPages(bridgeId, seriesId, chapterId, pages),
+  getChapterPassages: (bridgeId, seriesId, chapterId) => mock.mockGetChapterPassages(bridgeId, seriesId, chapterId),
+  collectPassage: (bridgeId, seriesId, chapterId, range, snapshot) =>
+    mock.mockCollectPassage(bridgeId, seriesId, chapterId, range, snapshot),
+  uncollectPassage: (bridgeId, seriesId, chapterId, range) =>
+    mock.mockUncollectPassage(bridgeId, seriesId, chapterId, range),
   collectPage: (bridgeId, seriesId, chapterId, pageIndex, snapshot) =>
     mock.mockCollectPage(bridgeId, seriesId, chapterId, pageIndex, snapshot),
   uncollectPage: (bridgeId, seriesId, chapterId, pageIndex) =>
@@ -1143,6 +1221,7 @@ const mockDataSource: DataSource = {
   getSeriesList: (bridgeId, seriesId, direct) => mock.mockGetSeriesList(bridgeId, seriesId, direct),
   getSavedSeriesList: () => Promise.resolve(null),
   getChapterPages: (bridgeId, seriesId, chapterId) => mock.mockGetChapterPages(bridgeId, seriesId, chapterId),
+  getChapterText: (bridgeId, seriesId, chapterId) => mock.mockGetChapterText(bridgeId, seriesId, chapterId),
   getDirectPages: (bridgeId, seriesId) => mock.mockGetDirectPages(bridgeId, seriesId),
   // mockGetSeriesList populates every pageThumbs entry inline (no `null` gaps), so this
   // lazy per-tile fetch is never actually called — implemented only to satisfy the contract.
@@ -1214,15 +1293,15 @@ export const IS_CAPTURE_MODE =
   IS_DEMO_MODE && process.env.EXPO_PUBLIC_COMICAL_CAPTURE_MODE === '1';
 
 // Persisted dev-only toggle (Legend State; see `lib/observable.ts`). Holds the raw stored value; the
-// `__DEV__` mask is applied at read, so a non-dev build always reports false and never activates mock
-// via the toggle. The old store wrote '1'/'0', which parse back as truthy/falsy, so the key carries over.
+// `TRIAL_BUILD` mask is applied at read, so a nightly or a release always reports false and never
+// activates mock via the toggle. The old store wrote '1'/'0', which parse back as truthy/falsy, so the key carries over.
 const mockToggle$ = persisted$<boolean>(MOCK_TOGGLE_KEY, false);
 
 /** The one source of truth for "is mock mode active", mirrored into the mock module so its simulated
  *  latency is a no-op in real mode no matter which screen calls it. Runs once at load (below) and on
  *  every toggle change, including the async hydrate. */
 function syncMockActive(): void {
-  mock.setMockActive(IS_DEMO_MODE || (__DEV__ && Boolean(mockToggle$.peek())));
+  mock.setMockActive(IS_DEMO_MODE || (TRIAL_BUILD && Boolean(mockToggle$.peek())));
 }
 
 // Seed the mock module's flag at load (before the async toggle read resolves), so the demo build
@@ -1231,22 +1310,22 @@ function syncMockActive(): void {
 syncMockActive();
 mockToggle$.onChange(syncMockActive);
 
-/** Dev-only: flip the "Use mock data" toggle and persist it locally. No-op outside `__DEV__`. */
+/** Flip the "Use mock data" toggle and persist it locally. No-op outside `TRIAL_BUILD`. */
 export function setMockToggle(enabled: boolean): void {
-  if (!__DEV__) return;
+  if (!TRIAL_BUILD) return;
   mockToggle$.set(enabled);
 }
 
-/** Dev-only hook: [enabled, setEnabled] for the Settings screen's mock-data toggle. */
+/** [enabled, setEnabled] for the Developer settings' mock-data toggle. Always off outside `TRIAL_BUILD`. */
 export function useMockDataToggle(): [boolean, (enabled: boolean) => void] {
-  // `use$` is called UNCONDITIONALLY and the `__DEV__` mask applied to its result. Inlining it as
-  // `__DEV__ && Boolean(use$(...))` puts a hook inside a `&&` short-circuit: legal-looking, but the
+  // `use$` is called UNCONDITIONALLY and the `TRIAL_BUILD` mask applied to its result. Inlining it as
+  // `TRIAL_BUILD && Boolean(use$(...))` puts a hook inside a `&&` short-circuit: legal-looking, but the
   // React Compiler can memoize that expression and skip re-evaluating it, which silently drops the
   // hook on some renders. That shifts every later hook in the calling component by three
   // (`use$` = useContext + useMemo + useSyncExternalStore) and crashes React's dispatcher with
   // "Cannot read properties of undefined (reading 'length')" out of `areHookInputsEqual`.
   const on = use$(mockToggle$);
-  return [__DEV__ && Boolean(on), setMockToggle];
+  return [TRIAL_BUILD && Boolean(on), setMockToggle];
 }
 
 /** True whenever mock data should be used: the GH Pages demo build, or the dev toggle. */

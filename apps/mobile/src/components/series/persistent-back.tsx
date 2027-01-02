@@ -18,6 +18,7 @@ export function PersistentBack({
   onPress,
   touchable = true,
   nativeID,
+  readerColor = '#fff',
 }: {
   progress: SharedValue<number>;
   /** The page's own show and hide. */
@@ -25,6 +26,8 @@ export function PersistentBack({
   onPress: () => void;
   touchable?: boolean;
   nativeID?: string;
+  /** The chevron over the reader's page: white over pictures, the paper's ink over prose. */
+  readerColor?: string;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -48,7 +51,7 @@ export function PersistentBack({
         accessibilityLabel="Go back"
         style={styles.button}>
         <Animated.View style={whiteIconStyle}>
-          <ChevronLeftIcon color="#fff" />
+          <ChevronLeftIcon color={readerColor} />
         </Animated.View>
         <Animated.View style={[StyleSheet.absoluteFill, styles.button, themeIconStyle]}>
           <ChevronLeftIcon color={theme.text} />

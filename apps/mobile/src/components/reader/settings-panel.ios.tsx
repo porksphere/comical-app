@@ -16,13 +16,19 @@ import { testId } from '@/lib/test-id';
  *  the system bar (see `ReaderNativeToolbar` for the bar's own gear). */
 export function SettingsControl({
   seriesKey,
+  text = false,
   onOpenChange,
+  color = '#fff',
 }: {
   /** `bridgeId:seriesId` — what the per-series spread shift is stored against. */
   seriesKey: string | null;
+  /** The settings of a chapter of prose (see `useReaderSettingsForm`). */
+  text?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The gear's colour: white over a page of pictures, the paper's ink over a chapter of prose. */
+  color?: string;
 }) {
-  const { ref, open } = useReaderSettingsOverlay(seriesKey, onOpenChange);
+  const { ref, open } = useReaderSettingsOverlay(seriesKey, onOpenChange, text);
   return (
     <Pressable
       testID="reader.settings.open"
@@ -32,7 +38,7 @@ export function SettingsControl({
       style={styles.gear}
       accessibilityRole="button"
       accessibilityLabel="Reader settings">
-      <SettingsIcon color="#fff" size={20} />
+      <SettingsIcon color={color} size={20} />
     </Pressable>
   );
 }
@@ -46,7 +52,7 @@ export function SettingsControl({
  * since the blur the push causes is what the screen's holds (the hidden tab bar) are released on.
  * `ref` is for the base's anchored overlay; a system sheet has no anchor.
  */
-export function useReaderSettingsOverlay(seriesKey: string | null, onOpenChange?: (open: boolean) => void) {
+export function useReaderSettingsOverlay(seriesKey: string | null, onOpenChange?: (open: boolean) => void, text = false) {
   const ref = useRef<ViewInstance>(null);
   const navigation = useNavigation();
   const release = useRef<(() => void) | null>(null);
@@ -71,7 +77,7 @@ export function useReaderSettingsOverlay(seriesKey: string | null, onOpenChange?
     if (release.current) return;
     release.current = holdSystemSheet();
     setOpen(true);
-    presentReaderSettings(seriesKey);
+    presentReaderSettings(seriesKey, text);
   };
   return { ref, open: openSheet };
 }
@@ -89,8 +95,8 @@ const SHEET_GLASS = isLiquidGlassAvailable();
  * that has its own. The form is a list, which sizes itself to what it is offered rather than to its
  * rows, so the host hands it the sheet's viewport and the form scrolls inside the sheet's detent.
  */
-export function ReaderSettingsBody({ seriesKey }: { seriesKey: string | null }) {
-  const fields = useReaderSettingsForm(seriesKey);
+export function ReaderSettingsBody({ seriesKey, text = false }: { seriesKey: string | null; text?: boolean }) {
+  const fields = useReaderSettingsForm(seriesKey, text);
   const scheme = useActiveColorScheme();
   const theme = useTheme();
   return (

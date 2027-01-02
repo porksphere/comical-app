@@ -784,6 +784,19 @@ export function getBridgeLists(id: string, signal?: AbortSignal): Promise<Bridge
   return fetchJson<BridgeList[]>(`/bridges/${encodeURIComponent(id)}/lists`, signal);
 }
 
+/** GET /bridges/{id}/series/{seriesId}/chapters/{chapterId}/text → the blocks of a chapter of prose. */
+export function getChapterText(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  signal?: AbortSignal,
+): Promise<ApiChapterText> {
+  return fetchJson(
+    `/bridges/${encodeURIComponent(bridgeId)}/series/${encodeURIComponent(seriesId)}/chapters/${encodeURIComponent(chapterId)}/text`,
+    signal,
+  );
+}
+
 // ─── @comical/contract shapes (type-only, erased at build — see header) ─────
 
 import type {
@@ -792,6 +805,7 @@ import type {
   RelatedSeriesGroup as ApiRelatedGroup,
   SeriesInfo as ApiSeriesInfo,
   Chapter as ApiChapter,
+  ChapterText as ApiChapterText,
   PageThumbnail as ApiPageThumbnail,
   Page as ApiPage,
   FilterIncludeExclude as ApiFilterIncludeExclude,
@@ -810,6 +824,7 @@ export type {
   ApiRelatedGroup,
   ApiSeriesInfo,
   ApiChapter,
+  ApiChapterText,
   ApiPageThumbnail,
   ApiPage,
   ApiFilterIncludeExclude,
@@ -1005,6 +1020,9 @@ export interface DlEnqueueChapterBody {
   chapterName?: string;
   number?: number;
   languageCode?: string;
+  /** What the chapter is made of, when it is not pictures: the host keeps a chapter of text as
+   *  one file of its text, fetched from a different route than a chapter's pages. */
+  content?: 'text';
   pages?: { index: number; sourceUrl: string; headers?: Record<string, string> }[];
   /** Download only these page indexes — a partial chapter. */
   onlyPages?: number[];
@@ -1062,10 +1080,21 @@ export function dlEnqueueChapters(
     title: string;
     thumbnailUrl?: string;
     author?: string;
-    chapters: { chapterId: string; chapterName?: string; number?: number; languageCode?: string }[];
+    chapters: { chapterId: string; chapterName?: string; number?: number; languageCode?: string; content?: 'text' }[];
   },
 ): Promise<{ chapters: DownloadedChapter[] }> {
   return fetchPost(`${dlBase(bridgeId, seriesId)}/chapters`, body);
+}
+
+/** GET the server's copy of a downloaded chapter of text (remote mode): the one file it is kept
+ *  as. `null` where the server has none. */
+export function dlChapterText(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  return fetchJsonOptional<unknown>(`${dlBase(bridgeId, seriesId)}/chapters/${encodeURIComponent(chapterId)}/pages/0/file`, signal);
 }
 
 /** POST record one downloaded page's on-disk file + byte size. */
@@ -1171,6 +1200,7 @@ import type {
   Collection as ApiCollection,
   CollectionItem as ApiCollectionItem,
   CollectionPageItem as ApiCollectionPageItem,
+  CollectionPassageItem as ApiCollectionPassageItem,
   CollectionChapterItem as ApiCollectionChapterItem,
   CollectionSeriesItem as ApiCollectionSeriesItem,
   LibraryBackup,
@@ -1195,6 +1225,7 @@ export type {
   ApiCollection,
   ApiCollectionItem,
   ApiCollectionPageItem,
+  ApiCollectionPassageItem,
   ApiCollectionChapterItem,
   ApiCollectionSeriesItem,
 };
@@ -1603,7 +1634,7 @@ export async function getLibrarySeries(
 
 /** How a collected-items listing is scoped. Omitting `type` returns every kind at once. */
 export type CollectedItemsQuery = {
-  type?: 'series' | 'chapter' | 'page';
+  type?: 'series' | 'chapter' | 'page' | 'passage';
   sort?: 'added' | 'series' | 'chapter';
   dir?: 'asc' | 'desc';
   collection?: string;
@@ -1680,6 +1711,53 @@ export type PageItemSnapshotBody = {
   contentHash?: string;
 };
 
+/** GET /library/collected/passage/{b}/{s}/{c} → the passages of one chapter's text the reader
+ *  marked, in reading order. Stale ones are left out. A server with no library has none. */
+export async function getChapterPassages(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  signal?: AbortSignal,
+): Promise<ApiCollectionPassageItem[]> {
+  const found = await fetchJsonOptional<{ passages: ApiCollectionPassageItem[] }>(
+    collectedPassagePath(bridgeId, seriesId, chapterId),
+    signal,
+  );
+  return found?.passages ?? [];
+}
+
+/** The body `collectPassage` takes. A `note` left out is kept as it was; an empty one is taken away. */
+export type PassageItemSnapshotBody = {
+  seriesTitle: string;
+  chapterName?: string;
+  text: string;
+  note?: string;
+};
+
+/** PUT /library/collected/passage/{b}/{s}/{c}/{range} → mark a passage, or change its note.
+ *  `range` is `block.offset-block.offset`. Idempotent and merging, as a page's is. */
+export function collectPassage(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  range: string,
+  snapshot: PassageItemSnapshotBody,
+  signal?: AbortSignal,
+): Promise<ApiCollectionPassageItem> {
+  return fetchPut(`${collectedPassagePath(bridgeId, seriesId, chapterId)}/${range}`, snapshot, signal);
+}
+
+/** DELETE /library/collected/passage/{b}/{s}/{c}/{range} → unmark a passage. */
+export function uncollectPassage(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  range: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  return fetchOk(`${collectedPassagePath(bridgeId, seriesId, chapterId)}/${range}`, 'DELETE', signal);
+}
+
 /** DELETE /library/collected/page/{b}/{s}/{c}/{i} → remove a collected page outright. */
 export function uncollectPage(
   bridgeId: string,
@@ -1753,6 +1831,10 @@ export function setChapterCollections(
 
 function collectedChapterPath(bridgeId: string, seriesId: string, chapterId: string): string {
   return `/library/collected/chapter/${encodeURIComponent(bridgeId)}/${encodeURIComponent(seriesId)}/${encodeURIComponent(chapterId)}`;
+}
+
+function collectedPassagePath(bridgeId: string, seriesId: string, chapterId: string): string {
+  return `/library/collected/passage/${encodeURIComponent(bridgeId)}/${encodeURIComponent(seriesId)}/${encodeURIComponent(chapterId)}`;
 }
 
 function collectedPagePath(bridgeId: string, seriesId: string, chapterId: string): string {

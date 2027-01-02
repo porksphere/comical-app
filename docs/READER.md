@@ -157,6 +157,247 @@ doesn't turn — another gesture took it, it was too steep, the JS side or the p
 in the Diagnostics log as `page-curl`, which a development build also prints to Metro, along with a
 line for every drag.
 
+## A chapter of prose is read by another reader, and a web view lays it out
+
+A chapter listed with `content: 'text'` has no pages: it has blocks (`getChapterText`), and the
+number of pages they come to is not known until they are laid out on this screen at this type
+size. So it is not the image reader's to read. `SeriesReaderPage` mounts `TextReaderPane` in
+`ReaderPane`'s place once the chapter list says what the chapter is (`useSeriesRead`'s `content`),
+and only a bridge with the `text` capability is ever asked: for every other bridge the answer is
+pages, with nothing to wait for.
+
+The page is the system's own text. `text-chapter-html.ts` builds one document for the chapter and
+a web view lays it out (`text-pager.tsx`; a frame in a browser, `text-pager.web.tsx`), which is
+what makes its text selectable, looked up and read aloud like any other on the device. Rules that
+hold it together:
+
+- **A source's text is only ever data.** The blocks go into the document as JSON and are built as
+  text nodes by the document's own script. Nothing a source wrote is parsed as markup, and the
+  document's policy lets it ask for nothing from anywhere.
+- **The document turns its own pages.** CSS columns break the chapter into pages; a drag is
+  followed in the page and the slide is the page's, so a turn never waits on a message to the app.
+  The app hears where the reader now stands, a tap in the middle, a turn past either end, and
+  whether text is selected. A drag that is mostly up or down is not the page's: it is the screen's
+  swipe away.
+- **Two leaves, because a flow shows one stretch of itself.** The chapter is flowed twice. One leaf
+  is the page being read, and the only one selected from; the other is the page being turned to.
+  Vertical text stacks its pages downward and still turns sideways, which one flow could not do.
+- **The document is built once a chapter.** A new size, margin or colour is sent to it (`set`) and
+  it lays itself out again around the text that was at the top of the page. A new document would
+  be a blank frame and the place lost.
+- **The page is a book's.** Two pages to a view have one side margin between them, not two: a
+  turn moves the rows by less than a screen (`viewOf`), and the gutter is never narrower than a
+  margin, which is what keeps the next view's first column off the screen. The screen's own insets
+  at the sides are counted inside the margin, not added to it, and only up to what a cutout takes
+  (`sideMargin`): the rest of a wider one is a bar the system draws, which goes when the reader's
+  bars do. A camera set in the screen is not in those insets at all where a bar stands over it (a
+  folded screen's is inside its side bar's), so where the system says what it covers
+  (`UIView.reservedRegions`, iOS 27.1, through the local module `modules/reserved-regions` and
+  `useOcclusions`) the page is cleared of exactly that (`clearOf`): the edge that clears it by
+  least is moved, by what takes the type out from under it and no more (half the first line's
+  leading may lie under). What is cleared is the hardware, a region's frame less its `margins`:
+  those are room for touches, fifteen points a side on a device, and a page set around them
+  started a line and a half low. The folios do not move with the rows: a head or a foot is short
+  and centred, stays where it was set, and is drawn in from both sides where the hardware lies in
+  its band. What the system reports while the reader's bars are up is held back until they go
+  (`OcclusionReporter`): its status bar counts as covering the page too, and a page set around
+  that was set anew, and pictured anew for the curl, each time the bars came and went. Each page carries its folios, the
+  chapter's name over the rows and the page's number under them, drawn by the document so that
+  they turn with the page. The name is put away while the reader's bar is over it (`chrome`),
+  except under the system's bar on iOS, which for prose carries no title and so has nothing to
+  say twice: the name on the page stays, between the bar's items;
+  "Page count when hidden" turns both off.
+- **There is no bottom chrome.** A page of prose is not scrubbed through and carries its own
+  number, so neither the navigator nor the page count is drawn over it. Where the read stands is
+  still said outside the document, unseen (`reader.text.page`): for a screen reader, and for a
+  flow, which cannot read inside the web view.
+- **A book published whole is numbered through; a chapter released on its own is numbered alone.**
+  Which it is is the bridge's to say (`Chapter.book`, the same on every chapter of one book):
+  nothing else tells a volume's chapters from a serial's. A book's pages exist only as some screen
+  sets them, so they are counted here: the pager is handed each other chapter's text, nearest
+  first, and sets it in a leaf nobody sees (`reader.count`, in the copy that is pictured where
+  there is one), and when the last is counted the folios change from the chapter's count to the
+  book's (`useBookPlace`, `reader.book`). Counts are kept while the app runs, by book and by
+  layout (`bookCounts`), so the next chapter opens numbered and a screen folded back finds its
+  count. Every count carries the layout it was made on (`stamp`): one made before a change of
+  size or type is of other pages and is dropped. A picture not yet loaded is counted at no height,
+  so a book with plates may be a page out until its chapters have been opened.
+- **The copy that is pictured does one thing at a time.** A picture is of what the web view has on
+  screen (`afterScreenUpdates` off), so one taken while it was still drawing a chapter set anew, or
+  busy counting another, was of the page it showed before: the curl then turned to the page
+  already read, and the real one popped in when it landed. Setting anew, counting and picturing go
+  through one line in the pager (`inLine`), a new layout is given two frames to reach the screen
+  before the first picture of it (`settled`), and renumbering (`reader.book`) moves no page. A
+  document still loading when the layout changed is told it as it comes ready (`catchUp`).
+- **A chapter is a document of its own, and the turn between two is still a page turned.** A
+  chapter's pages are counted only once it is laid out, so chapters are not stitched into one run:
+  each has its own document and its own pane, mounted anew (`paneKey`). What joins them is one
+  page of each neighbour. Their text is fetched ahead, and the document lays each out in a leaf of
+  its own (`around`), kept at the page a turn off this chapter's end comes to: the next one's
+  first, the one before's last. That page is turned to like any other, by the slide, the drag or
+  the curl (to the curl it is one more page: `lead` in `TextPager`), and once landed on is
+  reported (`cross`).
+- **The chapter arriving opens UNDER the one left** (`TextReader`). A new pane is an empty page
+  until its document has laid out, so the pane left, which already shows the arriving chapter's
+  page, stays over it until the new one says it is drawn, and for no longer than `HOLD_MS`. The
+  new pane goes before it among the children, so the one left is never moved: a web view moved may
+  be drawn anew. A neighbour set otherwise than this chapter (another language, lines running the
+  other way) is not laid out here, since its page here would not be the page its own pane opens
+  on; nor is one whose text has not come. The turn past that end asks for the chapter as before
+  (`edge`), and it opens on its paper.
+- **What a neighbour's page here does not have** is its marks: a passage highlighted on the first
+  page of the next chapter is painted when that chapter's own pane is drawn, a moment after the
+  turn.
+- **Where the read stands is a page of so many, as for pictures**, so History and the chapter list
+  read it unchanged. The count is this screen's. Opened where the chapter comes to another count,
+  the same share of the way through is found (`startPage`).
+- **The book's contents are opened from the reader's bar, for pictures and for prose**
+  (`ReaderContents`, the list button; not for a series without chapters, nor in a sequence): its
+  chapters, what the reader saved of it, and, for prose, what the reader highlighted. Its
+  chapters are the ones the reader would be walked through: one of each in the language being
+  read, the copy `pickVersion` gives (`chaptersAsRead`). The chapter being read is marked and the
+  list opens on it, which is why a row's height is fixed: where it lies is known before anything
+  is laid out, and only the rows near it are mounted until the sheet is up. A chapter picked opens
+  at its start, as one picked from the details does. No page numbers stand beside the chapters of
+  a book of prose: a chapter's pages are counted only when it is laid out.
+- **What was saved of the series is in its contents, and is the reader's bookmarks** (`SavedList`):
+  its saved pages and chapters, in reading order (`savedInReadingOrder`), a page with its picture
+  where the chapter's page list gives one (`useCollectedPageUris`, one request a chapter). One
+  pressed opens its chapter at that page, by the explicit-jump path, also within the chapter on
+  screen. A stale item is listed and goes nowhere, as everywhere else.
+- **A book of prose's contents have its highlights too, and a passage picked is where the reader
+  goes.** The list (`PassageList`) is the library's passages for the series,
+  under each chapter in the chapters' order. A passage of the chapter on screen is shown by `reader.show(place)`,
+  which finds the page the point is on in the layout as it stands; one of another chapter opens
+  that chapter with the point as its start (`ReadTarget.place`, `TextStart.place`), since a page
+  number noted on one screen is not the page on another.
+- **A downloaded chapter of text is one file: its text, as the bridge answered for it.** An
+  enqueue says the chapter is text (`content`), and the host fetches that one file from its own
+  text route where a chapter of pictures has its pages resolved (`@comical/downloads`). The reader
+  is given the kept text before the source is asked (`getChapterText`), so the chapter reads with
+  the network off, and the text is laid out here as any other: a download holds no page count and
+  no type.
+- **While text is selected the screen's swipe away is held off**, as it is for a zoomed page: the
+  drag that moves a selection's end is not the reader leaving.
+
+The image reader's settings (fit, mode, direction) do not apply to it: text runs the way it is
+written, rows turning to the left and columns to the right. Its own are the type's (size, face, line spacing, justification) and the paper's, in the
+same sheet (`useReaderSettingsForm`'s `text`); `text-type.ts` turns them into the layout the
+document is sent. The faces are the system's, and nothing is bundled. The bars over the page and
+the status bar are coloured against the paper, which need not be the app's light or dark.
+
+### A highlight is a passage kept by the library, painted over its words
+
+The menu over selected text has two items of the app's: Highlight, and Add Note. On a phone they
+are added to the system's own menu, ahead of Copy and Look Up (`modules/selection-menu`); a browser
+raises no menu the app could add to, so there the document raises a small one of its own
+(`ownMenu`). Either way the document is asked what was selected (`pick`) and answers with a
+passage: where it starts and ends, and its words.
+
+- **A passage is a collection item of the library's**, beside the saved series, chapter and page
+  (`@comical/library`'s `passage`). So it syncs, is in a backup, follows its chapter when that is put
+  up again under a new id, and is the reader's for good, not this screen's. `useChapterPassages`
+  asks for a chapter's once, and shows a change before the library has answered.
+- **Where a passage is, is counted in the text, not on the page**: which block, and how many of its
+  characters come before, readings beside characters not counted (`placeIn`). A new type size or
+  another screen moves nothing.
+- **It is kept with its own words, and those are trusted over its place.** Where the words are no
+  longer at the place (the source changed the chapter), they are looked for and the mark is painted
+  where they are; where they are gone it is not painted, and is still kept.
+- **Painting a mark changes nothing about how the text is set.** It is a CSS highlight over ranges
+  of the text, in both leaves, so no line breaks differently and no page count moves, and the copy
+  of the chapter the curl pictures paints the same marks. A web view from before highlights could
+  be painted keeps its marks unseen.
+- **Marks do not overlap.** A selection that touches marked passages grows over them and takes
+  their place, and their notes.
+- **A tap on a mark is the mark's**, not the page's: it opens the menu that edits its note or takes
+  the mark away, and turns nothing.
+
+### The curl over text turns pictures of a second copy of the chapter
+
+The curl is the same curl as the image reader's: `PageCurl`, its geometry and its drag, with one
+thing taken out. **The curl's shadows are screentone only over pictures.** Dots on a page of type
+read as dirt, so over text the same shade is laid on evenly (the effect's `screentone` uniform; not
+`shade`, which also takes the outline and the turn's fade).
+
+**Prose has its own page turn setting** (`textPageTurn`, Reader settings → Page turn, native only),
+apart from the image reader's, with three turns. All three are the one turn — the same pictures,
+the same machine, the same drag and the same hold where it landed (`useTextCurl`'s `style`) — drawn
+three ways:
+
+- **Curl** is the curl above.
+- **Soft curl** is that curl with the stage lighting taken out (the effect's `soft` uniform): the
+  leaf's back is the page's own ground, read off its top margin and a shade off it, in place of white
+  paper, and the shadows, the light on the roll and the outline are a fraction of what they are. On
+  a black page the curl's back is a sheet of white paper; the soft curl's is the page. **The type
+  still shows through the back**, at `SOFT_THROUGH` of its strength: with a plain back the leaf read
+  as a flap of card, and it is the type seen from behind that makes it the page turning.
+- **Slide** is the page leaving as a flat sheet and uncovering the next (`page-slide.ts`,
+  `page-slide-shader.ts`, `page-slide-view.tsx`). Its figures are measured off the system's own book
+  reader, frame by frame, and are listed at the top of the effect: how far the page beneath is set
+  back and how it is dimmed, how the sheet's ground is lifted off black, its hairline, its round
+  trailing corners (the display's). The sheet follows the finger one for one; let go, it closes on
+  its end as a spring with no bounce does, carrying on at the finger's pace (`slideSettle`). The
+  whole screen is one sheet, two pages on it or one, so the machine is told there is one page to a
+  screen. Nothing of the sheet's lift, hairline, shadow or corners is drawn with it at rest over the
+  page: the effect comes up over the page and goes again with nothing to see, as the curl's does.
+  Light paper has no black to lift off, so there the sheet casts a soft shadow instead; that half
+  is not measured, it is drawn to match.
+
+Reduce Motion, and anywhere no pictures can be taken, turns the document's own way (`turn: 'plain'`
+to `TextPager`), whatever the setting says.
+
+The curl turns pictures, and a web view gives a picture only of what it is showing. So the page
+turned TO has to be showing somewhere before the turn. It is not shown in the web view being read:
+that would mean covering it, moving it, picturing it and moving it back on every rest, with the
+selection and the reader's place in the way. **A second web view holds the same chapter under the
+first** (`text-pager.tsx`'s understudy), unseen and untouched; it is put at a page, says when that
+page is drawn (`drawn(token)`, two frames after it was asked), and is pictured
+(`modules/web-view-picture`: the web view's own snapshot on iOS, the web view drawn into a canvas on
+Android, since Skia's picture of a view has nothing of a web view in it on Android). The page read,
+the one ahead and the one behind are pictured whenever the reader comes to rest, so a drag is drawn
+from its first frame.
+
+- **What is pictured and when the page under the curl moves is `TextCurlMachine`'s**, a class with
+  no React and no UI thread in it, so it is tested as it runs (`text-curl-machine.test.ts`).
+  `useTextCurl` is the UI thread's half: the drag, the turn finishing, the turn held where it landed.
+- **The page being read moves only once a turn is certain**: a tap's as the curl comes up over it, a
+  drag's when it is let go far enough over. It is sent there with no slide and says when it is
+  drawn; until then the curl stays where it landed, flat, which is the same picture.
+- **A turn is never held up for a picture.** Without both of its pictures it slides, as the document
+  turns its own pages, and so does every turn where none can be taken: a build without the module,
+  and a picture of one flat colour (`readPicture`), which is a web view that was not drawing, not a
+  page.
+- **While the curl turns the pages the document turns none** (`hostTurns`): it follows no drag and
+  reports a tap at a side instead of turning for it. Otherwise both would answer the same finger.
+
+### Telling what a turn over text did
+
+A turn that draws the wrong page looks the same whatever got it wrong, and none of it can be seen
+from outside the device. Two things say which:
+
+- **Every picture is fingerprinted** (`printOf`: the brightness of a few thousand of its pixels),
+  always. A picture that comes back with the print of ANOTHER page's picture is that page, still on
+  the copy's screen when the snapshot was taken (the snapshot is of what has reached the screen,
+  and is not held for an update). It is taken again, a little later each time, and after `RETAKES`
+  the turn slides instead. Each is a line in Settings → Diagnostics, category `text-turn`, as is a
+  picture the copy never answered for and one that came back blank.
+- **With the gesture trace on** (Settings → Diagnostics → Gesture trace), every step of a turn is a
+  line tagged `turn` on the trace's one timeline: the machine's (`ask`, `tap`, `plain` for a turn
+  the document made itself, `commit`, `show`/`shown`, `at`, `resync`, `forget`, `picture.in` and
+  why a picture was dropped), the UI thread's (`arm` with whether both pictures were staged, `rest`
+  with whether the turn is held, `drawn` with whether that let it go), and the pager's (`page`,
+  `picture` with its print and how many tries it took). And the page being read is pictured too and
+  set against the picture a turn draws of it: `rest` as its picture comes in, `landed` as a turn
+  lets go of it and `landed.later` six frames on, each with how far `apart` the two are and which
+  page's picture what is on screen `looksLike`. Apart past `OTHER_PAGE` is also a `text-turn` line.
+  Off, none of the tracing runs and the page being read is never pictured.
+
+Reading it: `picture.stale` is the copy pictured before it had drawn. `landed` apart and
+`landed.later` together is the page let go of before it reached the screen. `rest` apart is a
+picture that is not of the page it is filed under. `plain` where a curl was expected is a turn
+whose pictures were not in. `resync` is the page being read not where the turn sent it.
+
 ## Downsampling is the reader's choice, not expo-image's default
 
 `allowDownscaling` defaults to TRUE, so every page was already being decoded at the size of its box

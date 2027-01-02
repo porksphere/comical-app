@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
 import {
   forwardRef,
   useCallback,
@@ -25,8 +24,6 @@ import { keyActionOf } from '@/lib/keybindings';
 import { ProgressPill } from '@/components/reader/progress-pill';
 import { WebtoonReader, type WebtoonReaderHandle } from '@/components/reader/webtoon-reader';
 import { warmPageImages } from '@/data/warm-pages';
-import { queryKeys } from '@/data/queries';
-import { useDataSource, useMockActive } from '@/data/source';
 import { DIRECT_CHAPTER_ID, type HistoryEntry } from '@/data/types';
 import {
   useReaderSettings,
@@ -38,6 +35,7 @@ import {
 import { useWebtoonDetection } from '@/components/reader/use-webtoon-detection';
 import { traceJS } from '@/lib/gesture-trace';
 import { type Segment } from '@/components/series/reader-types';
+import { useReadProgress } from '@/components/series/use-read-progress';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -91,6 +89,8 @@ const POSTER_COLUMN_ROWS = 3;
 
 export type ReaderPaneHandle = {
   goTo: (index: number, animated?: boolean) => void;
+  /** To a point of a chapter of prose. Nothing for a chapter of pictures. */
+  goToPlace?: (place: { block: number; offset: number }) => void;
   /** Puts where the pane stands into the cached history now, ahead of any write. */
   showProgress: () => void;
   /** The pages of `chapterId` on screen with `page`, in reading order. */
@@ -216,9 +216,6 @@ export const ReaderPane = forwardRef<
   },
   ref,
 ) {
-  const ds = useDataSource();
-  const mock = useMockActive();
-  const queryClient = useQueryClient();
   const seriesKey = bridgeId && seriesId ? `${bridgeId}:${seriesId}` : null;
   const [settings] = useReaderSettings(seriesKey);
   // The fit the pages are drawn to: the setting, or the axis a `switch-fit` double-tap has put in
@@ -765,85 +762,22 @@ export const ReaderPane = forwardRef<
     if (picked || (!standby && (currentPage !== seenPageRef.current || pages.length === 1))) engagedRef.current = true;
     seenPageRef.current = currentPage;
   }, [currentPage, standby, pages.length, picked]);
-  //
-  // A page turn changes ONE history row, so the cached history list is patched in place rather than
-  // refetched: on-device every library-store call waits in one queue, and a full history read is a
-  // scan of every series plus a progress read per read series. Invalidating it (and the activity
-  // feed) after every settle queued hundreds of reads per page turn, behind which the next progress
-  // write sat for 10s+. The full refresh still happens where the shape of things changes — a chapter
-  // finished (feed items leave it), a chapter left (`flush`) — and when the row isn't cached yet, so
-  // the host decides whether this bridge's reads belong in history at all.
-  const progressEntry = useCallback(() => {
-    if (!recordProgress || !engagedRef.current) return null;
-    if (!bridgeId || !seriesId || !pages.length) return null;
-    return {
-      bridgeId,
-      seriesId,
-      title: seriesTitle,
-      ...(seriesCover ? { thumbnailUrl: seriesCover } : {}),
-      ...(seriesCoverForm ? { coverForm: seriesCoverForm } : {}),
-      ...(seriesReadingDirection ? { readingDirection: seriesReadingDirection } : {}),
-      chapterId: chapterId ?? DIRECT_CHAPTER_ID,
-      ...(chapterName ? { chapterName } : {}),
-      lastPage: currentRef.current,
-      pageCount: pages.length,
-    };
-  }, [recordProgress, bridgeId, seriesId, pages, chapterId, chapterName, seriesTitle, seriesCover, seriesCoverForm, seriesReadingDirection]);
-  // Patched ahead of the write as well as after it: the series page's strip reads this row, and on a
-  // closing reader it has to move before the zoom lands, not once the queue gets round to the write.
-  // The patch after the write stays, so a refetch that raced the write can't leave the row behind.
-  const showRow = useCallback(
-    (row: HistoryEntry) => {
-      const key = queryKeys.history(mock);
-      const same = (h: HistoryEntry) => h.bridgeId === row.bridgeId && h.seriesId === row.seriesId;
-      const known = queryClient.getQueryData<HistoryEntry[]>(key)?.some(same) ?? false;
-      if (known) queryClient.setQueryData<HistoryEntry[]>(key, (cur) => (cur ? [row, ...cur.filter((h) => !same(h))] : cur));
-      return known;
-    },
-    [mock, queryClient],
+  const spot = useCallback(
+    () => (recordProgress && engagedRef.current && pages.length ? { lastPage: currentRef.current, pageCount: pages.length } : null),
+    [recordProgress, pages],
   );
-  const showProgress = useCallback(() => {
-    const entry = progressEntry();
-    if (entry) showRow({ ...entry, lastReadAt: Date.now() });
-  }, [progressEntry, showRow]);
-  const record = useCallback((flush = false) => {
-    const entry = progressEntry();
-    if (!entry) return;
-    const { bridgeId, seriesId, lastPage, pageCount } = entry;
-    const reachedEnd = lastPage >= pageCount - 1;
-    const row: HistoryEntry = { ...entry, lastReadAt: Date.now() };
-    showRow(row);
-    const invalidateHistory = () => {
-      const key = queryKeys.history(mock);
-      const known = showRow(row);
-      if (!known || flush || reachedEnd) {
-        void queryClient.invalidateQueries({ queryKey: key });
-        void queryClient.invalidateQueries({ queryKey: queryKeys.activity(mock) });
-        void queryClient.invalidateQueries({ queryKey: queryKeys.activityCount(mock) });
-      }
-      void queryClient.invalidateQueries({ queryKey: queryKeys.chapterProgress(mock, bridgeId, seriesId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.librarySeries(mock, bridgeId, seriesId) });
-    };
-    const recordChapter = (id: string) =>
-      ds.recordChapterProgress(bridgeId, seriesId, id, {
-        lastPage,
-        pageCount,
-        ...(chapterName ? { chapterName } : {}),
-      });
-    // A direct series' page goes through chapter progress too, under the sentinel: the log write is
-    // ignored once the series is collected, and progress is the only thing that moves its resume point.
-    const progressId = entry.chapterId;
-    if (inLibrary) {
-      void recordChapter(progressId).then(invalidateHistory).catch(() => {});
-      return;
-    }
-    void ds
-      .recordReadingHistory(entry)
-      .catch(() => {})
-      .then(() => recordChapter(progressId))
-      .then(invalidateHistory)
-      .catch(() => {});
-  }, [progressEntry, showRow, inLibrary, chapterName, ds, mock, queryClient]);
+  const { record, showProgress } = useReadProgress({
+    spot,
+    bridgeId,
+    seriesId,
+    seriesTitle,
+    seriesCover,
+    seriesCoverForm,
+    seriesReadingDirection,
+    chapterId,
+    chapterName,
+    inLibrary,
+  });
   // recordRef itself is declared up with the stitched mappings (the flat crossing flushes through
   // it); this keeps it pointing at the latest closure.
   useEffect(() => {

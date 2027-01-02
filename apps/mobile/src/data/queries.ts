@@ -10,6 +10,7 @@
  * "Use mock data" toggle swaps to a separate keyspace instead of serving stale
  * cross-source data.
  */
+import type { ChapterText } from '@comical/contract';
 import { keepPreviousData, type UseQueryOptions } from '@tanstack/react-query';
 
 import { STALE_TIME_MS } from './query-client';
@@ -73,6 +74,8 @@ export const queryKeys = {
     ['savedSeriesList', mock, bridgeId, seriesId] as const,
   chapterPages: (mock: boolean, bridgeId: string, seriesId: string, chapterId: string) =>
     ['chapterPages', mock, bridgeId, seriesId, chapterId] as const,
+  chapterText: (mock: boolean, bridgeId: string, seriesId: string, chapterId: string) =>
+    ['chapterText', mock, bridgeId, seriesId, chapterId] as const,
   directPages: (mock: boolean, bridgeId: string, seriesId: string) =>
     ['directPages', mock, bridgeId, seriesId] as const,
   /** The raw page list `directPages` and a direct `seriesList` are both built from (see
@@ -117,6 +120,8 @@ export const queryKeys = {
   /** One chapter's collected page indices — what the reader's heart reads. */
   chapterPageIndices: (mock: boolean, bridgeId: string, seriesId: string, chapterId: string) =>
     ['chapterPageIndices', mock, bridgeId, seriesId, chapterId] as const,
+  chapterPassages: (mock: boolean, bridgeId: string, seriesId: string, chapterId: string) =>
+    ['chapterPassages', mock, bridgeId, seriesId, chapterId] as const,
   trackerLinks: (mock: boolean, bridgeId: string, seriesId: string) =>
     ['trackerLinks', mock, bridgeId, seriesId] as const,
   inLibrary: (mock: boolean, bridgeId: string, seriesId: string) =>
@@ -432,6 +437,21 @@ export function chapterPagesQuery(
   };
 }
 
+/** `useQuery` options for the blocks of one chapter of prose. */
+export function chapterTextQuery(
+  ds: DataSource,
+  mock: boolean,
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+): UseQueryOptions<ChapterText, Error> {
+  return {
+    queryKey: queryKeys.chapterText(mock, bridgeId, seriesId, chapterId),
+    queryFn: ({ signal }) => ds.getChapterText(bridgeId, seriesId, chapterId, signal),
+    enabled: !!seriesId && !!chapterId,
+  };
+}
+
 /** `useQuery` options for a direct (chapterless) series' page-image URLs. */
 export function directPagesQuery(
   ds: DataSource,
@@ -550,6 +570,20 @@ export function chapterPageIndicesQuery(
   return {
     queryKey: queryKeys.chapterPageIndices(mock, bridgeId, seriesId, chapterId),
     queryFn: ({ signal }) => ds.getChapterPageIndices(bridgeId, seriesId, chapterId, signal),
+  };
+}
+
+/** `useQuery` options for the passages of one chapter's text the reader marked. */
+export function chapterPassagesQuery(
+  ds: DataSource,
+  mock: boolean,
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+): UseQueryOptions<api.ApiCollectionPassageItem[], Error> {
+  return {
+    queryKey: queryKeys.chapterPassages(mock, bridgeId, seriesId, chapterId),
+    queryFn: ({ signal }) => ds.getChapterPassages(bridgeId, seriesId, chapterId, signal),
   };
 }
 

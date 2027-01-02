@@ -30,7 +30,10 @@ or on a device: say which of them a change was not tried on.
   `apps/mobile/package.json` before using an Expo API.
 - **Comments.** Only what the code cannot say: a constraint, the bug a shape defends against, a
   decision that looks wrong until you know why. That reason goes beside the code, not in this file.
-- **Platforms.** iOS uses the system's bars, menus and sheets; Android and web draw their own. A
+- **Platforms.** iOS uses the system's bars, menus and sheets; Android and web draw their own. On
+  iOS, reach for the system's control before drawing one: a bar button, menu, sheet, form, list
+  or segmented control the system has is hosted (`Stack.Toolbar`, a form-sheet route,
+  `@expo/ui/swift-ui`), and only what it has no control for is the app's own. A
   platform's version of a component is a `.ios.tsx` / `.android.tsx` / `.web.tsx` sibling, and
   each sibling gets a line in `src/types/platform-contracts.ts`, because tsc checks only the base
   file. A missing native behaviour is a local Expo module in `apps/mobile/modules`, never a patch

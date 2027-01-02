@@ -21,6 +21,12 @@ export function curlUniforms(
   leaf: Leaf,
   frame: CurlFrame,
   density: number,
+  /** The shadows as screentone, as a drawn page's are. Off, they are soft: a page of type is not
+   *  a drawing, and dots on it read as dirt. */
+  screentone = true,
+  /** The turn toned down, for a page of type read without the stage lighting: the leaf's back the
+   *  paper's own colour, its shadows and the light on its roll a fraction of what they are. */
+  soft = false,
 ) {
   'worklet';
   const { box, radii } = leaf;
@@ -36,13 +42,15 @@ export function curlUniforms(
     r: frame.r,
     shade: frame.shade,
     density,
+    screentone: screentone ? 1 : 0,
+    soft: soft ? 1 : 0,
   };
 }
 
 /** The same, flat, in the order the effect declares them — what `makeShaderWithChildren` takes. */
 export function curlUniformArray(uniforms: ReturnType<typeof curlUniforms>): number[] {
   const u = uniforms;
-  return [...u.size, u.mirrored, ...u.leaf, ...u.leafR, u.spine, u.dual, ...u.n, u.c, u.r, u.shade, u.density];
+  return [...u.size, u.mirrored, ...u.leaf, ...u.leafR, u.spine, u.dual, ...u.n, u.c, u.r, u.shade, u.density, u.screentone, u.soft];
 }
 
 export const CURL_SKSL = `
@@ -59,6 +67,8 @@ uniform float c;
 uniform float r;
 uniform float shade;
 uniform float density;
+uniform float screentone;
+uniform float soft;
 
 const float PI = 3.14159265;
 const float SHADOW_REACH = 0.85;
@@ -81,6 +91,13 @@ const float SHEEN = 0.2;
 // band got half of each, which cancelled out.
 const float3 TONE_LIGHT = float3(0.42, 0.42, 0.44);
 const float TONE_SWITCH = 0.21;
+// Toned down (\`soft\`): what is left of the shadow under the lifted paper, of the one the flap
+// casts, of the light and shade on the roll, and of the outline.
+const float SOFT_CAST = 0.35;
+const float SOFT_FLAP = 0.5;
+const float SOFT_ROLL = 0.3;
+const float SOFT_OUTLINE = 0.55;
+const float SOFT_THROUGH = 0.4;
 
 float lum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
 float darkness(float3 c) { return 1.0 - smoothstep(0.12, 0.3, lum(c)); }
@@ -139,8 +156,10 @@ float bayer(float2 cell) {
   return (mod(x0 + y0, 2.0) * 8.0 + y0 * 4.0 + mod(x1 + y1, 2.0) * 2.0 + y1) / 16.0 + 1.0 / 32.0;
 }
 // A shadow of strength \`s\` (0..1) at screen point \`at\`, as a dot or not: dots where the dither's
-// threshold falls under the strength, so their density is the shade.
+// threshold falls under the strength, so their density is the shade. Without screentone it is the
+// strength itself, the same shade laid on evenly.
 float tone(float s, float2 at) {
+  if (screentone < 0.5) return clamp(s, 0.0, 1.0);
   return s > bayer(floor(at * density / DOT)) ? 1.0 : 0.0;
 }
 // How far the paper point \`q\`, carried round the roll at angle \`a\`, lies from the leaf's edge, as
@@ -156,7 +175,16 @@ float rolledEdge(float2 q, float a) {
 // lands once the leaf lies flat across the spine. One-sided, it is paper, the page showing through.
 float3 back(float2 q) {
   if (dual > 0.5) return pageB(float2(2.0 * spine - q.x, q.y));
-  return mix(float3(0.96, 0.95, 0.92), pageA(q), 0.16);
+  float3 paperBack = mix(float3(0.96, 0.95, 0.92), pageA(q), 0.16);
+  if (soft < 0.5) return paperBack;
+  // Toned down, the back is the page's own ground, read off its top margin, a shade off it so the
+  // leaf still stands out from the page: lighter on dark paper, darker on light. White paper with
+  // the type showing through is a sheet of paper; on a black page it is a sheet of another paper.
+  // The page still shows through it, at SOFT_THROUGH of its strength: with nothing on its back the
+  // leaf was a flap of card, and it is the type seen from behind that makes it the page turning.
+  float3 ground = pageA(leaf.xy + float2(leaf.z * 0.5, 2.0));
+  float3 lifted = mix(ground * 0.965, ground + (1.0 - ground) * 0.09, darkness(ground));
+  return clamp(lifted + (pageA(q) - ground) * SOFT_THROUGH, 0.0, 1.0);
 }
 
 half4 main(float2 at) {
@@ -181,7 +209,7 @@ half4 main(float2 at) {
     float2 crease = p - n * d;
     float2 cq = abs(crease - (leaf.xy + leaf.zw * 0.5)) - leaf.zw * 0.5;
     float casting = 1.0 - smoothstep(0.0, R * 0.5 + 4.0, max(cq.x, cq.y));
-    col = toned(col, tone(shade * casting * exp(-d / (R * SHADOW_REACH + 3.0)), at));
+    col = toned(col, tone(shade * mix(1.0, SOFT_CAST, soft) * casting * exp(-d / (R * SHADOW_REACH + 3.0)), at));
     if (d <= R) {
       float a = asin(d / R);
       float2 under = p + n * (R * a - d);
@@ -189,9 +217,10 @@ half4 main(float2 at) {
       float overC = onLeaf(over);
       float3 front = pageA(under);
       float3 rolled = back(over);
-      col = mix(col, front * (0.5 + 0.5 * cos(a)), onLeaf(under));
+      float lit = mix(1.0, SOFT_ROLL, soft);
+      col = mix(col, front * mix(1.0, 0.5 + 0.5 * cos(a), lit), onLeaf(under));
       float glint = (a - 0.9) / 0.35;
-      col = mix(col, rolled * rollLight(a) + darkness(rolled) * SHEEN * exp(-glint * glint), overC);
+      col = mix(col, rolled * mix(1.0, rollLight(a), lit) + darkness(rolled) * SHEEN * (1.0 - soft) * exp(-glint * glint), overC);
       outline = max(ink(rolledEdge(over, a)), ink(rolledEdge(under, a)) * (1.0 - overC));
       sheet = mix(front, rolled, overC);
     }
@@ -204,14 +233,14 @@ half4 main(float2 at) {
     col = mix(col, pageA(p), onBox(p));
     // The turned-over flap's shadow falls from its outer edge; at the crease, where the flap's edge
     // meets the roll, it would draw a dark line down the flat page.
-    col = toned(col, tone(shade * (1.0 - flapC) * 0.4 * exp(-max(flapD, 0.0) / (R * 0.225 + 2.0)) * smoothstep(0.0, R * 0.6, -d), at));
+    col = toned(col, tone(shade * mix(1.0, SOFT_FLAP, soft) * (1.0 - flapC) * 0.4 * exp(-max(flapD, 0.0) / (R * 0.225 + 2.0)) * smoothstep(0.0, R * 0.6, -d), at));
     float3 laid = back(flap);
     col = mix(col, laid * rollLight(0.0), flapC);
     outline = ink(flapD);
     sheet = flapC > 0.0 ? laid : pageA(p);
   }
   // Drawn, not photographed: the turning paper is outlined, fading in and out with the turn.
-  col = mix(col, mix(INK_DARK, INK_LIGHT, darkness(sheet)), shade * OUTLINE_INK * outline);
+  col = mix(col, mix(INK_DARK, INK_LIGHT, darkness(sheet)), shade * OUTLINE_INK * mix(1.0, SOFT_OUTLINE, soft) * outline);
   return half4(half3(col), 1.0);
 }
 `;

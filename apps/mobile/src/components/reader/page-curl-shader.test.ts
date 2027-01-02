@@ -43,10 +43,10 @@ function picture(left: Rgb, right: Rgb) {
   return CK.MakeImage(info, px, W * 4)!;
 }
 
-function draw(leaf: Leaf, frame: CurlFrame, mirrored = false, cur = picture([200, 0, 0], [0, 200, 0]), next = picture([0, 0, 200], [200, 200, 0])) {
+function draw(leaf: Leaf, frame: CurlFrame, mirrored = false, cur = picture([200, 0, 0], [0, 200, 0]), next = picture([0, 0, 200], [200, 200, 0]), screentone = true, soft = false) {
   const surface = CK.MakeSurface(W, H)!;
   const sampler = (img: ReturnType<typeof picture>) => img.makeShaderOptions(CK.TileMode.Clamp, CK.TileMode.Clamp, CK.FilterMode.Nearest, CK.MipmapMode.None);
-  const uniforms = curlUniformArray(curlUniforms({ width: W, height: H }, mirrored, leaf, frame, 1));
+  const uniforms = curlUniformArray(curlUniforms({ width: W, height: H }, mirrored, leaf, frame, 1, screentone, soft));
   const shader = effect.makeShaderWithChildren(uniforms, [sampler(cur), sampler(next)]);
   const paint = new CK.Paint();
   paint.setShader(shader);
@@ -173,6 +173,31 @@ describe('the curl effect', () => {
     expect(meanBlue(...past(f.r + 20, 40))).toBe(200);
   });
 
+  test('without screentone the shadow is even: the same shade, with no dots in it', () => {
+    const leaf = makeLeaf({ x: 20, y: 20, width: 80, height: 40 }, viewport, SQUARE_SCREEN, false, false);
+    const pull = turnPull(leaf, 50, 0.4);
+    const f = curlFrame(leaf, 50, pull.x, pull.y);
+    const pages = [picture([200, 0, 0], [200, 0, 0]), picture([0, 0, 200], [0, 0, 200])] as const;
+    const dotted = draw(leaf, f, false, pages[0], pages[1]);
+    const soft = draw(leaf, f, false, pages[0], pages[1], false);
+    const past = (d: number, y: number) => [(f.c + d - y * f.ny) / f.nx, y] as const;
+    const block = (at: typeof soft, x: number, y: number) => {
+      const blues: number[] = [];
+      for (let i = -2; i < 2; i++) for (let j = -6; j < 6; j++) blues.push(at(Math.round(x + i), Math.round(y + j))[2]);
+      return blues;
+    };
+    const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    const [x, y] = past(f.r + 8, 40);
+    // Dots are the paper or the ink and nothing between; the soft shadow is every shade on the way.
+    expect(new Set(block(dotted, x, y)).size).toBe(2);
+    const shades = block(soft, x, y);
+    expect(new Set(shades).size).toBeGreaterThan(2);
+    expect(Math.max(...shades)).toBeLessThan(200);
+    expect(Math.abs(mean(shades) - mean(block(dotted, x, y)))).toBeLessThan(25);
+    // And it has all but gone where the dots end.
+    expect(soft(...past(f.r + 20, 40))[2]).toBeGreaterThan(195);
+  });
+
   test('the turning paper is outlined in ink', () => {
     const leaf = makeLeaf({ x: 0, y: 0, width: W, height: H }, viewport, SQUARE_SCREEN, false, false);
     const pull = turnPull(leaf, 60, 0.3);
@@ -217,6 +242,51 @@ describe('dark paper', () => {
     let brightest = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) brightest = Math.max(brightest, ...at(x, y));
     expect(brightest).toBeGreaterThan(60);
+  });
+});
+
+describe('the curl toned down', () => {
+  const page = { x: 0, y: 0, width: W, height: H };
+  const leaf = () => makeLeaf(page, viewport, SQUARE_SCREEN, false, false);
+  /** The brightest and the dimmest the screen gets, mid-turn. */
+  const range = (paper: Rgb, soft: boolean) => {
+    const l = leaf();
+    const pull = turnPull(l, 60, 0.5);
+    const sheet = picture(paper, paper);
+    const at = draw(l, curlFrame(l, 60, pull.x, pull.y), false, sheet, sheet, false, soft);
+    let most = 0;
+    let least = 255;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const v = at(x, y)[0];
+      most = Math.max(most, v);
+      least = Math.min(least, v);
+    }
+    return { most, least };
+  };
+
+  test("on a black page the leaf's back is the page's own black, a shade lifted, not white paper", () => {
+    expect(range([0, 0, 0], false).most).toBeGreaterThan(200);
+    const soft = range([0, 0, 0], true);
+    // Still there to see: the back stands off the page and its edge is drawn.
+    expect(soft.most).toBeGreaterThan(20);
+    expect(soft.most).toBeLessThan(80);
+  });
+
+  test('on light paper the shadows are a fraction of what they were', () => {
+    const paper: Rgb = [250, 249, 245];
+    const hard = range(paper, false);
+    const soft = range(paper, true);
+    expect(soft.least).toBeGreaterThan(hard.least + 40);
+    expect(soft.least).toBeLessThan(250);
+  });
+
+  test('at rest and landed it is the page, exactly, as the curl is', () => {
+    const l = leaf();
+    const a = picture([200, 0, 0], [200, 0, 0]);
+    const b = picture([0, 0, 200], [0, 0, 200]);
+    expect(draw(l, FLAT, false, a, b, false, true)(60, 40)).toEqual([200, 0, 0]);
+    const end = landingPoint(l, 60);
+    expect(draw(l, curlFrame(l, 60, end.x, end.y), false, a, b, false, true)(60, 40)).toEqual([0, 0, 200]);
   });
 });
 

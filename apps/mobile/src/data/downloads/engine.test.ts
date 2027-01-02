@@ -77,6 +77,12 @@ describe('enqueueChapter (facade)', () => {
     expect((enqueued[0]!.body as { pages?: unknown }).pages).toBeUndefined();
   });
 
+  test('a chapter of text says so, and a chapter of pictures says nothing', async () => {
+    await enqueueChapter({ bridgeId: 'b', seriesId: 's', chapterId: 't1', title: 'T', content: 'text' });
+    await enqueueChapter({ bridgeId: 'b', seriesId: 's', chapterId: 'p1', title: 'T', content: 'images' });
+    expect(enqueued.map((e) => e.body)).toEqual([{ title: 'T', content: 'text' }, { title: 'T' }]);
+  });
+
   test('a direct series files under the reserved sentinel chapter id', async () => {
     await enqueueChapter({ bridgeId: 'b', seriesId: 's', chapterId: 'ignored', direct: true, title: 'T' });
     expect(enqueued[0]!.chapterId).toBe('__direct__');
@@ -103,6 +109,18 @@ describe('enqueueChapters (bulk facade)', () => {
         { chapterId: 'c2', chapterName: 'Two', number: 2, languageCode: 'en' },
       ],
     });
+  });
+
+  test('each chapter of text in the selection says so', async () => {
+    enqueueChapters({ bridgeId: 'b', seriesId: 's', title: 'T' }, [
+      { id: 'c1', name: 'One', content: 'text' },
+      { id: 'c2', name: 'Two' },
+    ]);
+    await new Promise((r) => setTimeout(r, 0));
+    expect((bulkEnqueued[0]!.body as { chapters: unknown[] }).chapters).toEqual([
+      { chapterId: 'c1', chapterName: 'One', content: 'text' },
+      { chapterId: 'c2', chapterName: 'Two' },
+    ]);
   });
 
   test('an empty selection is a no-op', async () => {

@@ -25,6 +25,8 @@ import type {
   TrackerSearchResult,
   TrackerService,
 } from './types';
+import type { ChapterText } from '@comical/contract';
+
 import { firstChapterInReadingOrder } from '@/lib/chapter-order';
 import type {
   ApiBridgeInfo,
@@ -56,6 +58,7 @@ import { MOCK_FIXTURE_COVER, MOCK_FIXTURE_PAGES, MOCK_THUMBS, mockBridgeIcon } f
 import {
   EPISODE_WORKS,
   NAMED_WORKS,
+  PROSE_WORKS,
   VARIED_WORKS,
   WORKS,
   chapterPages,
@@ -64,6 +67,7 @@ import {
   work,
   workTitled,
   type Work,
+  type WorkChapter,
 } from './mock-works';
 
 export type {
@@ -126,6 +130,8 @@ const SUBTITLE_BRIDGE = 'komga';
 const VARIED_ASPECT_BRIDGE = 'opds';
 /** Matches `slugify('LANraragi')`: the direct bridge, a gallery whose CG sets are marked per series. */
 const GALLERY_BRIDGE = 'lanraragi';
+/** The bridge that shelves the novels (`PROSE_WORKS`) and declares it serves text. */
+const NOVELS_BRIDGE = 'kavita';
 
 /** How many palette families `scripts/build-mock-art.py` orders the episode covers into. It
  *  assigns them by POSITION, so episode `k` of `EPISODE_WORKS` is of family `k % COVER_FAMILIES`
@@ -366,13 +372,19 @@ export function mockHomeSections(page = 'home', bridgeId?: string): RailSection[
   if (page === 'home') {
     featured[0] = card(undefined, 'featured-long', 0, { sub: true, bridgeId });
   }
+  const novels: RailSection[] =
+    bridgeId === NOVELS_BRIDGE
+      ? [{ id: `${p}novels`, title: 'Novels', kind: 'regular', items: PROSE_WORKS.map((w, i) => card(w, markedId(`${p}novel-${i}`, w), i, { bridgeId })) }]
+      : [];
   return [
     { id: `${p}featured`, title: 'Featured', kind: 'hero', items: featured },
+    ...novels,
     { id: `${p}trending`, title: 'Trending now', kind: 'ranked', items: items(`${p}rank`, 10, { sub: true, bridgeId }) },
     { id: `${p}updates`, title: 'Latest updates', kind: 'regular', items: items(`${p}upd`, 14, { badges: true, unread: true, sub: true, bridgeId }) },
     { id: `${p}popular`, title: 'Popular this season', kind: 'regular', items: items(`${p}pop`, 14, { badges: true, bridgeId }) },
     { id: `${p}newish`, title: 'Newly added', kind: 'regular', items: items(`${p}new`, 14, { badges: true, bridgeId }) },
   ];
+
 }
 
 /** Flat grid of results (search / "See all" / non-home page). */
@@ -746,6 +758,7 @@ export async function mockGetBridges(): Promise<Bridge[]> {
       'sort',
       ...(MOCK_DIRECT_BRIDGES.has(name) ? ['direct'] : []),
       ...(MOCK_FAVORITES_BRIDGES.has(name) ? ['favorites'] : []),
+      ...(slugify(name) === NOVELS_BRIDGE ? ['text'] : []),
     ],
     // Mock entries carry "Ch. 176 · 2h ago" subs (see `entry`'s `sub` option), so the mock bridges
     // declare the flag — the grids reserve the sub line for them, exactly like a real sub-ful bridge.
@@ -890,19 +903,29 @@ function workChapters(seriesId: string, w: Work): Chapter[] {
     id: chapterId(seriesId, c.number),
     name: c.name,
     number: c.number,
-    languageCode: 'en',
+    languageCode: w.languageCode ?? 'en',
     date: now - i * spacing,
-    pageCount: c.pages,
+    ...(c.blocks ? { content: 'text' as const } : { pageCount: c.pages }),
+    ...(c.blocks && w.whole && { book: seriesId }),
     read: i >= unread,
   }));
+}
+
+// A chapter's id is the series' and its number (`chapterId`), with whatever a feed added after.
+const chapterOf = (w: Work, seriesId: string, chapter: string): WorkChapter =>
+  w.chapters.find((c) => c.number === Number(/^-ch-(\d+)/.exec(chapter.slice(seriesId.length))?.[1])) ?? w.chapters[0]!;
+
+export async function mockGetChapterText(_bridgeId: string, seriesId: string, chapter: string): Promise<ChapterText> {
+  const w = workOf(seriesId);
+  const blocks = w && chapterOf(w, seriesId, chapter).blocks;
+  if (!w || !blocks) throw new Error(`no text for chapter "${chapter}"`);
+  return { blocks, ...(w.writingMode && { writingMode: w.writingMode }), ...(w.languageCode && { languageCode: w.languageCode }) };
 }
 
 export async function mockGetChapterPages(_bridgeId: string, seriesId: string, chapter: string): Promise<string[]> {
   const w = workOf(seriesId);
   if (!w) return readerPagesForChapter(chapter);
-  // A chapter's id is the series' and its number (`chapterId`), with whatever a feed added after.
-  const number = Number(/^-ch-(\d+)/.exec(chapter.slice(seriesId.length))?.[1]);
-  return chapterPages(w, w.chapters.find((c) => c.number === number) ?? w.chapters[0]!);
+  return chapterPages(w, chapterOf(w, seriesId, chapter));
 }
 
 export async function mockGetDirectPages(_bridgeId: string, seriesId: string): Promise<string[]> {
@@ -1484,7 +1507,14 @@ export async function mockGetCollectedItems(query: {
   collection?: string;
   series?: string;
   q?: string;
-} = {}): Promise<(MockPageItem | MockChapterItem | MockSeriesItem)[]> {
+} = {}): Promise<(MockPageItem | MockChapterItem | MockSeriesItem | MockPassageItem)[]> {
+  if (query.type === 'passage') {
+    const words = query.q?.trim().toLowerCase();
+    return [...mockPassageItems.values()]
+      .filter((p) => !query.series || `${p.bridgeId}:${p.seriesId}` === query.series)
+      .filter((p) => !words || p.text.toLowerCase().includes(words) || (p.note ?? '').toLowerCase().includes(words))
+      .sort((a, b) => b.collectedAt - a.collectedAt);
+  }
   // Omitting `type` returns the MIXED union, exactly as the real route does — a caller that
   // wants only pages has to say so, and one that forgets gets series and chapters too.
   let items: (MockPageItem | MockChapterItem | MockSeriesItem)[] = [
@@ -1628,6 +1658,75 @@ export async function mockCollectPage(
       contentHash: snapshot.contentHash ?? existing?.contentHash,
     }),
   });
+}
+
+type MockPassageItem = {
+  type: 'passage';
+  id: string;
+  bridgeId: string;
+  seriesId: string;
+  chapterId: string;
+  from: { block: number; offset: number };
+  to: { block: number; offset: number };
+  collectedAt: number;
+  collectionIds: string[];
+  seriesTitle: string;
+  chapterName?: string;
+  text: string;
+  note?: string;
+};
+const mockPassageItems = new Map<string, MockPassageItem>();
+const passageItemId = (b: string, s: string, c: string, range: string) =>
+  ['passage', b, s, c, range].map(encodeURIComponent).join(':');
+
+export async function mockGetChapterPassages(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+): Promise<MockPassageItem[]> {
+  return [...mockPassageItems.values()]
+    .filter((p) => p.bridgeId === bridgeId && p.seriesId === seriesId && p.chapterId === chapterId)
+    .sort((a, b) => a.from.block - b.from.block || a.from.offset - b.from.offset);
+}
+
+export async function mockCollectPassage(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  range: string,
+  snapshot: { seriesTitle: string; chapterName?: string; text: string; note?: string },
+): Promise<void> {
+  const places = /^(\d+)\.(\d+)-(\d+)\.(\d+)$/.exec(range);
+  if (!places) throw new Error('range must be block.offset-block.offset');
+  const id = passageItemId(bridgeId, seriesId, chapterId, range);
+  const existing = mockPassageItems.get(id);
+  const chapterName = snapshot.chapterName ?? existing?.chapterName;
+  // Merging, as the real route is: a note left out is kept, and an empty one is taken away.
+  const note = snapshot.note ?? existing?.note;
+  mockPassageItems.set(id, {
+    type: 'passage',
+    id,
+    bridgeId,
+    seriesId,
+    chapterId,
+    from: { block: Number(places[1]), offset: Number(places[2]) },
+    to: { block: Number(places[3]), offset: Number(places[4]) },
+    collectedAt: existing?.collectedAt ?? mockCollectedAt++,
+    collectionIds: existing?.collectionIds ?? [],
+    seriesTitle: snapshot.seriesTitle,
+    text: snapshot.text,
+    ...(chapterName !== undefined && { chapterName }),
+    ...(note ? { note } : {}),
+  });
+}
+
+export async function mockUncollectPassage(
+  bridgeId: string,
+  seriesId: string,
+  chapterId: string,
+  range: string,
+): Promise<void> {
+  mockPassageItems.delete(passageItemId(bridgeId, seriesId, chapterId, range));
 }
 
 export async function mockUncollectPage(

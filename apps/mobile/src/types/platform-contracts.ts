@@ -12,6 +12,8 @@ import type * as SelectPillBar from '@/components/multi-select/select-pill-bar';
 import type * as SelectPillBarIos from '@/components/multi-select/select-pill-bar.ios';
 import type * as RecentSwitch from '@/components/recent/recent-switch';
 import type * as RecentSwitchIos from '@/components/recent/recent-switch.ios';
+import type * as ContentsTabs from '@/components/reader/contents-tabs';
+import type * as ContentsTabsIos from '@/components/reader/contents-tabs.ios';
 import type * as ImageProgress from '@/components/reader/image-progress';
 import type * as ImageProgressWeb from '@/components/reader/image-progress.web';
 import type * as IntStepper from '@/components/reader/int-stepper';
@@ -21,6 +23,10 @@ import type * as PagedReader from '@/components/reader/paged-reader';
 import type * as SettingsPanel from '@/components/reader/settings-panel';
 import type * as SettingsPanelIos from '@/components/reader/settings-panel.ios';
 import type * as PagedReaderWeb from '@/components/reader/paged-reader.web';
+import type * as TextPager from '@/components/reader/text-pager';
+import type * as TextPagerWeb from '@/components/reader/text-pager.web';
+import type * as TextPageTest from '@/components/reader/text-page-test';
+import type * as TextPageTestWeb from '@/components/reader/text-page-test.web';
 import type * as WebtoonReader from '@/components/reader/webtoon-reader';
 import type * as WebtoonReaderWeb from '@/components/reader/webtoon-reader.web';
 import type * as SeriesCardMenu from '@/components/series-card-menu';
@@ -124,6 +130,7 @@ export type PlatformContracts = [
   Conforms<Drift<typeof FloatOver, typeof FloatOverWeb>>,
   Conforms<Drift<typeof OverflowMenu, typeof OverflowMenuAndroid>>,
   Conforms<Drift<typeof RecentSwitch, typeof RecentSwitchIos>>,
+  Conforms<Drift<typeof ContentsTabs, typeof ContentsTabsIos>>,
   Conforms<Drift<typeof ImageProgress, typeof ImageProgressWeb>>,
   Conforms<Drift<typeof DrawLayout, typeof DrawLayoutWeb>>,
   Conforms<Drift<typeof IntStepper, typeof IntStepperAndroid>>,
@@ -141,6 +148,8 @@ export type PlatformContracts = [
       'scrubTarget' | 'scrubbing' | 'onReady' | 'onDragBegin' | 'onZoomChange' | 'pageTurn' | 'frameTop' | 'spreadFill'
     >
   >,
+  Conforms<Drift<typeof TextPager, typeof TextPagerWeb>>,
+  Conforms<Drift<typeof TextPageTest, typeof TextPageTestWeb>>,
   // As the pager, and web's list joins the next or previous chapter as it scrolls, so it has no
   // end-of-chapter sentinel or pull-back. Sizes only feed the poster and paged-mode detection.
   Conforms<

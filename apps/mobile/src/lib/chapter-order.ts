@@ -137,6 +137,21 @@ export function getAdjacentChapter(
   return flat === -1 ? null : (ordered[flat + delta] ?? null);
 }
 
+/** The chapters as the reader is walked through them from `current`: one of each, in the language
+ *  being read, and of those the copy `getAdjacentChapter` would step to (the chapter being read
+ *  itself, where it is one of them). Without a chapter being read, every language's. */
+export function chaptersAsRead(
+  chapters: Chapter[],
+  current: Chapter | null,
+  prefGroupName?: string,
+  kept?: ReadonlySet<string>,
+): Chapter[] {
+  const groups = groupChapters(chapters);
+  const lane = current ? groups.filter((g) => g.languageCode === current.languageCode) : groups;
+  const prefer = current?.group ?? prefGroupName;
+  return lane.map((g) => (current && g.versions.some((v) => v.id === current.id) ? current : pickVersion(g, prefer, kept)));
+}
+
 /** The first chapter to read (start of reading order), preferring the given
  *  scanlation group's copy, or null if there are none. */
 export function firstChapterInReadingOrder(

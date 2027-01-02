@@ -12,6 +12,9 @@
  * chapter they don't hold is read from that handful, at the chapter's real length.
  */
 import { MOCK_COVERS, MOCK_COVERS_VARIED, MOCK_MANGA_PAGES, MOCK_PAGES, mockWorkCover } from './mock-assets';
+import type { TextBlock, TextWritingMode } from '@comical/contract';
+
+import { COLUMNS_NOVEL, ROWS_NOVEL, type ProseChapter } from './mock-prose';
 import type { MetaCell, SeriesEntry } from './types';
 
 export type WorkChapter = {
@@ -20,6 +23,8 @@ export type WorkChapter = {
   pages: number;
   /** The chapter's own pages, where the fixtures hold them; else it is read from the work's. */
   art?: string[];
+  /** A chapter of prose: its text. It has no pages. */
+  blocks?: TextBlock[];
 };
 
 export type Work = Pick<SeriesEntry, 'coverForm' | 'readingDirection'> & {
@@ -37,6 +42,12 @@ export type Work = Pick<SeriesEntry, 'coverForm' | 'readingDirection'> & {
   chapters: WorkChapter[];
   /** The pages the fixtures hold of it, which each chapter is read from. */
   art: string[];
+  /** A novel's text: how its lines run, and the language it is in. */
+  writingMode?: TextWritingMode;
+  languageCode?: string;
+  /** A novel published whole, its chapters the parts of one book; without it each is a release
+   *  of its own, as a serial's are. */
+  whole?: boolean;
 };
 
 /** Pepper&Carrot's episodes as published, with each one's page count (the title and credits
@@ -194,7 +205,57 @@ export const NAMED_WORKS: Work[] = [
   ),
 ];
 
-export const WORKS: Work[] = [...NAMED_WORKS, ...EPISODE_WORKS, ...VARIED_WORKS];
+const prose = (chapters: ProseChapter[]): WorkChapter[] =>
+  chapters.map((c, i) => ({ name: c.name, number: i + 1, pages: 0, blocks: c.blocks }));
+
+/** The novels: series whose chapters are prose. Kept off the shelves the comics are dealt across,
+ *  and on a shelf of their own (`mockHomeSections`). */
+export const PROSE_WORKS: Work[] = [
+  {
+    id: 'the-whale',
+    title: 'Moby-Dick; or, The Whale',
+    cover: mockWorkCover('the-whale'),
+    coverForm: 'volume',
+    readingDirection: 'ltr',
+    meta: [
+      { label: 'STATUS', value: 'Completed' },
+      { label: 'TYPE', value: 'Novel' },
+      { label: 'AUTHOR', value: 'Herman Melville', credits: [{ name: 'Herman Melville' }] },
+    ],
+    description:
+      "A sailor's account of his one voyage on a whaler, and of her captain's hunt for the white " +
+      'whale that took his leg. Herman Melville, 1851. In the public domain.',
+    genres: ['Adventure', 'Drama'],
+    chapters: prose(ROWS_NOVEL),
+    art: [],
+    writingMode: 'horizontal',
+    languageCode: 'en',
+    whole: true,
+  },
+  {
+    id: 'the-cat',
+    title: '吾輩は猫である',
+    cover: mockWorkCover('the-cat'),
+    coverForm: 'volume',
+    readingDirection: 'rtl',
+    meta: [
+      { label: 'STATUS', value: 'Completed' },
+      { label: 'TYPE', value: 'Novel' },
+      { label: 'AUTHOR', value: '夏目漱石', credits: [{ name: '夏目漱石' }] },
+    ],
+    altTitles: ['I Am a Cat'],
+    description:
+      'A cat with no name watches the schoolteacher who keeps him, and the people who call on him. ' +
+      'Natsume Soseki, 1905. In the public domain.',
+    genres: ['Comedy', 'Drama'],
+    chapters: prose(COLUMNS_NOVEL),
+    art: [],
+    writingMode: 'vertical',
+    languageCode: 'ja',
+  },
+];
+
+export const WORKS: Work[] = [...NAMED_WORKS, ...EPISODE_WORKS, ...VARIED_WORKS, ...PROSE_WORKS];
 
 const BY_ID = new Map(WORKS.map((w) => [w.id, w]));
 const BY_TITLE = new Map(WORKS.map((w) => [w.title, w]));

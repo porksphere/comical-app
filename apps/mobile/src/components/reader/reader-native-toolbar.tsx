@@ -8,8 +8,8 @@ import { useTopBarHeight } from '@/hooks/use-responsive';
 
 /**
  * The reader's controls in the iOS navigation bar — the SAME bar the details just had, so the
- * back button stays where it was and only the bar's face changes: the save-this-page bookmark and
- * the settings gear as two glass bar buttons where the custom toolbar's trailing slot put them
+ * back button stays where it was and only the bar's face changes: the contents, the
+ * save-this-page bookmark and the settings gear as glass bar buttons where the custom toolbar's trailing slot put them
  * (`ReaderToolbar`, which Android and web keep). The bar itself follows the chrome's auto-hide
  * through the route's `headerShown`, so it slides away and back the way UIKit's does. A mounted
  * `Stack.Toolbar` holds `headerShown` on over the route's own options, so while `barShown` is
@@ -27,27 +27,35 @@ import { useTopBarHeight } from '@/hooks/use-responsive';
  */
 export function ReaderNativeToolbar({
   seriesKey,
+  text = false,
   barShown,
   onHoldChrome,
   onPress,
+  onContents,
   ...page
 }: CollectPageProps & {
   /** `bridgeId:seriesId` — what the settings sheet stores the per-series spread shift against. */
   seriesKey: string | null;
+  /** A chapter of prose: it has no page to save, so the bookmark is left out, and its settings
+   *  are the type's. */
+  text?: boolean;
   barShown: boolean;
   /** Keeps the chrome up while the settings sheet is open. */
   onHoldChrome: (hold: boolean) => void;
   /** Called on either press so the chrome's auto-hide countdown restarts. */
   onPress: () => void;
+  /** Opens the book's contents: its chapters and, for prose, what the reader marked in it. Absent
+   *  where there are no chapters to list. */
+  onContents?: () => void;
 }) {
   const { collected, save, spread, spreadMenu } = useCollectPage(page);
   const insets = useSafeAreaInsets();
   const barHeight = useTopBarHeight();
-  const { open: openSettings } = useReaderSettingsOverlay(seriesKey, onHoldChrome);
+  const { open: openSettings } = useReaderSettingsOverlay(seriesKey, onHoldChrome, text);
   if (!barShown) return null;
   return (
     <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Button
+      {text ? null : <Stack.Toolbar.Button
         icon={collected ? 'bookmark.fill' : 'bookmark'}
         selected={!!collected}
         disabled={collected === null}
@@ -64,7 +72,17 @@ export function ReaderNativeToolbar({
             save(page.pageIndex, false);
           }
         }}
-      />
+      />}
+      {onContents ? (
+        <Stack.Toolbar.Button
+          icon="list.bullet"
+          accessibilityLabel="Contents"
+          onPress={() => {
+            onPress();
+            onContents();
+          }}
+        />
+      ) : null}
       <Stack.Toolbar.Button
         icon="gearshape"
         accessibilityLabel="Reader settings"

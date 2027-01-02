@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["WebViewPictureModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.webviewpicture.WebViewPictureModule"]
+  }
+}

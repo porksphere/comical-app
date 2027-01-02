@@ -7,7 +7,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { Chapter } from '@/data/types';
-import { firstChapterInReadingOrder, getAdjacentChapter, groupChapters, keptCopy, pickVersion } from './chapter-order';
+import { chaptersAsRead, firstChapterInReadingOrder, getAdjacentChapter, groupChapters, keptCopy, pickVersion } from './chapter-order';
 
 function chapter(id: string, number: number | undefined, group: string, date = 0): Chapter {
   return { id, name: `Chapter ${number ?? id}`, number, group, date, languageCode: 'en' } as Chapter;
@@ -81,5 +81,32 @@ describe('reading on through downloads', () => {
   test('the first chapter to read is its downloaded copy', () => {
     expect(firstChapterInReadingOrder(CHAPTERS, 'Fresh', new Set(['1-old']))?.id).toBe('1-old');
     expect(firstChapterInReadingOrder(CHAPTERS, 'Fresh')?.id).toBe('1-fresh');
+  });
+});
+
+describe('chaptersAsRead', () => {
+  test('lists the chapters in the order they are read, whatever order they came in', () => {
+    const list = chaptersAsRead([chapter('c', 3, 'one'), chapter('a', 1, 'one'), chapter('b', 2, 'one')], null);
+    expect(list.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  test('lists one copy of each chapter: the one being read, and its group\'s of the others', () => {
+    const chapters = [chapter('a1', 1, 'one'), chapter('a2', 1, 'two'), chapter('b1', 2, 'one'), chapter('b2', 2, 'two')];
+    expect(chaptersAsRead(chapters, chapters[1]!).map((c) => c.id)).toEqual(['a2', 'b2']);
+  });
+
+  test('walks the chapters getAdjacentChapter steps through', () => {
+    const chapters = [chapter('a1', 1, 'one'), chapter('b1', 2, 'one'), chapter('b2', 2, 'two'), chapter('c2', 3, 'two')];
+    const list = chaptersAsRead(chapters, chapters[0]!);
+    expect(list[1]).toEqual(getAdjacentChapter(chapters, chapters[0]!, 1)!);
+  });
+
+  test('keeps to the language being read', () => {
+    const en = { ...chapter('en1', 1, 'one'), languageCode: 'en' };
+    const ja = [
+      { ...chapter('ja1', 1, 'one'), languageCode: 'ja' },
+      { ...chapter('ja2', 2, 'one'), languageCode: 'ja' },
+    ];
+    expect(chaptersAsRead([en, ...ja], ja[0]!).map((c) => c.id)).toEqual(['ja1', 'ja2']);
   });
 });

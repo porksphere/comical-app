@@ -17,6 +17,7 @@
  *
  * Everything here is fire-and-forget: a save never waits on (or fails because of) its download.
  */
+import type { ContentKind } from '@comical/contract';
 import type { DownloadedChapter } from '@comical/downloads';
 
 import {
@@ -343,7 +344,7 @@ async function downloadNewChapters(): Promise<void> {
 /** A chapter was just saved. */
 export function autoDownloadChapter(
   mock: boolean,
-  ref: SeriesRef & { chapterId: string; chapterName?: string; number?: number; languageCode?: string },
+  ref: SeriesRef & { chapterId: string; chapterName?: string; number?: number; languageCode?: string; content?: ContentKind },
 ): void {
   if (mock || !autoDownloadsFor(ref.bridgeId, 'autoChapters')) return;
   void enqueueChapter(withCover(mock, ref));

@@ -1,0 +1,153 @@
+# A novel's page turn (components/reader/use-text-curl.tsx): the settings sheet's Page turn row has
+# the prose reader's own three turns, and under each of them a tap at the page's side turns a page
+# and a tap at the other side turns it back.
+#
+# Mobile-only: the turns are drawn from pictures of the pages, which the web build can't take, and
+# the web has no Page turn row.
+#
+# The page is a web view, so the turn is a tap by position, read off the reader's own page count
+# (see text-reader.yaml). Under Reduce Motion every turn is the document's own, which turns the
+# same pages, so the flow holds either way.
+#
+# Selectors (confirmed against source):
+#   - reader.settings.page-turn.curl / .soft / .slide   The Page turn row (reader-settings-form.ts),
+#                                                       as the prose reader lists it. Curl is the default.
+#
+# Ends on the default (Curl), which persists across a plain `launchApp`.
+appId: com.porksphere.comical
+---
+- launchApp
+
+- tapOn:
+    id: "tab.browse"
+
+- tapOn:
+    id: "browse.bridge-selector"
+- tapOn:
+    id: "browse.bridge-selector.option.kavita"
+
+- scrollUntilVisible:
+    element:
+      id: "series-card\\..*-work-the-whale"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "series-card\\..*-work-the-whale"
+
+- assertVisible:
+    id: "series.action.read"
+- tapOn:
+    id: "series.action.read"
+
+- extendedWaitUntil:
+    visible:
+      id: "text-pager.page"
+    timeout: 20000
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 1 of .*"
+
+# Soft curl. A choice is segments on Android, a menu on iOS: opened by its row, its options named.
+- runFlow:
+    when:
+      notVisible:
+        id: "reader.settings.open"
+    commands:
+      - tapOn:
+          point: 50%, 50%
+- tapOn:
+    id: "reader.settings.open"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "reader.settings.page-turn"
+      - tapOn:
+          text: "Soft curl"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "reader.settings.page-turn.soft"
+- tapOn:
+    point: "50%, 8%"
+
+- tapOn:
+    point: 90%, 50%
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 2 of .*"
+- tapOn:
+    point: 10%, 50%
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 1 of .*"
+
+# Slide.
+- runFlow:
+    when:
+      notVisible:
+        id: "reader.settings.open"
+    commands:
+      - tapOn:
+          point: 50%, 50%
+- tapOn:
+    id: "reader.settings.open"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "reader.settings.page-turn"
+      - tapOn:
+          text: "Slide"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "reader.settings.page-turn.slide"
+- tapOn:
+    point: "50%, 8%"
+
+- tapOn:
+    point: 90%, 50%
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 2 of .*"
+# A drag turns it back: the sheet comes back over the page with the finger.
+- swipe:
+    start: 15%, 50%
+    end: 90%, 50%
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 1 of .*"
+
+# Back to the default.
+- runFlow:
+    when:
+      notVisible:
+        id: "reader.settings.open"
+    commands:
+      - tapOn:
+          point: 50%, 50%
+- tapOn:
+    id: "reader.settings.open"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "reader.settings.page-turn"
+      - tapOn:
+          text: "Curl"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "reader.settings.page-turn.curl"
+- tapOn:
+    point: "50%, 8%"

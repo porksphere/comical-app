@@ -171,6 +171,7 @@ const SETTINGS_PATHS = new Set([
   '/add-registry',
   '/diagnostics',
   '/gesture-trace',
+  '/text-page-test',
   '/downloads',
   '/series-downloads',
   '/storage',
@@ -245,8 +246,8 @@ export function presentOverlaySheet(id: number): void {
 
 /** Presents the reader's settings sheet (app/reader-settings), past the guard for the same reasons:
  *  the gear that opens it is under the sheet while it is up. */
-export function presentReaderSettings(seriesKey: string | null): void {
-  expoRouter.push({ pathname: '/reader-settings', params: seriesKey ? { seriesKey } : {} } as Href);
+export function presentReaderSettings(seriesKey: string | null, text = false): void {
+  expoRouter.push({ pathname: '/reader-settings', params: { ...(seriesKey && { seriesKey }), ...(text && { text: '1' }) } } as Href);
 }
 
 type LinkProps = ComponentProps<typeof ExpoLink>;

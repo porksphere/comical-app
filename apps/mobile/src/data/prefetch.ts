@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { chapterPagesQuery, directPagesQuery, seriesDetailQuery, type SeriesDetailOpts } from '@/data/queries';
+import { chapterPagesQuery, directPagesQuery, queryKeys, seriesDetailQuery, type SeriesDetailOpts } from '@/data/queries';
 import { useDataSource, useMockActive } from '@/data/source';
+import type { Bridge } from '@/data/types';
 import { warmPageImages } from '@/data/warm-pages';
 
 /**
@@ -54,6 +55,9 @@ export function useWarmChapterPages() {
   return useCallback(
     (bridgeId: string | undefined, seriesId: string, chapterId: string | undefined, start = 0) => {
       if (!bridgeId || !seriesId) return;
+      // A chapter of a bridge that serves prose may have no pages to warm, and a row doesn't say.
+      const bridges = qc.getQueryData<Bridge[]>(queryKeys.bridges(mock));
+      if (chapterId && bridges?.find((b) => b.id === bridgeId)?.capabilities.includes('text')) return;
       const options = chapterId
         ? chapterPagesQuery(ds, mock, bridgeId, seriesId, chapterId)
         : directPagesQuery(ds, mock, bridgeId, seriesId);

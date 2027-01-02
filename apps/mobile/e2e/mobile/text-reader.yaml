@@ -1,0 +1,80 @@
+# A novel: the demo's bridge that serves chapters of prose -> its Novels shelf -> Read -> the text
+# reader, and a tap at the page's side turns it.
+#
+# The page is a web view, so nothing on it has an id of its own: the turn is a tap by position, and
+# what it did is read off the reader's own page count.
+appId: com.porksphere.comical
+---
+- launchApp
+
+- tapOn:
+    id: "tab.browse"
+
+- tapOn:
+    id: "browse.bridge-selector"
+- tapOn:
+    id: "browse.bridge-selector.option.kavita"
+
+- scrollUntilVisible:
+    element:
+      id: "series-card\\..*-work-the-whale"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "series-card\\..*-work-the-whale"
+
+- assertVisible:
+    id: "series.action.read"
+- tapOn:
+    id: "series.action.read"
+
+- extendedWaitUntil:
+    visible:
+      id: "text-pager.page"
+    timeout: 20000
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 1 of .*"
+
+- tapOn:
+    point: 90%, 50%
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 2 of .*"
+
+- tapOn:
+    point: 10%, 50%
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 1 of .*"
+
+# The book's contents, from the reader's bar (brought up by a tap at the middle if it has gone).
+# The bar is the system's on iOS and the app's on Android, so the button is found by its label.
+# The chapter being read is among the chapters; nothing is saved or marked in the demo's novel,
+# and the other two lists say so.
+- runFlow:
+    when:
+      notVisible: "Contents"
+    commands:
+      - tapOn:
+          point: 50%, 50%
+- tapOn: "Contents"
+- assertVisible:
+    id: "reader-contents.chapter.0"
+- tapOn:
+    id: "reader-contents.tab.saved"
+- assertVisible:
+    id: "saved-list.empty"
+- tapOn:
+    id: "reader-contents.tab.highlights"
+- assertVisible:
+    id: "passage-list.empty"
+
+# A chapter picked from the contents is the chapter read.
+- tapOn:
+    id: "reader-contents.tab.chapters"
+- tapOn:
+    id: "reader-contents.chapter.1"
+- assertVisible:
+    id: "reader.text.page"
+    text: "Page 1 of .*"

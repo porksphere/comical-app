@@ -129,3 +129,13 @@ strips — three of the six pages shipped here, and three of four replacement ca
 random. Public domain says nothing about whether art belongs on a project's front page. Anything
 sourced from that era needs looking at panel by panel, and a modern CC-licensed comic skips the
 problem entirely.
+
+## Two novels — `works/the-whale.jpg`, `works/the-cat.jpg`, and their text in `src/data/mock-prose.ts`
+
+**Public domain.** The opening chapters of *Moby-Dick; or, The Whale* (Herman Melville, 1851) and
+the opening of 吾輩は猫である (夏目漱石, 1905), typed out as the blocks a bridge answers for a chapter of
+text. The second carries the readings printed beside its harder characters. Each chapter repeats
+its paragraphs to a chapter's length.
+
+The two covers are drawn for this catalogue by a script, lettering on a plain ground, and are not
+any edition's.

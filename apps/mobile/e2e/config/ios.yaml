@@ -22,6 +22,8 @@ executionOrder:
     - library-sync
     - history-activity
     - reader-navigation
+    - text-reader
+    - text-reader-page-turn
     - reader-double-page
     - reader-page-curl
     - collect-page

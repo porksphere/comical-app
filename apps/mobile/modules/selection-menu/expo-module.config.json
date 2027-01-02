@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["SelectionMenuModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.selectionmenu.SelectionMenuModule"]
+  }
+}
